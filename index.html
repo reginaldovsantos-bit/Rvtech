@@ -1274,7 +1274,7 @@ rvtecRenderOrders=function(){
    pdfUrl=null;viewer.removeAttribute('src');viewer.style.display='none';
    open.disabled=true;clear.disabled=true;status.textContent='PDF removido deste aparelho.';
  });
- try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved?.data)show(saved.data,saved.name||'NR-12 116.pdf');}catch(e){status.textContent='Não foi possível recuperar o PDF local.';}
+ (async function(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved?.data){show(saved.data,saved.name||'NR-12 116.pdf');return;}const response=await fetch('assets/NR-12%20116.pdf');if(response.ok){const blob=await response.blob();const reader=new FileReader();reader.onload=()=>show(reader.result,'NR-12 116.pdf (integrado ao pacote)');reader.readAsDataURL(blob);status.textContent='Carregando documento NR-12 integrado...';}}catch(e){status.textContent='PDF ainda não localizado no pacote. Selecione o arquivo neste aparelho.';}})();
 })();
 </script>
 </body></html>
