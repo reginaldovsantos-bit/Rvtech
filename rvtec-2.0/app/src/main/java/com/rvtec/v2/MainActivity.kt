@@ -333,6 +333,98 @@ class MainActivity : ComponentActivity() {
                                     }
                                 } }
                             }
+                            "Preventivas" -> {
+                                val machines = remember(revision) { repository.listMachines() }
+                                val stops = remember(revision) { repository.listStops() }
+                                val orders = remember(revision) { repository.listOrders() }
+                                val openOrders = orders.count { it.status != WorkOrderStatus.COMPLETED && it.status != WorkOrderStatus.CANCELLED }
+                                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                                    item {
+                                        Text("Manutenção preventiva", style = MaterialTheme.typography.headlineSmall)
+                                        Text("Visão de planejamento por equipamento", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    item {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DashboardMetric("Equipamentos", machines.size.toString(), MaterialTheme.colorScheme.surface, Modifier.weight(1f)) { page = "Máquinas" }
+                                            DashboardMetric("OS em aberto", openOrders.toString(), MaterialTheme.colorScheme.surface, Modifier.weight(1f)) { page = "Ordens de serviço" }
+                                        }
+                                    }
+                                    item {
+                                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Text("Programação preventiva", style = MaterialTheme.typography.titleMedium)
+                                                Text("O cadastro de periodicidade e geração automática de planos ainda não está implementado. Esta tela apresenta os equipamentos para organizar a próxima etapa sem criar registros fictícios.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    }
+                                    items(machines) { machine ->
+                                        val machineStops = stops.count { it.machineId == machine.id }
+                                        val machineOrders = orders.count { it.machineId == machine.id }
+                                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Text(machine.name, style = MaterialTheme.typography.titleMedium)
+                                                Text("Código: \${machine.code.ifBlank { "—" }} • \${statusText(machine.status)}", style = MaterialTheme.typography.bodySmall)
+                                                Text("Paradas registradas: $machineStops  |  Ordens: $machineOrders", style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    }
+                                    if (machines.isEmpty()) item { Text("Cadastre máquinas para iniciar o planejamento preventivo.") }
+                                }
+                            }
+                            "Relatórios" -> {
+                                val machines = remember(revision) { repository.listMachines() }
+                                val stops = remember(revision) { repository.listStops() }
+                                val orders = remember(revision) { repository.listOrders() }
+                                val entries = remember(revision) { repository.listEntries() }
+                                val now = System.currentTimeMillis()
+                                val periodStart = now - 30L * 24 * 60 * 60 * 1000
+                                val indicators = remember(revision) { MaintenanceIndicatorsCalculator.calculate(stops, periodStart, now) }
+                                val periodStops = stops.filter { it.startedAt in periodStart..now }
+                                val closedStops = periodStops.filter { it.endedAt != null }
+                                val downtimeHours = closedStops.sumOf { ((it.endedAt ?: it.startedAt) - it.startedAt).coerceAtLeast(0L) } / 3_600_000.0
+                                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                                    item {
+                                        Text("Relatórios de manutenção", style = MaterialTheme.typography.headlineSmall)
+                                        Text("Indicadores calculados com os registros dos últimos 30 dias", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    item {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DashboardMetric("Disponibilidade", String.format(java.util.Locale("pt","BR"), "%.1f%%", indicators.availabilityPercent), MaterialTheme.colorScheme.surface, Modifier.weight(1f)) {}
+                                            DashboardMetric("MTBF", indicators.mtbfHours?.let { String.format(java.util.Locale("pt","BR"), "%.1f h", it) } ?: "—", MaterialTheme.colorScheme.surface, Modifier.weight(1f)) {}
+                                        }
+                                    }
+                                    item {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DashboardMetric("MTTR", indicators.mttrHours?.let { String.format(java.util.Locale("pt","BR"), "%.1f h", it) } ?: "—", MaterialTheme.colorScheme.surface, Modifier.weight(1f)) {}
+                                            DashboardMetric("Horas paradas", String.format(java.util.Locale("pt","BR"), "%.1f h", downtimeHours), MaterialTheme.colorScheme.surface, Modifier.weight(1f)) {}
+                                        }
+                                    }
+                                    item {
+                                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                                Text("Resumo operacional", style = MaterialTheme.typography.titleMedium)
+                                                Text("Máquinas cadastradas: \${machines.size}")
+                                                Text("Paradas no período: \${periodStops.size}")
+                                                Text("Paradas encerradas: \${closedStops.size}")
+                                                Text("Ordens de serviço: \${orders.size}")
+                                                Text("Apontamentos: \${entries.size}")
+                                            }
+                                        }
+                                    }
+                                    item { Text("Histórico recente de paradas", style = MaterialTheme.typography.titleMedium) }
+                                    items(periodStops.sortedByDescending { it.startedAt }.take(20)) { stop ->
+                                        val machineName = machines.firstOrNull { it.id == stop.machineId }?.name ?: stop.machineId
+                                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Text(machineName, style = MaterialTheme.typography.titleSmall)
+                                                Text(stop.cause, style = MaterialTheme.typography.bodyMedium)
+                                                Text(if (stop.endedAt == null) "Em aberto" else "Encerrada", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    }
+                                    if (periodStops.isEmpty()) item { Text("Nenhuma parada registrada nos últimos 30 dias.") }
+                                }
+                            }
                             "Memória Técnica IA" -> TechnicalAiScreen()
                             "Sincronização" -> FirebaseSyncScreen(firebaseServices, repository)
                             "Módulos legados" -> LegacyModulesScreen(legacyRepository, revision) { refresh() }
