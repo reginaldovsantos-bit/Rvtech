@@ -85,9 +85,9 @@ class MainActivity : ComponentActivity() {
                                     Modifier.fillMaxWidth().padding(horizontal=16.dp, vertical=13.dp),
                                     verticalAlignment=androidx.compose.ui.Alignment.CenterVertically
                                 ) {
-                                    Text("⚙", color=Color(0xFF18C7D8), style=MaterialTheme.typography.headlineLarge)
+                                    Text("⚙", color=Color(0xFF18C7D8), style=MaterialTheme.typography.titleLarge)
                                     Column(Modifier.weight(1f).padding(start=12.dp)) {
-                                        Text("RVTEC 2.0", color=Color.White, style=MaterialTheme.typography.headlineSmall)
+                                        Text("RVTEC 2.0", color=Color.White, style=MaterialTheme.typography.titleLarge)
                                         Text("Manutenção Industrial", color=Color(0xFFB8D7F4), style=MaterialTheme.typography.titleSmall)
                                     }
                                     Text("v2.0", color=Color(0xFFB8D7F4), style=MaterialTheme.typography.labelLarge)
@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
                                 mainNav.forEach { target ->
                                     Tab(selected=page==target,onClick={page=target},
                                         text={Text(when(target){"Ordens de serviço"->"OS";"Configurações"->"Ajustes";"Memória Técnica IA"->"IA";"Sincronização"->"Nuvem";else->target},maxLines=1)},
-                                        icon={Text(when(target){"Início"->"⌂";"Ordens de serviço"->"🔧";"Máquinas"->"⚙";"Relatórios"->"▥";"Configurações"->"⚙";"Paradas"->"⚠";"Preventivas"->"☑";"Apontamentos"->"▤";"Sincronização"->"☁";else->"✦"})})
+                                        icon={Text(when(target){"Início"->"⌂";"Ordens de serviço"->"🔧";"Máquinas"->"⚙";"Relatórios"->"▥";"Configurações"->"⚙";"Paradas"->"⚠";"Preventivas"->"☑";"Apontamentos"->"▤";"Sincronização"->"☁";else->"✦"}, style=MaterialTheme.typography.labelMedium)})
                                 }
                             }
                         } else {
