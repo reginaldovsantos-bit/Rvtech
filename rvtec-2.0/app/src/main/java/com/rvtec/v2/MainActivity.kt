@@ -80,25 +80,22 @@ class MainActivity : ComponentActivity() {
                 Scaffold(containerColor=MaterialTheme.colorScheme.background) { padding ->
                     Column(Modifier.fillMaxSize().padding(padding)) {
                         if (referenceStyle) {
-                            Card(Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=8.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF10283F)), shape=MaterialTheme.shapes.extraLarge) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal=16.dp, vertical=13.dp),
-                                    verticalAlignment=androidx.compose.ui.Alignment.CenterVertically
-                                ) {
-                                    Text("⚙", color=Color(0xFF18C7D8), style=MaterialTheme.typography.titleLarge)
-                                    Column(Modifier.weight(1f).padding(start=12.dp)) {
-                                        Text("RVTEC 2.0", color=Color.White, style=MaterialTheme.typography.titleLarge)
-                                        Text("Manutenção Industrial", color=Color(0xFFB8D7F4), style=MaterialTheme.typography.titleSmall)
-                                    }
-                                    Text("v2.0", color=Color(0xFFB8D7F4), style=MaterialTheme.typography.labelLarge)
+                            Box(Modifier.fillMaxWidth().background(
+                                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF10283F), Color(0xFF173B58)))
+                            )) {
+                                Column(Modifier.fillMaxWidth().padding(start=18.dp, end=18.dp, top=15.dp, bottom=17.dp)) {
+                                    Text("GESTÃO TÉCNICA • MANUTENÇÃO", color=Color(0xFFB8D7F4), style=MaterialTheme.typography.labelSmall)
+                                    Text("Manutenção Industrial", color=Color.White, style=MaterialTheme.typography.headlineSmall)
+                                    Text("RVTEC", color=Color.White, style=MaterialTheme.typography.labelLarge)
                                 }
+                                Text("⚙", modifier=Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(16.dp)
+                                    .clickable { page = "Configurações" }, color=Color.White, style=MaterialTheme.typography.titleMedium)
                             }
                             val mainNav=listOf("Início","Ordens de serviço","Máquinas","Relatórios","Configurações","Paradas","Preventivas","Apontamentos","Memória Técnica IA","Sincronização","Módulos legados").filter { it=="Início" || it=="Configurações" || it in visiblePages }
-                            ScrollableTabRow(selectedTabIndex=mainNav.indexOf(page).coerceAtLeast(0), containerColor=Color.White, contentColor=Color(0xFF526477), edgePadding=14.dp) {
+                            ScrollableTabRow(selectedTabIndex=mainNav.indexOf(page).coerceAtLeast(0), containerColor=Color.White, contentColor=Color(0xFF526477), edgePadding=14.dp, divider={ HorizontalDivider(color=Color(0xFFE1E8EF)) }) {
                                 mainNav.forEach { target ->
                                     Tab(selected=page==target,onClick={page=target},
-                                        text={Text(when(target){"Ordens de serviço"->"OS";"Configurações"->"Ajustes";"Memória Técnica IA"->"IA";"Sincronização"->"Nuvem";else->target},maxLines=1)},
-                                        icon={Text(when(target){"Início"->"⌂";"Ordens de serviço"->"🔧";"Máquinas"->"⚙";"Relatórios"->"▥";"Configurações"->"⚙";"Paradas"->"⚠";"Preventivas"->"☑";"Apontamentos"->"▤";"Sincronização"->"☁";else->"✦"}, style=MaterialTheme.typography.labelMedium)})
+                                        text={Text(when(target){"Ordens de serviço"->"OS";"Configurações"->"Ajustes";"Memória Técnica IA"->"IA";"Sincronização"->"Nuvem";else->target},maxLines=1, style=MaterialTheme.typography.labelMedium)})
                                 }
                             }
                         } else {
