@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -37,8 +42,19 @@ class MainActivity : ComponentActivity() {
                 fun perform(action: () -> Unit) {
                     try { action(); error = null; refresh() } catch (e: Exception) { error = e.message ?: "Falha na operação." }
                 }
-                Scaffold(topBar = { TopAppBar(title = { Text("RVTEC 2.0") }) }) { padding ->
-                    Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
+                Scaffold(topBar = {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(Color(0xFF10283F))
+                            .padding(horizontal = 18.dp, vertical = 16.dp)
+                    ) {
+                        Text("GESTÃO TÉCNICA • MANUTENÇÃO", color = Color(0xFFB9D4E8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Manutenção Industrial", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("RVTEC", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Text("Painel de controle da equipe", color = Color(0xFFD5E2EC), fontSize = 12.sp)
+                    }
+                }) { padding ->
+                    Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 15.dp)) {
                         ScrollableTabRow(selectedTabIndex = pages.indexOf(page).coerceAtLeast(0)) {
                             pages.forEach { item ->
                                 Tab(selected = page == item, onClick = { page = item }, text = { Text(item) })
@@ -55,18 +71,26 @@ class MainActivity : ComponentActivity() {
                                 val indicators = remember(revision) {
                                     MaintenanceIndicatorsCalculator.calculate(stops, periodStart, periodEnd)
                                 }
-                                Text("Painel operacional", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Summary("Máquinas", machines.size.toString(), Modifier.weight(1f))
-                                    Summary("Paradas abertas", stops.count { it.status != StopStatus.CLOSED }.toString(), Modifier.weight(1f))
-                                    Summary("OS abertas", orders.count { it.status != WorkOrderStatus.COMPLETED && it.status != WorkOrderStatus.CANCELLED }.toString(), Modifier.weight(1f))
+                                Text("Painel geral", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+                                Text("Visão geral da manutenção", color = Color(0xFF68798A), fontSize = 13.sp, modifier = Modifier.padding(bottom = 14.dp))
+                                val stoppedNow = machines.count { it.status != MachineStatus.RUNNING }
+                                val openStops = stops.count { it.status != StopStatus.CLOSED }
+                                val openOrders = orders.count { it.status != WorkOrderStatus.COMPLETED && it.status != WorkOrderStatus.CANCELLED }
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        ReferenceMetric("Máquinas cadastradas", machines.size.toString(), Modifier.weight(1f))
+                                        ReferenceMetric("Máquinas paradas agora", stoppedNow.toString(), Modifier.weight(1f))
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        ReferenceMetric("Paradas em aberto", openStops.toString(), Modifier.weight(1f))
+                                        ReferenceMetric("Ordens pendentes", openOrders.toString(), Modifier.weight(1f))
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        ReferenceMetric("Disponibilidade", String.format("%.1f%%", indicators.availabilityPercent), Modifier.weight(1f))
+                                        ReferenceMetric("MTTR", indicators.mttrHours?.let { String.format("%.1f h", it) } ?: "—", Modifier.weight(1f))
+                                    }
                                 }
-                                Text("Indicadores • últimos 30 dias corridos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Summary("Disponibilidade*", String.format("%.1f%%", indicators.availabilityPercent), Modifier.weight(1f))
-                                    Summary("MTTR*", indicators.mttrHours?.let { String.format("%.1f h", it) } ?: "—", Modifier.weight(1f))
-                                    Summary("MTBF*", indicators.mtbfHours?.let { String.format("%.1f h", it) } ?: "—", Modifier.weight(1f))
-                                }
+                                Text("Indicadores • últimos 30 dias corridos", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                                 Text("* Cálculo em horas corridas, não desconta turnos ou paradas programadas. MTTR considera paradas encerradas; MTBF é tempo operacional dividido pelas falhas iniciadas no período.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                                 Text("Cadastre as máquinas para iniciar os apontamentos de manutenção.", modifier = Modifier.padding(top = 16.dp))
                             }
@@ -195,8 +219,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable private fun Summary(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier) { Column(Modifier.padding(10.dp)) { Text(value, style = MaterialTheme.typography.headlineSmall); Text(label, style = MaterialTheme.typography.labelSmall) } }
+@Composable private fun ReferenceMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.heightIn(min = 98.dp),
+        shape = RoundedCornerShape(15.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE1E8EF)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(value, color = Color(0xFF172635), fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = Color(0xFF68798A), fontSize = 12.sp, lineHeight = 15.sp)
+        }
+    }
 }
 private fun statusText(s: MachineStatus) = when (s) {
     MachineStatus.RUNNING -> "Em operação"
