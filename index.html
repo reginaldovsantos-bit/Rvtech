@@ -203,6 +203,18 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div><label>Produção / peso (kg/h)</label><input id="mKgH" type="number" min="0" step="0.1" placeholder="Ex.: 250"></div>
 <div><label>Horas programadas por dia *</label><input id="mHoursDay" type="number" min="1" max="24" step="0.5" value="24"></div></div>
 <div class="actions"><button class="primary" onclick="addMachine()">Salvar máquina</button></div></div>
+<div class="panel" id="rvtecNr12Machine116">
+<h3>Documentação de segurança — Extrusora 116</h3>
+<p class="muted">Adequação NR-12. Documento técnico associado à máquina 116.</p>
+<div class="actions">
+<label class="secondary" for="rvtecNr12PdfInput" style="display:inline-flex;align-items:center;cursor:pointer">Selecionar PDF NR-12</label>
+<input id="rvtecNr12PdfInput" type="file" accept="application/pdf,.pdf" style="display:none">
+<button class="primary" type="button" id="rvtecNr12OpenPdf" disabled>Abrir PDF</button>
+<button class="secondary" type="button" id="rvtecNr12ClearPdf" disabled>Remover arquivo local</button>
+</div>
+<p id="rvtecNr12PdfStatus" class="muted" role="status">Selecione o arquivo “NR-12 116.pdf” neste aparelho para visualizar. O arquivo fica armazenado localmente neste dispositivo.</p>
+<iframe id="rvtecNr12PdfViewer" title="Documento NR-12 da Extrusora 116" style="display:none;width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>
+</div>
 <div id="machineList"></div>
 </section>
 
@@ -1224,4 +1236,45 @@ rvtecRenderOrders=function(){
 .rvtec-os-actions button{min-height:44px}
 @media(max-width:600px){.rvtec-os-form{grid-template-columns:1fr;padding:11px}.rvtec-os-form .rvtec-os-field[style*="grid-column"]{grid-column:auto!important}.rvtec-os-hint{grid-column:auto}}
 </style>
+<script id="rvtec-nr12-extrusora-116">
+(function(){
+ const KEY='rvtec_nr12_extrusora_116_pdf_v1';
+ const input=document.getElementById('rvtecNr12PdfInput');
+ const open=document.getElementById('rvtecNr12OpenPdf');
+ const clear=document.getElementById('rvtecNr12ClearPdf');
+ const status=document.getElementById('rvtecNr12PdfStatus');
+ const viewer=document.getElementById('rvtecNr12PdfViewer');
+ let pdfUrl=null;
+ function show(data,name){
+   if(pdfUrl)URL.revokeObjectURL(pdfUrl);
+   const bytes=atob(data.split(',')[1]);
+   const arr=new Uint8Array(bytes.length);
+   for(let i=0;i<bytes.length;i++)arr[i]=bytes.charCodeAt(i);
+   pdfUrl=URL.createObjectURL(new Blob([arr],{type:'application/pdf'}));
+   viewer.src=pdfUrl;viewer.style.display='block';
+   open.disabled=false;clear.disabled=false;
+   status.textContent='PDF disponível neste aparelho: '+name;
+ }
+ input?.addEventListener('change',()=>{
+   const file=input.files&&input.files[0];if(!file)return;
+   if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){status.textContent='Selecione um arquivo PDF.';return;}
+   if(file.size>5*1024*1024){status.textContent='Arquivo acima de 5 MB. Reduza o PDF antes de selecionar.';return;}
+   const reader=new FileReader();
+   reader.onload=()=>{
+     try{localStorage.setItem(KEY,JSON.stringify({name:file.name,data:reader.result}));show(reader.result,file.name);}
+     catch(e){status.textContent='Não foi possível armazenar o PDF neste aparelho. Espaço local insuficiente.';}
+   };
+   reader.onerror=()=>status.textContent='Falha ao ler o PDF.';
+   reader.readAsDataURL(file);
+ });
+ open?.addEventListener('click',()=>{if(pdfUrl)window.open(pdfUrl,'_blank');});
+ clear?.addEventListener('click',()=>{
+   if(!confirm('Remover a cópia local do PDF NR-12 deste aparelho?'))return;
+   localStorage.removeItem(KEY);if(pdfUrl)URL.revokeObjectURL(pdfUrl);
+   pdfUrl=null;viewer.removeAttribute('src');viewer.style.display='none';
+   open.disabled=true;clear.disabled=true;status.textContent='PDF removido deste aparelho.';
+ });
+ try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved?.data)show(saved.data,saved.name||'NR-12 116.pdf');}catch(e){status.textContent='Não foi possível recuperar o PDF local.';}
+})();
+</script>
 </body></html>
