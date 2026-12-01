@@ -42,6 +42,21 @@ jobs:
           from pathlib import Path
           p=Path("site/index.html")
           html=p.read_text(encoding="utf-8")
+          # Ativar no navegador a mesma camada Firebase Auth/Firestore usada no APK 1.8.5.
+          tags='\\n<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-app-compat.js"></script>\\n<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-auth-compat.js"></script>\\n<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore-compat.js"></script>\\n'
+          first=html.lower().find('<script')
+          if first<0: raise SystemExit('HTML sem tag script')
+          html=html[:first]+tags+html[first:]
+          import re
+          pattern=r'// Pré-visualização HTML isolada: sem SDK Firebase, autenticação ou App Check\\.\\s*window\\.RVTEC_HTML_PREVIEW=true;.*?const rvtecStore=firebase\\.firestore\\(\\);'
+          replacement="""// Firebase Authentication + Firestore reais do projeto RVTEC.
+          const firebaseConfig={apiKey:'AIzaSyCNqRK8qcEP1dA4T0dFoFzbE2Lotfpq1K0',authDomain:'rvtech-cfd2e.firebaseapp.com',projectId:'rvtech-cfd2e',storageBucket:'rvtech-cfd2e.firebasestorage.app',messagingSenderId:'171095099635',appId:'1:171095099635:web:58017bc059de606f7ecf86',measurementId:'G-5KR4W30QZM'};
+          firebase.initializeApp(firebaseConfig);
+          const rvtecAuth=firebase.auth();
+          const rvtecStore=firebase.firestore();"""
+          html,n=re.subn(pattern,replacement,html,count=1,flags=re.S)
+          if n!=1: raise SystemExit(f'Bloco Firebase de prévia não encontrado (matches={n}); publicação cancelada')
+          html=html.replace('window.RVTEC_HTML_PREVIEW=true;','window.RVTEC_HTML_PREVIEW=false;')
           style=r"""
           <style id="rvtec-machine-state-colors">
           .rvtec-state-stop{background:#dc2626!important;background-image:none!important;color:#fff!important;border-color:#991b1b!important}
