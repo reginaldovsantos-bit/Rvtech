@@ -1,11 +1,11 @@
-name: Publicar RVTEC no navegador
+name: Publicar RVTEC 1.8.5 no navegador
 
 on:
   push:
     branches: [main]
     paths:
-      - 'index.html'
       - '.github/workflows/deploy-pages.yml'
+      - 'RVTEC_1.8.5_SEM_BOTAO_MENU.zip'
   workflow_dispatch:
 
 permissions:
@@ -28,10 +28,23 @@ jobs:
         uses: actions/checkout@v4
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Extrair exatamente a interface 1.8.5
+        run: |
+          set -euo pipefail
+          test -f RVTEC_1.8.5_SEM_BOTAO_MENU.zip
+          mkdir -p /tmp/rvtec185 site
+          unzip -q RVTEC_1.8.5_SEM_BOTAO_MENU.zip -d /tmp/rvtec185
+          INDEX="$(find /tmp/rvtec185 -type f -name index.html -print -quit)"
+          test -n "$INDEX"
+          cp -a "$(dirname "$INDEX")/." site/
+          test -s site/index.html
+          echo "Interface publicada a partir de: $INDEX"
+          echo "Arquivos publicados:"
+          find site -maxdepth 2 -type f | sort | head -80
       - name: Preparar site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: site
       - name: Publicar site
         id: deployment
         uses: actions/deploy-pages@v4
