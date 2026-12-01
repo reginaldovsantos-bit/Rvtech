@@ -902,12 +902,12 @@ function addOrder(){
  alert(technician?`OS criada e direcionada automaticamente para ${technician.name} • ${shift}.`:'OS criada sem técnico disponível para esta especialidade e turno. Encaminhar ao supervisor.');
 }
 function rvtecAcknowledgeOrder(id){
- const o=db.orders.find(x=>x.id===id);if(!o||o.status==='Concluída')return;
- if(o.acknowledgedAt)return alert('Esta ordem já foi assumida por '+(o.assignee||'outro responsável')+'.');
- const loggedEmail=(userProfile?.email||cloudUser?.email||'').toLowerCase();
- if(o.assignedToStaffId){const assigned=(db.staff||[]).find(s=>String(s.id)===String(o.assignedToStaffId));if(assigned?.email&&loggedEmail!==assigned.email.toLowerCase())return alert('Esta OS foi direcionada para '+assigned.name+'.');}
- o.acknowledgedAt=new Date().toISOString();o.acceptedBy=cloudUser?.email||userProfile?.name||'Responsável conectado';o.assignee=o.assignedTechnicianName||userProfile?.name||cloudUser?.email||'Responsável conectado';o.status='Em atendimento';
- rvtecOrderLog(o,'Recebimento confirmado',o.assignee);save();
+ const o=db.orders.find(x=>String(x.id)===String(id));if(!o||o.status==='Concluída')return;
+ if(!userProfile||userProfile.role!=='electrician')return alert('Somente um técnico pode assumir o atendimento.');
+ if(o.acknowledgedAt)return alert('Esta ordem já foi assumida por '+(o.assignee||'outro técnico')+'.');
+ const actor=rvtecCurrentActor();
+ o.acknowledgedAt=new Date().toISOString();o.acceptedBy=actor.name;o.assignee=actor.name;o.status='Em atendimento';
+ rvtecOrderLog(o,'OS assumida por técnico',actor.name);save();
 }
 function rvtecCurrentActor(){return {name:userProfile?.name||cloudUser?.displayName||'Técnico não identificado'};}
 function rvtecStartOrder(id){
@@ -928,9 +928,14 @@ function rvtecDateTimeLocal(value){
 function rvtecEditOrderTimes(id){
  const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;
  const start=$('rvtimeStart'+id)?.value||'',end=$('rvtimeEnd'+id)?.value||'';
- if(start)o.startedAt=new Date(start).toISOString();
- if(end){o.finished=new Date(end).toISOString();o.returnedAt=o.finished;}
- if(start||end){rvtecOrderLog(o,'Horários ajustados', 'Horários de início/finalização editados manualmente');save();}
+ const startDate=start?new Date(start):null,endDate=end?new Date(end):null;
+ if(start&&Number.isNaN(startDate.getTime()))return alert('Horário de início inválido.');
+ if(end&&Number.isNaN(endDate.getTime()))return alert('Horário de finalização inválido.');
+ if(startDate&&endDate&&endDate<startDate)return alert('A finalização não pode ser anterior ao início.');
+ if(endDate&&o.status!=='Concluída')return alert('Conclua a OS antes de registrar o horário de finalização.');
+ if(startDate)o.startedAt=startDate.toISOString();
+ if(endDate){o.finished=endDate.toISOString();o.returnedAt=o.finished;}
+ if(start||end){rvtecOrderLog(o,'Horários ajustados','Horários de início/finalização editados manualmente');save();}
 }
 function rvtecSaveOrderDetails(id){
  const o=db.orders.find(x=>x.id===id);if(!o)return;
