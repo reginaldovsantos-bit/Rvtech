@@ -1,0 +1,1 @@
+Build trigger for RVTEC NR-12 APK branch. The actual project is in app/ and the NR-12 PDF is bundled by the GitHub Actions workflow.
