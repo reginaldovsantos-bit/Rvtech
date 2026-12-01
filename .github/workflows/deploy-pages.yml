@@ -156,13 +156,15 @@ jobs:
             function hideDetailedMachineCards(){
               for(const btn of document.querySelectorAll('button,a,[role=button]')){
                 if(!/ABRIR APONTAMENTO/i.test(norm(btn.innerText||btn.textContent)))continue;
-                let card=btn;
-                for(let depth=0;depth<7&&card.parentElement&&card.parentElement!==document.body;depth++){
-                  card=card.parentElement;
-                  const t=norm(card.innerText||card.textContent);
-                  if(/\bEDITAR\b/.test(t)&&/\bEXCLUIR\b/.test(t)&&/\b\d{1,5}\b/.test(t))break;
+                let node=btn, target=null;
+                for(let depth=0;depth<10&&node&&node!==document.body;depth++,node=node.parentElement){
+                  const t=norm(node.innerText||node.textContent);
+                  const hasMachine=/\bMAQUINA\s*\d{1,5}\b/.test(t);
+                  const hasEdit=/\bEDITAR\b/.test(t);
+                  const hasDelete=/\bEXCLUIR\b/.test(t);
+                  if(hasMachine&&hasEdit&&hasDelete){target=node;break;}
                 }
-                card.classList.add('rvtec-detail-hidden');
+                if(target)target.classList.add('rvtec-detail-hidden');
               }
             }
             function paintMachineCards(){
