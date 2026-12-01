@@ -114,6 +114,13 @@ jobs:
           .rvtec-state-running{background:#16834a!important;background-image:none!important;color:#fff!important;border-color:#11643a!important;animation:none!important;opacity:1!important;filter:none!important}
           @keyframes rvtec-square-blink{50%{opacity:.18;filter:brightness(.7)}}
           .rvtec-detail-hidden{display:none!important}
+          .home-status-details{margin-top:10px;font-size:14px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+          .home-status-details>div{padding:3px 0;border-top:1px solid rgba(0,0,0,.12)}
+          .rvtec-home-stop{background:#dc2626!important;color:#fff!important;border-color:#991b1b!important;animation:rvtec-square-blink 1s steps(2,start) infinite!important}
+          .rvtec-home-service{background:#facc15!important;color:#202020!important;border-color:#ca8a04!important;animation:rvtec-square-blink 1s steps(2,start) infinite!important}
+          .rvtec-home-running{background:#16834a!important;color:#fff!important;border-color:#11643a!important;animation:none!important;opacity:1!important;filter:none!important}
+          .rvtec-home-stop *, .rvtec-home-running *{color:#fff!important}
+          .rvtec-home-service *{color:#202020!important}
           .rvtec-state-stop *, .rvtec-state-running *{color:#fff!important;text-shadow:none!important}
           .rvtec-state-service *{color:#202020!important;text-shadow:none!important}
           </style>
