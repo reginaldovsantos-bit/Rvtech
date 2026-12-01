@@ -58,7 +58,7 @@ jobs:
           if n!=1: raise SystemExit(f'Bloco Firebase de prévia não encontrado (matches={n}); publicação cancelada')
           html=html.replace('window.RVTEC_HTML_PREVIEW=true;','window.RVTEC_HTML_PREVIEW=false;')
           realtime = r"""
-          <script id="rvtec-firestore-realtime">
+          // RVTEC_FIRESTORE_REALTIME_LISTENER
           // Espelho em tempo real do documento compartilhado de manutenção.
           let rvtecRealtimeUnsub=null;
           function startRealtimeSync(){
@@ -95,7 +95,6 @@ jobs:
               console.error('RVTEC realtime listener',error);
             });
           }
-          </script>
           """
           anchor="window.addEventListener('online'"
           if anchor not in html: raise SystemExit('Ponto de sincronização online não encontrado; publicação cancelada')
