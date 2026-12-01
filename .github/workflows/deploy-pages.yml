@@ -160,7 +160,7 @@ jobs:
                 for(let depth=0;depth<7&&card.parentElement&&card.parentElement!==document.body;depth++){
                   card=card.parentElement;
                   const t=norm(card.innerText||card.textContent);
-                  if(/\bEDITAR\b/.test(t)&&/\bEXCLUIR\b/.test(t)&&/\b\\d{1,5}\b/.test(t))break;
+                  if(/\bEDITAR\b/.test(t)&&/\bEXCLUIR\b/.test(t)&&/\b\d{1,5}\b/.test(t))break;
                 }
                 card.classList.add('rvtec-detail-hidden');
               }
@@ -170,13 +170,13 @@ jobs:
               for(const el of document.querySelectorAll('body *')){
                 if(el.children.length>4) continue;
                 const txt=norm(el.innerText||el.textContent);
-                if(!/\b(?:MAQUINA\s*)?(?:10[1-9]|11[0-2])\b/.test(txt)) continue;
+                if(!/\b(?:MAQUINA\s*)?\\d{1,5}\b/.test(txt)) continue;
                 const cls=stateOf(txt);
                 if(!cls) continue;
                 let chosen=null,scoreBest=-Infinity;
                 for(let p=el;p&&p!==document.body;p=p.parentElement){
                   const r=p.getBoundingClientRect(),t=norm(p.innerText||p.textContent);
-                  if(r.width<75||r.height<35||! /\b(?:10[1-9]|11[0-2])\b/.test(t)||!stateOf(t))continue;
+                  if(r.width<75||r.height<35||! /\b\\d{1,5}\b/.test(t)||!stateOf(t))continue;
                   const cn=String(p.className||'').toLowerCase();
                   const score=(/(machine|maquina|card|tile|status)/.test(cn)?100:0)-r.width*r.height/100000;
                   if(score>scoreBest){chosen=p;scoreBest=score;}
