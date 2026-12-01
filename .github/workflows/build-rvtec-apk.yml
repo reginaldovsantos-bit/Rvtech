@@ -16,8 +16,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Verify bundled NR-12 PDF
-        run: test -s 'assets/NR-12 116.pdf'
+      - name: Prepare NR-12 PDF inside Android assets
+        run: |
+          mkdir -p app/src/main/assets
+          cp 'assets/NR-12%20116.pdf' 'app/src/main/assets/NR-12 116.pdf'
+          test -s 'app/src/main/assets/NR-12 116.pdf'
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
