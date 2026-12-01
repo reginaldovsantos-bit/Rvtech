@@ -1267,7 +1267,7 @@ rvtecRenderOrders=function(){
    reader.onerror=()=>status.textContent='Falha ao ler o PDF.';
    reader.readAsDataURL(file);
  });
- open?.addEventListener('click',()=>{if(pdfUrl)window.open(pdfUrl,'_blank');});
+ open?.addEventListener('click',()=>{try{if(window.RVTECDoc&&typeof window.RVTECDoc.openPdf==='function'){window.RVTECDoc.openPdf();return;}if(pdfUrl){window.open(pdfUrl,'_blank');return;}window.open('assets/NR-12%20116.pdf','_blank');}catch(e){status.textContent='Não foi possível abrir o PDF: '+(e.message||e);}});
  clear?.addEventListener('click',()=>{
    if(!confirm('Remover a cópia local do PDF NR-12 deste aparelho?'))return;
    localStorage.removeItem(KEY);if(pdfUrl)URL.revokeObjectURL(pdfUrl);
