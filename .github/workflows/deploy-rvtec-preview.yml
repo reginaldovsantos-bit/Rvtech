@@ -9,7 +9,7 @@ on:
       - '.github/workflows/deploy-rvtec-preview.yml'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
@@ -17,17 +17,25 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+      - name: Preparar arquivos do site
+        run: |
+          test -s index.html
+          mkdir -p public
+          cp index.html public/index.html
+          if [ -d assets ]; then cp -R assets public/assets; fi
+          if [ -d docs ]; then cp -R docs public/docs; fi
+          touch public/.nojekyll
+      - name: Empacotar site
+        uses: actions/upload-pages-artifact@v3
         with:
-          enablement: false
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - id: deployment
+          path: public
+      - name: Publicar site
+        id: deployment
         uses: actions/deploy-pages@v4
