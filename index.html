@@ -629,7 +629,17 @@ function editStop(id){editingStopId=id;render()}
 function cancelStopEdit(){editingStopId=null;render()}
 function saveStopEdit(id){let s=db.stops.find(x=>x.id===id);if(!s)return;let sd=$('editStartDate').value,st=$('editStartTime').value,ed=$('editEndDate').value,et=$('editEndTime').value;if(!sd||!st)return alert('Informe a data e a hora de início.');let start=sd+'T'+st;let end=(ed||et)?(ed+'T'+et):'';if((ed&&!et)||(!ed&&et))return alert('Preencha a data e a hora do término.');if(end&&new Date(end)<new Date(start))return alert('A hora de parada não pode ser anterior ao início.');s.start=start;s.end=end?new Date(end).toISOString():null;s.cause=$('editStopCause').value.trim()||s.cause;s.solution=$('editStopSolution').value.trim();s.status=s.end?'Finalizada':'Aberta';editingStopId=null;save()}
 function addOrder(){let machine=+$('orderMachine').value,desc=$('orderDesc').value.trim();if(!machine||!desc)return alert('Preencha máquina e descrição.');db.orders.unshift({id:Date.now(),machine,priority:$('orderPriority').value,requester:$('orderRequester').value,area:$('orderArea').value,desc,status:'Aberta',created:new Date().toISOString()});$('orderDesc').value='';$('orderRequester').value='';$('orderArea').value='';save()}
-function finishOrder(id){let o=db.orders.find(x=>x.id===id);if(o){o.status='Concluída';o.finished=new Date().toISOString();save()}}
+function rvtecCanCloseOrder(o){
+ if(!userProfile||userProfile.role!=='electrician'){alert('Somente o técnico pode concluir uma OS.');return false;}
+ if(!o?.assignedToStaffId){alert('Esta OS ainda não está atribuída a um técnico. Solicite o direcionamento ao supervisor.');return false;}
+ const assigned=(db.staff||[]).find(s=>String(s.id)===String(o.assignedToStaffId));
+ if(!assigned){alert('Técnico responsável não encontrado no cadastro.');return false;}
+ const email=(cloudUser?.email||userProfile.email||'').toLowerCase();
+ if(assigned.email&&email!==assigned.email.toLowerCase()){alert('Somente o técnico designado, '+assigned.name+', pode concluir esta OS.');return false;}
+ if(!assigned.email&&String(userProfile.name||'').trim().toLowerCase()!==String(assigned.name||'').trim().toLowerCase()){alert('Somente o técnico designado, '+assigned.name+', pode concluir esta OS.');return false;}
+ return true;
+}
+function finishOrder(id){let o=db.orders.find(x=>String(x.id)===String(id));if(!o||!rvtecCanCloseOrder(o))return;if(o.status==='Concluída')return;o.status='Concluída';o.finished=new Date().toISOString();save();}
 function addPrev(){let machine=+$('prevMachine').value,task=$('prevTask').value.trim();if(!machine||!task)return alert('Preencha máquina e atividade.');db.preventives.unshift({id:Date.now(),machine,date:$('prevDate').value,period:$('prevPeriod').value,owner:$('prevOwner').value,task});$('prevTask').value='';$('prevOwner').value='';save()}
 
 
@@ -914,6 +924,7 @@ function rvtecSaveOrderDetails(id){
 }
 function rvtecFinishOrder(id){
  const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;
+ if(!rvtecCanCloseOrder(o))return;
  if(o.status==='Concluída')return alert('Esta OS já está concluída.');
  const diagnosis=$('rvdiag'+id)?.value??o.diagnosis??'';
  const parts=$('rvparts'+id)?.value??o.parts??'';
