@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/audit-rvtec-185.yml'
       - 'RVTEC_1.8.5_SEM_BOTAO_MENU.zip'
+      - 'index.html'
 permissions:
   contents: read
 jobs:
@@ -12,6 +13,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validar JavaScript da versão publicada
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class P(HTMLParser):
+              def __init__(self): super().__init__(); self.scripts=[]; self.cur=None
+              def handle_starttag(self,t,a):
+                  if t=='script': self.cur={'attrs':dict(a),'body':''}
+              def handle_data(self,d):
+                  if self.cur is not None: self.cur['body']+=d
+              def handle_endtag(self,t):
+                  if t=='script' and self.cur is not None: self.scripts.append(self.cur); self.cur=None
+          p=P(); p.feed(Path('index.html').read_text())
+          count=0
+          for i,s in enumerate(p.scripts):
+              if s['body'].strip() and not s['attrs'].get('src'):
+                  Path(f'/tmp/rvtec-main-{i}.js').write_text(s['body']); count+=1
+          print(f'Inline scripts extracted: {count}')
+          PY
+          for f in /tmp/rvtec-main-*.js; do
+            [ -f "$f" ] || continue
+            node --check "$f"
+          done
       - name: Auditoria do pacote
         run: |
           set -euo pipefail
