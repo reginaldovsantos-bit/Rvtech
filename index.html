@@ -185,7 +185,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <section id="inicio" class="tab">
 <h2>Painel geral</h2><div class="grid">
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('maquinas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('maquinas')}"><span>Máquinas cadastradas</span><strong id="sMachines">0</strong></div>
-<div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('paradas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('paradas')}"><span>Máquinas paradas agora</span><strong id="sStoppedMachines">0</strong></div>
+<div id="homeStoppedCard" class="stat dashboard-link" role="button" tabindex="0" onclick="tab('paradas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('paradas')}"><span>Máquinas paradas agora</span><strong id="sStoppedMachines">0</strong><div id="homeStoppedDetails" class="home-status-details">Nenhuma máquina parada</div></div><div id="homeServiceCard" class="stat dashboard-link" role="button" tabindex="0" onclick="tab('ordens')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('ordens')}"><span>Máquinas em atendimento</span><strong id="sServiceMachines">0</strong><div id="homeServiceDetails" class="home-status-details">Nenhum técnico em atendimento</div></div><div id="homeProductionCard" class="stat dashboard-link" role="button" tabindex="0" onclick="tab('maquinas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('maquinas')}"><span>Máquinas em produção</span><strong id="sProductionMachines">0</strong><div id="homeProductionDetails" class="home-status-details">Máquinas liberadas</div></div>
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('paradas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('paradas')}"><span>Paradas hoje</span><strong id="sTodayStops">0</strong></div>
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('ordens')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('ordens')}"><span>Ordens pendentes</span><strong id="sOrders">0</strong></div>
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('preventivas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('preventivas')}"><span>Preventivas atrasadas</span><strong id="sOverduePrev">0</strong></div>
@@ -679,6 +679,18 @@ let stoppedMachines=new Set(openStops.map(s=>s.machine)).size;
 let overduePrev=db.preventives.filter(p=>p.date&&p.date<todayKey).length;
 $('sMachines').textContent=db.machines.length;
 $('sStoppedMachines').textContent=stoppedMachines;
+const activeOrders=(db.orders||[]).filter(o=>o.status!=='Concluída');
+const machineStates=new Map();
+openStops.forEach(s=>{const key=String(s.machine);if(!machineStates.has(key))machineStates.set(key,{machine:s.machine,state:'stop',tech:''});});
+activeOrders.forEach(o=>{const key=String(o.machine),accepted=!!(o.acknowledgedAt||o.acceptedBy||o.assignee||o.status==='Em atendimento');const current=machineStates.get(key);if(accepted){machineStates.set(key,{machine:o.machine,state:'service',tech:o.acceptedBy||o.assignee||o.startedBy||o.assignedTechnicianName||'Técnico não identificado'});}else if(!current){machineStates.set(key,{machine:o.machine,state:'stop',tech:''});}});
+const stoppedItems=[...machineStates.values()].filter(x=>x.state==='stop');
+const serviceItems=[...machineStates.values()].filter(x=>x.state==='service');
+const productionItems=(db.machines||[]).filter(m=>!machineStates.has(String(m.id)));
+$('sStoppedMachines').textContent=stoppedItems.length;$('sServiceMachines').textContent=serviceItems.length;$('sProductionMachines').textContent=productionItems.length;
+$('homeStoppedDetails').innerHTML=stoppedItems.length?stoppedItems.map(x=>'<div>'+esc(mname(x.machine))+(x.tech?' • '+esc(x.tech):'')+'</div>').join(''):'Nenhuma máquina parada';
+$('homeServiceDetails').innerHTML=serviceItems.length?serviceItems.map(x=>'<div>'+esc(x.tech)+'</div>').join(''):'Nenhum técnico em atendimento';
+$('homeProductionDetails').innerHTML=productionItems.length?productionItems.map(x=>'<div>'+esc(mname(x.id))+'</div>').join(''):'Nenhuma máquina liberada';
+$('homeStoppedCard').classList.toggle('rvtec-home-stop',stoppedItems.length>0);$('homeServiceCard').classList.toggle('rvtec-home-service',serviceItems.length>0);$('homeProductionCard').classList.toggle('rvtec-home-running',productionItems.length>0);
 $('sTodayStops').textContent=todayStops.length;
 $('sOrders').textContent=db.orders.filter(o=>o.status!=='Concluída').length;
 $('sOverduePrev').textContent=overduePrev;
