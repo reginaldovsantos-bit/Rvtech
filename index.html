@@ -1309,7 +1309,7 @@ rvtecRenderOrders=function(){
       card.classList.remove('rvtec-order-waiting','rvtec-order-service','rvtec-order-done');
       card.classList.add(done?'rvtec-order-done':started?'rvtec-order-service':'rvtec-order-waiting');
       const machineLabel=card.querySelector('.rvtec-status-machine')||document.createElement('div');
-      machineLabel.className='rvtec-status-machine';machineLabel.textContent='MÁQUINA: '+mname(o.machine);
+      machineLabel.className='rvtec-status-machine';machineLabel.textContent='MÁQUINA: '+mname(o.machine)+' • '+(o.specialty||o.area||'ESPECIALIDADE NÃO DEFINIDA');
       if(!machineLabel.parentElement)card.prepend(machineLabel);
       let techLabel=card.querySelector('.rvtec-status-tech');
       if(!techLabel){techLabel=document.createElement('div');techLabel.className='rvtec-status-tech';machineLabel.insertAdjacentElement('afterend',techLabel);}
@@ -1323,7 +1323,7 @@ rvtecRenderOrders=function(){
       card.classList.remove('rvtec-stop-waiting','rvtec-stop-service','rvtec-stop-done');
       card.classList.add(s.end?'rvtec-stop-done':started?'rvtec-stop-service':'rvtec-stop-waiting');
       const machineLabel=card.querySelector('.rvtec-status-machine')||document.createElement('div');
-      machineLabel.className='rvtec-status-machine';machineLabel.textContent='MÁQUINA: '+mname(s.machine);
+      machineLabel.className='rvtec-status-machine';machineLabel.textContent='MÁQUINA: '+mname(s.machine)+' • '+((linked&& (linked.specialty||linked.area))||'ESPECIALIDADE NÃO DEFINIDA');
       if(!machineLabel.parentElement)card.prepend(machineLabel);
       let techLabel=card.querySelector('.rvtec-status-tech');
       if(!techLabel){techLabel=document.createElement('div');techLabel.className='rvtec-status-tech';machineLabel.insertAdjacentElement('afterend',techLabel);}
