@@ -1277,6 +1277,19 @@ rvtecRenderOrders=function(){
  (async function(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved?.data){show(saved.data,saved.name||'NR-12 116.pdf');return;}const response=await fetch('assets/NR-12%20116.pdf');if(response.ok){const blob=await response.blob();const reader=new FileReader();reader.onload=()=>show(reader.result,'NR-12 116.pdf (integrado ao pacote)');reader.readAsDataURL(blob);status.textContent='Carregando documento NR-12 integrado...';}}catch(e){status.textContent='PDF ainda não localizado no pacote. Selecione o arquivo neste aparelho.';}})();
 })();
 </script>
+
+<style id="rvtec-stop-carousel-v1">
+#rvtecStopCarousel{margin:0 0 14px}.rvtec-stop-slide{border-radius:16px;padding:20px 18px;color:#fff;min-height:150px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 8px 22px #10283f20;transition:background .2s}.rvtec-stop-slide.waiting{background:#b91c1c}.rvtec-stop-slide.attending{background:#d69e00;color:#172635}.rvtec-stop-slide.released{background:#16845b}.rvtec-stop-machine{font-size:34px;font-weight:900;line-height:1.1;letter-spacing:-1px}.rvtec-stop-specialty{font-size:18px;font-weight:850;margin-top:5px;text-transform:uppercase}.rvtec-stop-tech{font-size:14px;font-weight:700;margin-top:9px}.rvtec-stop-state{font-size:11px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;margin-top:10px;opacity:.95}.rvtec-stop-pager{text-align:center;font-size:12px;color:var(--muted);padding:7px}
+</style>
+<script id="rvtec-stop-carousel-v1">
+(function(){
+ let index=0,timer=null;
+ function specialty(stop,order){const area=order?.area||stop.specialty||'';if(area)return area;const staff=(db.staff||[]).find(x=>x.name===stop.owner);const role=staff?.role||'';if(/el[eé]tric/i.test(role))return 'Elétrica';if(/mec[aâ]nic/i.test(role))return 'Mecânica';if(/hid[rá]ul/i.test(role))return 'Hidráulica';return 'Especialidade não informada';}
+ function cardData(stop){const related=(db.orders||[]).filter(o=>String(o.machine)===String(stop.machine)).sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));const order=related[0];const released=!!stop.end||order?.status==='Concluída';const attending=!released&&!!order?.acknowledgedAt;return{stop,order,state:released?'released':attending?'attending':'waiting',tech:order?.assignee||stop.owner||'',specialty:specialty(stop,order)};}
+ function draw(){const list=document.getElementById('stopList');if(!list)return;let host=document.getElementById('rvtecStopCarousel');if(!host){host=document.createElement('div');host.id='rvtecStopCarousel';list.parentNode.insertBefore(host,list);}const data=(db.stops||[]).map(cardData);if(!data.length){host.innerHTML='';if(timer){clearInterval(timer);timer=null;}return;}if(index>=data.length)index=0;const d=data[index],number=esc(mname(d.stop.machine)),stateText=d.state==='waiting'?'Aguardando atendimento':d.state==='attending'?'Em atendimento':'Máquina liberada';host.innerHTML='<div class="rvtec-stop-slide '+d.state+'"><div class="rvtec-stop-machine">'+number+'</div><div class="rvtec-stop-specialty">'+esc(d.specialty)+'</div>'+(d.state!=='waiting'&&d.tech?'<div class="rvtec-stop-tech">Técnico: '+esc(d.tech)+'</div>':'')+'<div class="rvtec-stop-state">'+stateText+'</div></div>'+(data.length>1?'<div class="rvtec-stop-pager">Máquina '+(index+1)+' de '+data.length+' • alternância automática a cada 10 segundos</div>':'');if(data.length>1&&!timer){timer=setInterval(()=>{index=(index+1)%((db.stops||[]).length||1);draw();},10000);}if(data.length===1&&timer){clearInterval(timer);timer=null;index=0;}}
+ const previous=window.render;if(typeof previous==='function')window.render=function(){previous.apply(this,arguments);draw();};document.addEventListener('DOMContentLoaded',draw);window.addEventListener('load',draw);window.rvtecRenderStopCarousel=draw;
+})();
+</script>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
