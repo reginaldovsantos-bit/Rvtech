@@ -12,3 +12,7 @@ android {
     }
     sourceSets { main { assets.srcDirs = ['src/main/assets', '../assets'] } }
 }
+
+dependencies {
+    implementation 'androidx.core:core:1.15.0'
+}
