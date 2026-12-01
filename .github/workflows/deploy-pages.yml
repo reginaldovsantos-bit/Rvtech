@@ -216,6 +216,102 @@ jobs:
           if 'rvtec-machine-state-colors' not in html:
               html=html.replace('</head>',style+'\n</head>',1) if '</head>' in html.lower() else style+html
               html=html.replace('</body>',script+'\n</body>',1) if '</body>' in html.lower() else html+script
+          functional_style = r"""
+          <style id="rvtec-functional-machine-status">
+          @keyframes rvtecWholeRedBlink{0%,49%{background:#dc2626!important;color:#fff!important}50%,100%{background:#fff!important;color:#991b1b!important}}
+          .rvtec-home-stop,.rvtec-order-waiting,.rvtec-stop-waiting{animation:rvtecWholeRedBlink 1s infinite!important;border:3px solid #b91c1c!important}
+          .rvtec-home-service,.rvtec-order-service,.rvtec-stop-service{background:#facc15!important;color:#171717!important;border:3px solid #ca8a04!important;animation:none!important}
+          .rvtec-home-running,.rvtec-order-done,.rvtec-stop-done{background:#16834a!important;color:#fff!important;border:3px solid #166534!important;animation:none!important}
+          .rvtec-home-stop *, .rvtec-order-waiting *, .rvtec-stop-waiting *, .rvtec-home-running *, .rvtec-order-done *, .rvtec-stop-done *{color:inherit!important}
+          .rvtec-home-service *, .rvtec-order-service *, .rvtec-stop-service *{color:#171717!important}
+          .rvtec-functional-machine{font-size:17px;font-weight:900;letter-spacing:.02em;margin:0 0 7px}
+          .rvtec-functional-tech{font-size:15px;font-weight:850;margin:4px 0 8px}
+          .home-status-details{display:block!important;position:relative;z-index:2;margin-top:8px;font-size:13px;font-weight:850;line-height:1.4}
+          .rvtec-home-stop:after,.rvtec-home-service:after,.rvtec-home-running:after{display:none!important}
+          </style>
+          """
+          functional_script = r"""
+          <script id="rvtec-functional-machine-status-js">
+          (() => {
+            if(window.__rvtecFunctionalMachineStatus)return;
+            window.__rvtecFunctionalMachineStatus=true;
+            const machineName=id=>typeof mname==='function'?mname(id):String(id??'Máquina');
+            const specialty=o=>o?.specialty||o?.area||'Especialidade não definida';
+            const active=()=>Array.isArray(db?.orders)?db.orders.filter(o=>o.status!=='Concluída'):[];
+            function update(){
+              if(typeof db==='undefined')return;
+              const orders=active(),stops=Array.isArray(db.stops)?db.stops:[],machines=Array.isArray(db.machines)?db.machines:[];
+              const states=new Map();
+              stops.filter(s=>!s.end).forEach(s=>{
+                const key=String(s.machine),linked=orders.find(o=>String(o.machine)===key);
+                if(!states.has(key))states.set(key,{machine:s.machine,state:linked?.startedAt?'service':'stop',specialty:specialty(linked),tech:linked?.startedBy||linked?.acceptedBy||linked?.assignee||linked?.assignedTechnicianName||s.owner||''});
+              });
+              orders.forEach(o=>{
+                const key=String(o.machine);
+                if(o.startedAt)states.set(key,{machine:o.machine,state:'service',specialty:specialty(o),tech:o.startedBy||o.acceptedBy||o.assignee||o.assignedTechnicianName||'Técnico não identificado'});
+                else if(!states.has(key))states.set(key,{machine:o.machine,state:'stop',specialty:specialty(o),tech:''});
+              });
+              const stopped=[...states.values()].filter(x=>x.state==='stop'),service=[...states.values()].filter(x=>x.state==='service'),running=machines.filter(m=>!states.has(String(m.id)));
+              const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value)};
+              const setHtml=(id,value)=>{const el=document.getElementById(id);if(el)el.innerHTML=value};
+              setText('sStoppedMachines',stopped.length);setText('sServiceMachines',service.length);setText('sProductionMachines',running.length);
+              const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+              setHtml('homeStoppedDetails',stopped.length?stopped.map(x=>'<div>'+escHtml(machineName(x.machine))+' • '+escHtml(x.specialty)+'</div>').join(''):'Nenhuma máquina parada');
+              setHtml('homeServiceDetails',service.length?service.map(x=>'<div>'+escHtml(machineName(x.machine))+' • '+escHtml(x.specialty)+'<br>Técnico: '+escHtml(x.tech)+'</div>').join(''):'Nenhum técnico em atendimento');
+              setHtml('homeProductionDetails',running.length?running.map(x=>'<div>'+escHtml(machineName(x.id))+'</div>').join(''):'Nenhuma máquina liberada');
+              const toggle=(id,cls,on)=>{const el=document.getElementById(id);if(el)el.classList.toggle(cls,on)};
+              toggle('homeStoppedCard','rvtec-home-stop',stopped.length>0);
+              toggle('homeServiceCard','rvtec-home-service',service.length>0);
+              toggle('homeProductionCard','rvtec-home-running',running.length>0);
+              document.querySelectorAll('#orderList .item').forEach((card,index)=>{
+                const o=db.orders[index];if(!o)return;
+                const done=o.status==='Concluída',started=!!o.startedAt;
+                card.classList.remove('rvtec-order-waiting','rvtec-order-service','rvtec-order-done');
+                card.classList.add(done?'rvtec-order-done':started?'rvtec-order-service':'rvtec-order-waiting');
+                let label=card.querySelector('.rvtec-functional-machine');
+                if(!label){label=document.createElement('div');label.className='rvtec-functional-machine';card.prepend(label)}
+                label.textContent='MÁQUINA: '+machineName(o.machine)+' • '+specialty(o);
+                let tech=card.querySelector('.rvtec-functional-tech');
+                if(!tech){tech=document.createElement('div');tech.className='rvtec-functional-tech';label.insertAdjacentElement('afterend',tech)}
+                tech.textContent=done?'LIBERADA PARA PRODUÇÃO':started?'TÉCNICO: '+(o.startedBy||o.assignee||o.acceptedBy||'Não identificado'):'AGUARDANDO INÍCIO DO ATENDIMENTO';
+              });
+              document.querySelectorAll('#stopList .item').forEach((card,index)=>{
+                const s=stops[index];if(!s)return;
+                const linked=orders.find(o=>String(o.machine)===String(s.machine));
+                const started=!!linked?.startedAt,done=!!s.end;
+                card.classList.remove('rvtec-stop-waiting','rvtec-stop-service','rvtec-stop-done');
+                card.classList.add(done?'rvtec-stop-done':started?'rvtec-stop-service':'rvtec-stop-waiting');
+                let label=card.querySelector('.rvtec-functional-machine');
+                if(!label){label=document.createElement('div');label.className='rvtec-functional-machine';card.prepend(label)}
+                label.textContent='MÁQUINA: '+machineName(s.machine)+' • '+specialty(linked);
+                let tech=card.querySelector('.rvtec-functional-tech');
+                if(!tech){tech=document.createElement('div');tech.className='rvtec-functional-tech';label.insertAdjacentElement('afterend',tech)}
+                tech.textContent=done?'LIBERADA PARA PRODUÇÃO':started?'TÉCNICO: '+(linked.startedBy||linked.assignee||linked.acceptedBy||'Não identificado'):'AGUARDANDO INÍCIO DO ATENDIMENTO';
+              });
+            }
+            const priorRender=window.render;
+            if(typeof priorRender==='function')window.render=function(){priorRender.apply(this,arguments);update()};
+            const priorOrders=window.rvtecRenderOrders;
+            if(typeof priorOrders==='function')window.rvtecRenderOrders=function(){priorOrders.apply(this,arguments);update()};
+            const priorFinish=window.rvtecFinishOrder;
+            if(typeof priorFinish==='function')window.rvtecFinishOrder=function(id){
+              priorFinish.apply(this,arguments);
+              const o=db.orders.find(x=>String(x.id)===String(id));
+              if(o&&o.status==='Concluída'){
+                const anotherOpen=db.orders.some(x=>String(x.id)!==String(o.id)&&String(x.machine)===String(o.machine)&&x.status!=='Concluída');
+                if(!anotherOpen)(db.stops||[]).filter(s=>String(s.machine)===String(o.machine)&&!s.end).forEach(s=>{s.end=o.finished||new Date().toISOString();s.status='Finalizada';s.solution=s.solution||o.workDone||''});
+                if(typeof save==='function')save();
+              }
+              update();
+            };
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',update,{once:true});else update();
+            setInterval(update,1500);
+          })();
+          </script>
+          """
+          if 'rvtec-functional-machine-status' not in html:
+              html=html.replace('</head>',functional_style+'\n</head>',1)
+              html=html.replace('</body>',functional_script+'\n</body>',1)
           p.write_text(html,encoding="utf-8")
           print("Cores de situação aplicadas: vermelho/parada, amarelo/atendimento, verde/operação.")
           PY
