@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.rvtec.manutencao'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.rvtec.manutencao'
+        minSdk 23
+        targetSdk 35
+        versionCode 8
+        versionName '1.8.5-nr12'
+    }
+    sourceSets { main { assets.srcDirs = ['src/main/assets', '../assets'] } }
+}
