@@ -967,6 +967,8 @@ function rvtecFinishOrder(id){
  if(!confirm('Confirmar encerramento da OS e retorno da máquina à operação?'))return;
  o.diagnosis=String(diagnosis).trim();o.parts=String(parts).trim();o.workDone=String(work).trim();
  const actor=rvtecCurrentActor();o.status='Concluída';o.finished=new Date().toISOString();o.returnedAt=o.finished;o.finishedBy=actor.name;
+ const anotherOpenOrder=db.orders.some(x=>String(x.id)!==String(o.id)&&String(x.machine)===String(o.machine)&&x.status!=='Concluída');
+ if(!anotherOpenOrder){(db.stops||[]).filter(s=>String(s.machine)===String(o.machine)&&!s.end).forEach(s=>{s.end=o.finished;s.status='Finalizada';s.solution=s.solution||o.workDone;});}
  rvtecOrderLog(o,'OS encerrada / máquina liberada',`Diagnóstico e serviço registrados. Tempo total: ${duration({start:o.created,end:o.finished})}`);
  save();
 }
