@@ -57,6 +57,57 @@ jobs:
           html,n=re.subn(pattern,replacement,html,count=1,flags=re.S)
           if n!=1: raise SystemExit(f'Bloco Firebase de prévia não encontrado (matches={n}); publicação cancelada')
           html=html.replace('window.RVTEC_HTML_PREVIEW=true;','window.RVTEC_HTML_PREVIEW=false;')
+          realtime = r"""
+          <script id="rvtec-firestore-realtime">
+          // Espelho em tempo real do documento compartilhado de manutenção.
+          let rvtecRealtimeUnsub=null;
+          function startRealtimeSync(){
+            if(!cloudUser||!userProfile)return;
+            if(rvtecRealtimeUnsub){rvtecRealtimeUnsub();rvtecRealtimeUnsub=null;}
+            const activeUid=cloudUser.uid;
+            rvtecRealtimeUnsub=rvtecStore.collection('rvtec_data').doc('main').onSnapshot(snapshot=>{
+              if(!cloudUser||cloudUser.uid!==activeUid||!userProfile)return;
+              if(!snapshot.exists||snapshot.metadata?.hasPendingWrites)return;
+              const remote=snapshot.data()?.dados;
+              if(!remote||typeof remote!=='object')return;
+              const remoteJson=JSON.stringify(remote);
+              if(remoteJson===JSON.stringify(db)){
+                setCloudStatus('Nuvem: ao vivo • '+new Date().toLocaleTimeString('pt-BR'));
+                return;
+              }
+              try{
+                localStorage.setItem(KEY+'_backup_antes_realtime',JSON.stringify(db));
+                db={...EMPTY_DB,...remote};
+                for(const k of Object.keys(EMPTY_DB)){
+                  if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
+                }
+                db.settings=db.settings||{};
+                localStorage.setItem(KEY,JSON.stringify(db));
+                render();
+                if(typeof renderStock==='function')renderStock();
+                setCloudStatus('Nuvem: atualização recebida • '+new Date().toLocaleTimeString('pt-BR'));
+              }catch(error){
+                setCloudStatus('Erro ao aplicar atualização: '+(error.message||error));
+                console.error('RVTEC realtime apply',error);
+              }
+            },error=>{
+              setCloudStatus('Falha na atualização em tempo real: '+firebaseError(error));
+              console.error('RVTEC realtime listener',error);
+            });
+          }
+          </script>
+          """
+          anchor="window.addEventListener('online'"
+          if anchor not in html: raise SystemExit('Ponto de sincronização online não encontrado; publicação cancelada')
+          if 'rvtec-firestore-realtime' not in html:
+              html=html.replace(anchor,realtime+'\\n'+anchor,1)
+          auth_anchor='cloudReady=true;appAccess(true);applyPermissions();applyRvtecSettings();render();await syncCloud();'
+          if auth_anchor not in html: raise SystemExit('Inicialização autenticada da 1.8.5 não encontrada; publicação cancelada')
+          html=html.replace(auth_anchor,auth_anchor+'startRealtimeSync();',1)
+          logout_anchor='rvtecAuth.onAuthStateChanged(async user=>{'
+          if logout_anchor not in html: raise SystemExit('Observador de autenticação não encontrado; publicação cancelada')
+          html=html.replace(logout_anchor,logout_anchor+"\\n  if(!user&&rvtecRealtimeUnsub){rvtecRealtimeUnsub();rvtecRealtimeUnsub=null;}",1)
+
           style=r"""
           <style id="rvtec-machine-state-colors">
           .rvtec-state-stop{background:#dc2626!important;background-image:none!important;color:#fff!important;border-color:#991b1b!important}
