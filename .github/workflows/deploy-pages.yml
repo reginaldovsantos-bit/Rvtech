@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Extrair exatamente a interface 1.8.5
+      - name: Extrair interface 1.8.5 e aplicar cores de situação
         run: |
           set -euo pipefail
           test -f RVTEC_1.8.5_SEM_BOTAO_MENU.zip
@@ -38,8 +38,63 @@ jobs:
           test -n "$INDEX"
           cp -a "$(dirname "$INDEX")/." site/
           test -s site/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("site/index.html")
+          html=p.read_text(encoding="utf-8")
+          style=r"""
+          <style id="rvtec-machine-state-colors">
+          .rvtec-state-stop{background:#dc2626!important;background-image:none!important;color:#fff!important;border-color:#991b1b!important}
+          .rvtec-state-service{background:#facc15!important;background-image:none!important;color:#202020!important;border-color:#ca8a04!important}
+          .rvtec-state-running{background:#16834a!important;background-image:none!important;color:#fff!important;border-color:#11643a!important}
+          .rvtec-state-stop *, .rvtec-state-running *{color:#fff!important;text-shadow:none!important}
+          .rvtec-state-service *{color:#202020!important;text-shadow:none!important}
+          </style>
+          """
+          script=r"""
+          <script id="rvtec-machine-state-colors-js">
+          (() => {
+            const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+            const stateOf = s => {
+              const t=norm(s);
+              if (/\bPARADA\b/.test(t) || /\bPARADO\b/.test(t)) return 'rvtec-state-stop';
+              if (/\bATENDIMENTO\b/.test(t) || /\bEM ATENDIMENTO\b/.test(t)) return 'rvtec-state-service';
+              if (/\bEM OPERACAO\b/.test(t) || /\bOPERACAO\b/.test(t) || /\bLIBERADA\b/.test(t)) return 'rvtec-state-running';
+              return '';
+            };
+            function paint(){
+              const nodes=[...document.querySelectorAll('body *')];
+              for(const el of nodes){
+                if(el.children.length>8) continue;
+                const txt=norm(el.innerText || el.textContent);
+                if(!/\bMAQUINA\s*#?\s*\d+\b/.test(txt) && !/\b10[1-9]\b|\b11[0-2]\b/.test(txt)) continue;
+                const state=stateOf(txt);
+                if(!state) continue;
+                let target=el, best=null, bestArea=Infinity;
+                for(let cur=el;cur && cur!==document.body;cur=cur.parentElement){
+                  const t=norm(cur.innerText || cur.textContent);
+                  if(!(/\bMAQUINA\s*#?\s*\d+\b/.test(t) || /\b10[1-9]\b|\b11[0-2]\b/.test(t)) || !stateOf(t)) continue;
+                  const r=cur.getBoundingClientRect(), area=r.width*r.height;
+                  if(r.width>=85 && r.height>=45 && area<bestArea){best=cur;bestArea=area;}
+                  if(cur===el.parentElement?.parentElement?.parentElement) break;
+                }
+                target=best || el;
+                target.classList.remove('rvtec-state-stop','rvtec-state-service','rvtec-state-running');
+                target.classList.add(state);
+              }
+            }
+            const start=()=>{paint();new MutationObserver(()=>paint()).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true});};
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+          })();
+          </script>
+          """
+          if 'rvtec-machine-state-colors' not in html:
+              html=html.replace('</head>',style+'\n</head>',1) if '</head>' in html.lower() else style+html
+              html=html.replace('</body>',script+'\n</body>',1) if '</body>' in html.lower() else html+script
+          p.write_text(html,encoding="utf-8")
+          print("Cores de situação aplicadas: vermelho/parada, amarelo/atendimento, verde/operação.")
+          PY
           echo "Interface publicada a partir de: $INDEX"
-          echo "Arquivos publicados:"
           find site -maxdepth 2 -type f | sort | head -80
       - name: Preparar site
         uses: actions/upload-pages-artifact@v3
