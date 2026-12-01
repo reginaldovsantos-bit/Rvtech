@@ -681,14 +681,14 @@ $('sMachines').textContent=db.machines.length;
 $('sStoppedMachines').textContent=stoppedMachines;
 const activeOrders=(db.orders||[]).filter(o=>o.status!=='Concluída');
 const machineStates=new Map();
-openStops.forEach(s=>{const key=String(s.machine);if(!machineStates.has(key))machineStates.set(key,{machine:s.machine,state:'stop',tech:''});});
-activeOrders.forEach(o=>{const key=String(o.machine),started=!!o.startedAt;const current=machineStates.get(key);if(started){machineStates.set(key,{machine:o.machine,state:'service',tech:o.startedBy||o.acceptedBy||o.assignee||o.assignedTechnicianName||'Técnico não identificado'});}else if(!current){machineStates.set(key,{machine:o.machine,state:'stop',tech:''});}});
+openStops.forEach(s=>{const key=String(s.machine);if(!machineStates.has(key)){const linked=activeOrders.find(o=>String(o.machine)===key);machineStates.set(key,{machine:s.machine,state:linked&&linked.startedAt?'service':'stop',specialty:linked?.specialty||linked?.area||'Especialidade não definida',tech:linked?.startedBy||linked?.acceptedBy||linked?.assignee||linked?.assignedTechnicianName||s.owner||''});}});
+activeOrders.forEach(o=>{const key=String(o.machine),started=!!o.startedAt;const current=machineStates.get(key);if(started){machineStates.set(key,{machine:o.machine,state:'service',specialty:o.specialty||o.area||'Especialidade não definida',tech:o.startedBy||o.acceptedBy||o.assignee||o.assignedTechnicianName||'Técnico não identificado'});}else if(!current){machineStates.set(key,{machine:o.machine,state:'stop',specialty:o.specialty||o.area||'Especialidade não definida',tech:''});}});
 const stoppedItems=[...machineStates.values()].filter(x=>x.state==='stop');
 const serviceItems=[...machineStates.values()].filter(x=>x.state==='service');
 const productionItems=(db.machines||[]).filter(m=>!machineStates.has(String(m.id)));
 $('sStoppedMachines').textContent=stoppedItems.length;$('sServiceMachines').textContent=serviceItems.length;$('sProductionMachines').textContent=productionItems.length;
-$('homeStoppedDetails').innerHTML=stoppedItems.length?stoppedItems.map(x=>'<div>'+esc(mname(x.machine))+(x.tech?' • '+esc(x.tech):'')+'</div>').join(''):'Nenhuma máquina parada';
-$('homeServiceDetails').innerHTML=serviceItems.length?serviceItems.map(x=>'<div>'+esc(x.tech)+'</div>').join(''):'Nenhum técnico em atendimento';
+$('homeStoppedDetails').innerHTML=stoppedItems.length?stoppedItems.map(x=>'<div class="rvtec-home-machine">'+esc(mname(x.machine))+' • '+esc(x.specialty||'Especialidade não definida')+'</div>').join(''):'Nenhuma máquina parada';
+$('homeServiceDetails').innerHTML=serviceItems.length?serviceItems.map(x=>'<div class="rvtec-home-machine">'+esc(mname(x.machine))+' • '+esc(x.specialty||'Especialidade não definida')+'<br>Técnico: '+esc(x.tech||'Não identificado')+'</div>').join(''):'Nenhum técnico em atendimento';
 $('homeProductionDetails').innerHTML=productionItems.length?productionItems.map(x=>'<div>'+esc(mname(x.id))+'</div>').join(''):'Nenhuma máquina liberada';
 $('homeStoppedCard').classList.toggle('rvtec-home-stop',stoppedItems.length>0);$('homeServiceCard').classList.toggle('rvtec-home-service',serviceItems.length>0);$('homeProductionCard').classList.toggle('rvtec-home-running',productionItems.length>0);
 $('sTodayStops').textContent=todayStops.length;
@@ -1295,6 +1295,7 @@ rvtecRenderOrders=function(){
 .rvtec-status-machine{font-size:17px;font-weight:900;letter-spacing:.02em;margin-bottom:7px}
 .rvtec-status-tech{font-size:15px;font-weight:850;margin:4px 0 8px}
 #homeStoppedDetails,#homeServiceDetails,#homeProductionDetails{font-weight:800}
+.home-status-details{display:block!important;position:relative;z-index:2;margin-top:8px;font-size:13px;font-weight:850;line-height:1.35}.rvtec-home-machine{padding-top:4px}.rvtec-home-stop span,.rvtec-home-stop strong,.rvtec-home-stop .home-status-details{color:inherit!important}.rvtec-home-stop:after{display:none!important}
 </style>
 <script id="rvtec-stop-order-color-standard-logic">
 (function(){
