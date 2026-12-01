@@ -633,7 +633,7 @@ function rvtecCanCloseOrder(o){
  if(!userProfile||userProfile.role!=='electrician'){alert('Somente um técnico pode concluir uma OS.');return false;}
  return true;
 }
-function finishOrder(id){let o=db.orders.find(x=>String(x.id)===String(id));if(!o||!rvtecCanCloseOrder(o))return;if(o.status==='Concluída')return;o.status='Concluída';o.finished=new Date().toISOString();save();}
+function finishOrder(id){let o=db.orders.find(x=>String(x.id)===String(id));if(!o||!rvtecCanCloseOrder(o))return;if(o.status==='Concluída')return;const actor=rvtecCurrentActor();o.status='Concluída';o.finished=new Date().toISOString();o.finishedBy=actor.name;o.finishedByEmail=actor.email;rvtecOrderLog(o,'OS concluída',`Finalizada por ${actor.name}`);save();}
 function addPrev(){let machine=+$('prevMachine').value,task=$('prevTask').value.trim();if(!machine||!task)return alert('Preencha máquina e atividade.');db.preventives.unshift({id:Date.now(),machine,date:$('prevDate').value,period:$('prevPeriod').value,owner:$('prevOwner').value,task});$('prevTask').value='';$('prevOwner').value='';save()}
 
 
@@ -909,7 +909,16 @@ function rvtecAcknowledgeOrder(id){
  o.acknowledgedAt=new Date().toISOString();o.acceptedBy=cloudUser?.email||userProfile?.name||'Responsável conectado';o.assignee=o.assignedTechnicianName||userProfile?.name||cloudUser?.email||'Responsável conectado';o.status='Em atendimento';
  rvtecOrderLog(o,'Recebimento confirmado',o.assignee);save();
 }
-function rvtecStartOrder(id){const o=db.orders.find(x=>x.id===id);if(!o)return;if(!o.acknowledgedAt)rvtecAcknowledgeOrder(id);if(!o.startedAt){o.startedAt=new Date().toISOString();rvtecOrderLog(o,'Atendimento iniciado',o.assignee);save();}}
+function rvtecCurrentActor(){return {name:userProfile?.name||cloudUser?.displayName||cloudUser?.email||'Técnico não identificado',email:(cloudUser?.email||userProfile?.email||'').toLowerCase()};}
+function rvtecStartOrder(id){
+ const o=db.orders.find(x=>x.id===id);if(!o)return;
+ if(!o.acknowledgedAt)rvtecAcknowledgeOrder(id);
+ if(!o.acknowledgedAt)return;
+ if(!o.startedAt){
+  const actor=rvtecCurrentActor();o.startedAt=new Date().toISOString();o.startedBy=actor.name;o.startedByEmail=actor.email;
+  rvtecOrderLog(o,'Atendimento iniciado',actor.name);save();
+ }
+}
 function rvtecSaveOrderDetails(id){
  const o=db.orders.find(x=>x.id===id);if(!o)return;
  const diagnosis=$('rvdiag'+id)?.value||'',parts=$('rvparts'+id)?.value||'',work=$('rvwork'+id)?.value||'';
@@ -927,7 +936,7 @@ function rvtecFinishOrder(id){
  if(!String(work).trim())return alert('Descreva o serviço executado antes de concluir a OS.');
  if(!confirm('Confirmar encerramento da OS e retorno da máquina à operação?'))return;
  o.diagnosis=String(diagnosis).trim();o.parts=String(parts).trim();o.workDone=String(work).trim();
- o.status='Concluída';o.finished=new Date().toISOString();o.returnedAt=o.finished;
+ const actor=rvtecCurrentActor();o.status='Concluída';o.finished=new Date().toISOString();o.returnedAt=o.finished;o.finishedBy=actor.name;o.finishedByEmail=actor.email;
  rvtecOrderLog(o,'OS encerrada / máquina liberada',`Diagnóstico e serviço registrados. Tempo total: ${duration({start:o.created,end:o.finished})}`);
  save();
 }
