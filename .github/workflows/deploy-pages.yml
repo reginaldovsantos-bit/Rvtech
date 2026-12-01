@@ -100,13 +100,13 @@ jobs:
           anchor="window.addEventListener('online'"
           if anchor not in html: raise SystemExit('Ponto de sincronização online não encontrado; publicação cancelada')
           if 'rvtec-firestore-realtime' not in html:
-              html=html.replace(anchor,realtime+'\\n'+anchor,1)
+              html=html.replace(anchor,realtime+'\n'+anchor,1)
           auth_anchor='cloudReady=true;appAccess(true);applyPermissions();applyRvtecSettings();render();await syncCloud();'
           if auth_anchor not in html: raise SystemExit('Inicialização autenticada da 1.8.5 não encontrada; publicação cancelada')
           html=html.replace(auth_anchor,auth_anchor+'startRealtimeSync();',1)
           logout_anchor='rvtecAuth.onAuthStateChanged(async user=>{'
           if logout_anchor not in html: raise SystemExit('Observador de autenticação não encontrado; publicação cancelada')
-          html=html.replace(logout_anchor,logout_anchor+"\\n  if(!user&&rvtecRealtimeUnsub){rvtecRealtimeUnsub();rvtecRealtimeUnsub=null;}",1)
+          html=html.replace(logout_anchor,logout_anchor+"\n  if(!user&&rvtecRealtimeUnsub){rvtecRealtimeUnsub();rvtecRealtimeUnsub=null;}",1)
 
           style=r"""
           <style id="rvtec-machine-state-colors">
