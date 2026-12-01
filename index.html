@@ -919,6 +919,19 @@ function rvtecStartOrder(id){
   rvtecOrderLog(o,'Atendimento iniciado',actor.name);save();
  }
 }
+function rvtecDateTimeLocal(value){
+ if(!value)return '';
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return '';
+ const pad=n=>String(n).padStart(2,'0');
+ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function rvtecEditOrderTimes(id){
+ const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;
+ const start=$('rvtimeStart'+id)?.value||'',end=$('rvtimeEnd'+id)?.value||'';
+ if(start)o.startedAt=new Date(start).toISOString();
+ if(end){o.finished=new Date(end).toISOString();o.returnedAt=o.finished;}
+ if(start||end){rvtecOrderLog(o,'Horários ajustados', 'Horários de início/finalização editados manualmente');save();}
+}
 function rvtecSaveOrderDetails(id){
  const o=db.orders.find(x=>x.id===id);if(!o)return;
  const diagnosis=$('rvdiag'+id)?.value||'',parts=$('rvparts'+id)?.value||'',work=$('rvwork'+id)?.value||'';
@@ -936,7 +949,7 @@ function rvtecFinishOrder(id){
  if(!String(work).trim())return alert('Descreva o serviço executado antes de concluir a OS.');
  if(!confirm('Confirmar encerramento da OS e retorno da máquina à operação?'))return;
  o.diagnosis=String(diagnosis).trim();o.parts=String(parts).trim();o.workDone=String(work).trim();
- const actor=rvtecCurrentActor();o.status='Concluída';o.finished=new Date().toISOString();o.returnedAt=o.finished;o.finishedBy=actor.name;o.finishedByEmail=actor.email;
+ const actor=rvtecCurrentActor();o.status='Concluída';o.finished=new Date().toISOString();o.returnedAt=o.finished;o.finishedBy=actor.name;
  rvtecOrderLog(o,'OS encerrada / máquina liberada',`Diagnóstico e serviço registrados. Tempo total: ${duration({start:o.created,end:o.finished})}`);
  save();
 }
@@ -1018,6 +1031,7 @@ function rvtecRenderOrders(){
    <div class="rvtec-os-hint">Preencha os dois campos obrigatórios e toque em Salvar apontamento. Depois, conclua a OS para registrar a liberação da máquina.</div>
   </div>
   <div class="rvtec-os-actions">${open&&!ack?`<button class="primary" onclick="rvtecAcknowledgeOrder(${o.id})">Confirmar recebimento / assumir</button>`:''}${open&&ack&&!o.startedAt?`<button class="secondary" onclick="rvtecStartOrder(${o.id})">Iniciar atendimento</button>`:''}<button class="secondary" onclick="rvtecSaveOrderDetails(${o.id})">Salvar apontamento técnico</button>${open?`<button class="primary" onclick="rvtecFinishOrder(${o.id})">Concluir e liberar máquina</button>`:''}</div>
+  <div class="rvtec-os-history"><strong>Responsáveis e horários</strong><br>Iniciada por: ${esc(o.startedBy||o.assignee||'Não registrado')}<br>Início: ${o.startedAt?new Date(o.startedAt).toLocaleString('pt-BR'):'Não registrado'}<br>Finalizada por: ${esc(o.finishedBy||'Não finalizada')}<br>Finalização: ${o.finished?new Date(o.finished).toLocaleString('pt-BR'):'Não finalizada'}<div class="rvtec-os-field"><label>Hora de início</label><input type="datetime-local" id="rvtimeStart${o.id}" value="${rvtecDateTimeLocal(o.startedAt)}"></div><div class="rvtec-os-field"><label>Hora de finalização</label><input type="datetime-local" id="rvtimeEnd${o.id}" value="${rvtecDateTimeLocal(o.finished)}"></div><button class="secondary" onclick="rvtecEditOrderTimes(${o.id})">Salvar horários</button></div>
   <div class="rvtec-os-history"><strong>Histórico da OS</strong><br>${history||'Abertura registrada.'}${o.escalatedAt?'<br><strong>Escalonada:</strong> '+new Date(o.escalatedAt).toLocaleString('pt-BR'):''}</div>
   </div><div style="text-align:right"><span class="tag ${o.status==='Concluída'?'done':'open'}">${esc(o.status)}</span></div></div>`;
  }).join(''):'<div class="empty">Nenhuma ordem cadastrada.</div>';
