@@ -63,6 +63,27 @@ jobs:
               return '';
             };
             function paint(){
+              // Cards-resumo do painel: aplicar a mesma legenda de status.
+              const metricRules=[
+                {label:'MAQUINAS PARADAS AGORA', cls:'rvtec-state-stop'},
+                {label:'MAQUINAS EM ATENDIMENTO', cls:'rvtec-state-service'}
+              ];
+              for(const rule of metricRules){
+                for(const el of document.querySelectorAll('body *')){
+                  if(el.children.length>3) continue;
+                  if(norm(el.textContent)!==rule.label) continue;
+                  let target=null;
+                  for(let cur=el.parentElement,depth=0;cur&&cur!==document.body&&depth<6;cur=cur.parentElement,depth++){
+                    const r=cur.getBoundingClientRect();
+                    const t=norm(cur.innerText||cur.textContent);
+                    if(r.width>=140&&r.height>=75&&t.includes(rule.label)&&/\\b\\d+\\b/.test(t)){target=cur;break;}
+                  }
+                  if(target){
+                    target.classList.remove('rvtec-state-stop','rvtec-state-service','rvtec-state-running');
+                    target.classList.add(rule.cls);
+                  }
+                }
+              }
               const nodes=[...document.querySelectorAll('body *')];
               for(const el of nodes){
                 if(el.children.length>8) continue;
