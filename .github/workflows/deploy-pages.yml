@@ -109,9 +109,11 @@ jobs:
 
           style=r"""
           <style id="rvtec-machine-state-colors">
-          .rvtec-state-stop{background:#dc2626!important;background-image:none!important;color:#fff!important;border-color:#991b1b!important}
-          .rvtec-state-service{background:#facc15!important;background-image:none!important;color:#202020!important;border-color:#ca8a04!important}
-          .rvtec-state-running{background:#16834a!important;background-image:none!important;color:#fff!important;border-color:#11643a!important}
+          .rvtec-state-stop{background:#dc2626!important;background-image:none!important;color:#fff!important;border-color:#991b1b!important;animation:rvtec-square-blink 1s steps(2,start) infinite!important}
+          .rvtec-state-service{background:#facc15!important;background-image:none!important;color:#202020!important;border-color:#ca8a04!important;animation:rvtec-square-blink 1s steps(2,start) infinite!important}
+          .rvtec-state-running{background:#16834a!important;background-image:none!important;color:#fff!important;border-color:#11643a!important;animation:rvtec-square-blink 1s steps(2,start) infinite!important}
+          @keyframes rvtec-square-blink{50%{opacity:.18;filter:brightness(.7)}}
+          .rvtec-detail-hidden{display:none!important}
           .rvtec-state-stop *, .rvtec-state-running *{color:#fff!important;text-shadow:none!important}
           .rvtec-state-service *{color:#202020!important;text-shadow:none!important}
           </style>
@@ -151,7 +153,20 @@ jobs:
               }
               return null;
             }
+            function hideDetailedMachineCards(){
+              for(const btn of document.querySelectorAll('button,a,[role=button]')){
+                if(!/ABRIR APONTAMENTO/i.test(norm(btn.innerText||btn.textContent)))continue;
+                let card=btn;
+                for(let depth=0;depth<7&&card.parentElement&&card.parentElement!==document.body;depth++){
+                  card=card.parentElement;
+                  const t=norm(card.innerText||card.textContent);
+                  if(/\bEDITAR\b/.test(t)&&/\bEXCLUIR\b/.test(t)&&/\b(?:10[1-9]|11[0-2])\b/.test(t))break;
+                }
+                card.classList.add('rvtec-detail-hidden');
+              }
+            }
             function paintMachineCards(){
+              hideDetailedMachineCards();
               for(const el of document.querySelectorAll('body *')){
                 if(el.children.length>4) continue;
                 const txt=norm(el.innerText||el.textContent);
