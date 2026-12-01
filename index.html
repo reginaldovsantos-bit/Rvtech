@@ -682,7 +682,7 @@ $('sStoppedMachines').textContent=stoppedMachines;
 const activeOrders=(db.orders||[]).filter(o=>o.status!=='Concluída');
 const machineStates=new Map();
 openStops.forEach(s=>{const key=String(s.machine);if(!machineStates.has(key))machineStates.set(key,{machine:s.machine,state:'stop',tech:''});});
-activeOrders.forEach(o=>{const key=String(o.machine),accepted=!!(o.acknowledgedAt||o.acceptedBy||o.assignee||o.status==='Em atendimento');const current=machineStates.get(key);if(accepted){machineStates.set(key,{machine:o.machine,state:'service',tech:o.acceptedBy||o.assignee||o.startedBy||o.assignedTechnicianName||'Técnico não identificado'});}else if(!current){machineStates.set(key,{machine:o.machine,state:'stop',tech:''});}});
+activeOrders.forEach(o=>{const key=String(o.machine),started=!!o.startedAt;const current=machineStates.get(key);if(started){machineStates.set(key,{machine:o.machine,state:'service',tech:o.startedBy||o.acceptedBy||o.assignee||o.assignedTechnicianName||'Técnico não identificado'});}else if(!current){machineStates.set(key,{machine:o.machine,state:'stop',tech:''});}});
 const stoppedItems=[...machineStates.values()].filter(x=>x.state==='stop');
 const serviceItems=[...machineStates.values()].filter(x=>x.state==='service');
 const productionItems=(db.machines||[]).filter(m=>!machineStates.has(String(m.id)));
@@ -1305,30 +1305,30 @@ rvtecRenderOrders=function(){
     document.querySelectorAll('#orderList .item').forEach((card,index)=>{
       const o=orders[index];if(!o)return;
       const done=o.status==='Concluída';
-      const accepted=!!(o.acknowledgedAt||o.acceptedBy||o.assignee||o.status==='Em atendimento');
+      const started=!!o.startedAt;
       card.classList.remove('rvtec-order-waiting','rvtec-order-service','rvtec-order-done');
-      card.classList.add(done?'rvtec-order-done':accepted?'rvtec-order-service':'rvtec-order-waiting');
+      card.classList.add(done?'rvtec-order-done':started?'rvtec-order-service':'rvtec-order-waiting');
       const machineLabel=card.querySelector('.rvtec-status-machine')||document.createElement('div');
       machineLabel.className='rvtec-status-machine';machineLabel.textContent='MÁQUINA: '+mname(o.machine);
       if(!machineLabel.parentElement)card.prepend(machineLabel);
       let techLabel=card.querySelector('.rvtec-status-tech');
       if(!techLabel){techLabel=document.createElement('div');techLabel.className='rvtec-status-tech';machineLabel.insertAdjacentElement('afterend',techLabel);}
-      const tech=o.acceptedBy||o.assignee||o.startedBy||o.assignedTechnicianName||'Aguardando aceite do técnico';
-      techLabel.textContent=done?'LIBERADA PARA PRODUÇÃO':accepted?'TÉCNICO: '+tech:'AGUARDANDO TÉCNICO';
+      const tech=o.startedBy||o.acceptedBy||o.assignee||o.assignedTechnicianName||'Técnico não identificado';
+      techLabel.textContent=done?'LIBERADA PARA PRODUÇÃO':started?'TÉCNICO: '+tech:'AGUARDANDO INÍCIO DO ATENDIMENTO';
     });
     document.querySelectorAll('#stopList .item').forEach((card,index)=>{
       const s=stops[index];if(!s)return;
       const linked=(db.orders||[]).find(o=>String(o.machine)===String(s.machine)&&o.status!=='Concluída');
-      const accepted=!!(linked&&(linked.acknowledgedAt||linked.acceptedBy||linked.assignee||linked.status==='Em atendimento'));
+      const started=!!(linked&&linked.startedAt);
       card.classList.remove('rvtec-stop-waiting','rvtec-stop-service','rvtec-stop-done');
-      card.classList.add(s.end?'rvtec-stop-done':accepted?'rvtec-stop-service':'rvtec-stop-waiting');
+      card.classList.add(s.end?'rvtec-stop-done':started?'rvtec-stop-service':'rvtec-stop-waiting');
       const machineLabel=card.querySelector('.rvtec-status-machine')||document.createElement('div');
       machineLabel.className='rvtec-status-machine';machineLabel.textContent='MÁQUINA: '+mname(s.machine);
       if(!machineLabel.parentElement)card.prepend(machineLabel);
       let techLabel=card.querySelector('.rvtec-status-tech');
       if(!techLabel){techLabel=document.createElement('div');techLabel.className='rvtec-status-tech';machineLabel.insertAdjacentElement('afterend',techLabel);}
       const tech=linked?(linked.acceptedBy||linked.assignee||linked.startedBy||linked.assignedTechnicianName||s.owner):s.owner;
-      techLabel.textContent=s.end?'LIBERADA PARA PRODUÇÃO':accepted?'TÉCNICO: '+(tech||'Não identificado'):'AGUARDANDO TÉCNICO';
+      techLabel.textContent=s.end?'LIBERADA PARA PRODUÇÃO':started?'TÉCNICO: '+(tech||'Não identificado'):'AGUARDANDO INÍCIO DO ATENDIMENTO';
     });
   }
   if(typeof originalRenderOrders==='function')window.rvtecRenderOrders=function(){originalRenderOrders();applyStopOrderColors();};
