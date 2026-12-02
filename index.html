@@ -1497,4 +1497,59 @@ rvtecRenderOrders=function(){
 })();
 </script>
 
+
+<script id="rvtec-os-specialty-fix">
+/* Corrige gravação e exibição da especialidade em cada OS. */
+(function(){
+  const oldAddOrder=window.addOrder;
+  window.addOrder=function(){
+    const machine=Number($('orderMachine')?.value||0);
+    const desc=$('orderDesc')?.value.trim()||'';
+    const specialty=$('orderSpecialty')?.value.trim()||'';
+    if(!machine||!desc)return alert('Preencha máquina e descrição.');
+    if(!specialty)return alert('Selecione a especialidade da OS.');
+    const order={
+      id:Date.now(),
+      machine,
+      specialty,
+      priority:$('orderPriority')?.value||'Normal',
+      requester:$('orderRequester')?.value||'',
+      area:$('orderArea')?.value||specialty,
+      desc,
+      status:'Aberta',
+      created:new Date().toISOString()
+    };
+    db.orders.unshift(order);
+    $('orderDesc').value='';
+    $('orderRequester').value='';
+    $('orderArea').value='';
+    $('orderSpecialty').value='';
+    save();
+  };
+  const oldRender=window.rvtecRenderOrders;
+  if(typeof oldRender==='function'){
+    window.rvtecRenderOrders=function(){
+      oldRender.apply(this,arguments);
+      document.querySelectorAll('#orderList .item').forEach(card=>{
+        const heading=card.querySelector('h3')?.textContent||'';
+        const match=heading.match(/OS #([0-9]+)/i);
+        if(!match)return;
+        const order=(db.orders||[]).find(o=>String(o.id).slice(-5)===match[1]);
+        if(!order)return;
+        const specialty=order.specialty||order.area||'Não informada';
+        let line=card.querySelector('.rvtec-os-specialty');
+        if(!line){
+          line=document.createElement('div');
+          line.className='rvtec-os-specialty';
+          line.style.cssText='font-weight:900;margin:6px 0 8px;font-size:14px';
+          const title=card.querySelector('h3');
+          if(title)title.insertAdjacentElement('afterend',line);
+        }
+        line.textContent='ESPECIALIDADE: '+specialty;
+      });
+    };
+  }
+})();
+</script>
+
 </body></html>
