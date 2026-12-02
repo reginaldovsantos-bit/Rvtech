@@ -190,6 +190,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('ordens')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('ordens')}"><span>Ordens pendentes</span><strong id="sOrders">0</strong></div>
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('preventivas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('preventivas')}"><span>Preventivas atrasadas</span><strong id="sOverduePrev">0</strong></div>
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('preventivas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('preventivas')}"><span>Preventivas cadastradas</span><strong id="sPrev">0</strong></div></div>
+<div id="homeMachineStatus" class="home-machine-status-panel"><h3>Situação das máquinas</h3><div id="homeMachineStatusList" class="home-machine-status-list"><div class="empty">Carregando situação das máquinas...</div></div></div>
 <div class="panel"><h3>Acesso rápido</h3><div class="actions"><button class="primary" onclick="tab('paradas')">＋ Registrar parada</button><button class="secondary" onclick="tab('ordens')">＋ Nova ordem</button><button class="secondary" onclick="tab('maquinas')">＋ Cadastrar máquina</button></div></div>
 <div class="panel"><h3>Últimas movimentações</h3><div id="recent" class="muted">Nenhuma movimentação registrada.</div></div>
 <div class="panel muted">Acesso protegido por conta individual. Os dados operacionais são compartilhados pela nuvem conforme as permissões do seu perfil.</div>
@@ -690,6 +691,13 @@ $('sStoppedMachines').textContent=stoppedItems.length;$('sServiceMachines').text
 $('homeStoppedDetails').innerHTML=stoppedItems.length?stoppedItems.map(x=>'<div class="rvtec-home-machine">'+esc(mname(x.machine))+' • '+esc(x.specialty||'Especialidade não definida')+'</div>').join(''):'Nenhuma máquina parada';
 $('homeServiceDetails').innerHTML=serviceItems.length?serviceItems.map(x=>'<div class="rvtec-home-machine">'+esc(mname(x.machine))+' • '+esc(x.specialty||'Especialidade não definida')+'<br>Técnico: '+esc(x.tech||'Não identificado')+'</div>').join(''):'Nenhum técnico em atendimento';
 $('homeProductionDetails').innerHTML=productionItems.length?productionItems.map(x=>'<div>'+esc(mname(x.id))+'</div>').join(''):'Nenhuma máquina liberada';
+const homeCards=(db.machines||[]).map(m=>{
+ const st=machineStates.get(String(m.id)),state=st?.state||'production';
+ const specialty=st?.specialty||m.specialty||m.area||'Especialidade não definida',tech=st?.tech||'';
+ const label=state==='stop'?'PARADA — AGUARDANDO TÉCNICO':state==='service'?'EM ATENDIMENTO':'LIBERADA / PRODUÇÃO';
+ return '<article class="home-machine-status '+(state==='stop'?'is-stopped':state==='service'?'is-service':'is-production')+'"><div class="home-machine-status-main"><strong>MÁQUINA '+esc(mname(m.id))+'</strong><span>'+esc(specialty)+'</span></div><div class="home-machine-status-info"><b>'+label+'</b>'+(state==='service'?'<span>TÉCNICO: '+esc(tech||'Não identificado')+'</span>':state==='stop'?'<span>Aguardando início do atendimento</span>':'<span>Em produção</span>')+'</div></article>';
+}).join('');
+$('homeMachineStatusList').innerHTML=homeCards||'<div class="empty">Nenhuma máquina cadastrada.</div>';
 $('homeStoppedCard').classList.toggle('rvtec-home-stop',stoppedItems.length>0);$('homeServiceCard').classList.toggle('rvtec-home-service',serviceItems.length>0);$('homeProductionCard').classList.toggle('rvtec-home-running',productionItems.length>0);
 $('sTodayStops').textContent=todayStops.length;
 $('sOrders').textContent=db.orders.filter(o=>o.status!=='Concluída').length;
@@ -1285,6 +1293,20 @@ rvtecRenderOrders=function(){
 @media(max-width:600px){.rvtec-os-form{grid-template-columns:1fr;padding:11px}.rvtec-os-form .rvtec-os-field[style*="grid-column"]{grid-column:auto!important}.rvtec-os-hint{grid-column:auto}}
 </style>
 
+<style id="rvtec-home-machine-status">
+.home-machine-status-panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin:14px 0;box-shadow:var(--shadow)}
+.home-machine-status-panel h3{margin:0 0 12px;font-size:16px}
+.home-machine-status-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.home-machine-status{border:2px solid var(--line);border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:10px;align-items:center;min-width:0}
+.home-machine-status-main strong{display:block;font-size:18px;font-weight:900}
+.home-machine-status-main span,.home-machine-status-info span{display:block;font-size:13px;font-weight:750;margin-top:4px}
+.home-machine-status-info{text-align:right;max-width:55%;font-size:13px}
+.home-machine-status.is-stopped{background:#fee2e2;color:#991b1b;border-color:#dc2626;animation:rvtecStatusPulse10 10s infinite}
+.home-machine-status.is-service{background:#fef3c7;color:#713f12;border-color:#d97706;animation:rvtecStatusPulse10 10s infinite}
+.home-machine-status.is-production{background:#dcfce7;color:#166534;border-color:#16a34a;animation:none}
+@keyframes rvtecStatusPulse10{0%,45%{filter:brightness(1);opacity:1}50%,95%{filter:brightness(.88);opacity:.72}100%{filter:brightness(1);opacity:1}}
+@media(max-width:480px){.home-machine-status{align-items:flex-start;flex-direction:column}.home-machine-status-info{text-align:left;max-width:100%}}
+</style>
 <style id="rvtec-stop-order-color-standard">
 @keyframes rvtecFullRedBlink {
   0%,49% { background:#b91c1c!important; color:#fff!important; border-color:#7f1d1d!important; box-shadow:0 0 0 3px #fecaca!important; }
