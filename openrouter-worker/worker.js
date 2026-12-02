@@ -96,14 +96,18 @@ async function callOpenRouter(model, question, context, env) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const url = new URL(request.url);
+
+    // Health check público: permite teste direto pelo navegador ou curl sem Origin.
+    if (url.pathname === "/health" && request.method === "GET") {
+      const healthCors = origin ? corsHeaders(origin, env) : {};
+      if (origin && !healthCors) return json({ error: "Origem não autorizada." }, 403, {});
+      return json({ ok: true, service: "RVTEC OpenRouter" }, 200, healthCors);
+    }
+
     const cors = corsHeaders(origin, env);
     if (!cors) return json({ error: "Origem não autorizada." }, 403, {});
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-
-    const url = new URL(request.url);
-    if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "RVTEC OpenRouter" }, 200, cors);
-    }
     if (!env.OPENROUTER_API_KEY || !env.FIREBASE_WEB_API_KEY || !env.FIREBASE_PROJECT_ID) {
       return json({ error: "Configure os secrets e variáveis do Worker antes de usar." }, 503, cors);
     }
