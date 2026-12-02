@@ -349,6 +349,31 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="actions"><button class="primary" id="aiSendButton" onclick="rvtecAskAI()">Enviar pergunta</button><button class="secondary" onclick="rvtecToggleMic()">🎙 Falar</button><button class="secondary" id="aiVoiceButton" onclick="rvtecToggleVoice()">🔊 Voz: ligada</button></div>
 <p id="aiStatus" class="muted" role="status">Aguardando configuração segura do serviço de IA.</p>
 </div>
+<div class="panel" id="rvtecOpenRouterPanel" style="border-top:3px solid #16a085">
+<h3>Central de IAs — OpenRouter</h3>
+<p class="muted">Conecte o serviço seguro do RVTEC para escolher um modelo ou comparar várias IAs. A chave fica no Cloudflare, nunca neste aplicativo.</p>
+<label for="rvtecOpenRouterUrl">Endereço do Worker Cloudflare</label>
+<input id="rvtecOpenRouterUrl" type="url" placeholder="https://rvtec-openrouter.seu-usuario.workers.dev">
+<label for="rvtecOpenRouterMode">Modo de análise</label>
+<select id="rvtecOpenRouterMode" onchange="rvtecOpenRouterUpdateMode()">
+<option value="auto">Automático — OpenRouter escolhe</option>
+<option value="manual">Escolher uma IA</option>
+<option value="team">Equipe — comparar várias IAs</option>
+</select>
+<div id="rvtecSingleModelWrap">
+<label for="rvtecOpenRouterModel">Modelo</label>
+<select id="rvtecOpenRouterModel"><option value="openrouter/auto">OpenRouter Auto</option></select>
+</div>
+<div id="rvtecTeamModelsWrap" style="display:none">
+<label for="rvtecOpenRouterModels">IAs da equipe (selecione de 2 a 3)</label>
+<select id="rvtecOpenRouterModels" multiple size="5"></select>
+</div>
+<div class="actions">
+<button class="primary" type="button" onclick="rvtecOpenRouterSaveConfig()">Salvar conexão e carregar modelos</button>
+<button class="secondary" type="button" onclick="rvtecOpenRouterLoadModels()">Atualizar modelos</button>
+</div>
+<p id="rvtecOpenRouterStatus" class="muted" role="status">Aguardando endereço do Worker Cloudflare.</p>
+</div>
 <div class="panel"><h3>Segurança</h3><p class="muted">A chave da IA deve ficar no servidor, nunca dentro do APK. O acesso deverá respeitar o perfil do usuário.</p></div>
 </section>
 <section id="diagnosticoNuvem" class="tab hidden">
@@ -1592,6 +1617,70 @@ rvtecRenderOrders=function(){
  window.rvtecPaintOpenOrders=paintOpenOrders;
  document.addEventListener('DOMContentLoaded',paintOpenOrders);
  setInterval(paintOpenOrders,1000);
+})();
+</script>
+
+
+<script id="rvtec-openrouter-integration">
+(function(){
+ const URL_KEY='rvtec_openrouter_worker_url';
+ const $or=id=>document.getElementById(id);
+ function endpoint(){return String(localStorage.getItem(URL_KEY)||$or('rvtecOpenRouterUrl')?.value||'').trim().replace(/\\/+$/,'');}
+ window.rvtecOpenRouterUpdateMode=function(){
+  const mode=$or('rvtecOpenRouterMode')?.value||'auto';
+  if($or('rvtecSingleModelWrap'))$or('rvtecSingleModelWrap').style.display=mode==='team'?'none':'';
+  if($or('rvtecTeamModelsWrap'))$or('rvtecTeamModelsWrap').style.display=mode==='team'?'':'none';
+ };
+ window.rvtecOpenRouterSaveConfig=async function(){
+  const value=String($or('rvtecOpenRouterUrl')?.value||'').trim().replace(/\\/+$/,'');
+  if(!/^https:\\/\\//i.test(value)){if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Informe o endereço HTTPS do Worker.';return;}
+  localStorage.setItem(URL_KEY,value);
+  if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Endereço salvo. Validando sessão e carregando modelos…';
+  await window.rvtecOpenRouterLoadModels();
+ };
+ window.rvtecOpenRouterLoadModels=async function(){
+  const base=endpoint();
+  if(!base){if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Informe e salve o endereço do Worker.';return;}
+  try{
+   if(!window.rvtecAuth?.currentUser)throw new Error('Faça login no RVTEC antes de carregar os modelos.');
+   const token=await window.rvtecAuth.currentUser.getIdToken();
+   const response=await fetch(base+'/models',{headers:{Authorization:'Bearer '+token}});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Falha ao carregar modelos.');
+   const single=$or('rvtecOpenRouterModel'), multi=$or('rvtecOpenRouterModels');
+   const current=single?.value;
+   if(single){single.innerHTML='<option value="openrouter/auto">OpenRouter Auto</option>';}
+   if(multi)multi.innerHTML='';
+   (data.data||[]).slice(0,300).forEach(m=>{
+    const label=(m.name&&m.name!==m.id)?m.name+' ('+m.id+')':m.id;
+    if(single){const o=document.createElement('option');o.value=m.id;o.textContent=label;single.appendChild(o);}
+    if(multi){const o=document.createElement('option');o.value=m.id;o.textContent=label;multi.appendChild(o);}
+   });
+   if(single&&current&&Array.from(single.options).some(o=>o.value===current))single.value=current;
+   if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Conectado. '+(data.data||[]).length+' modelos recebidos do OpenRouter.';
+  }catch(e){if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Falha na conexão: '+(e.message||e);}
+ };
+ const saved=localStorage.getItem(URL_KEY);
+ if(saved&&$or('rvtecOpenRouterUrl'))$or('rvtecOpenRouterUrl').value=saved;
+ window.rvtecOpenRouterUpdateMode();
+ window.rvtecGeminiGenerate=async function(question,context,role){
+  if(!['admin','supervisor','electrician'].includes(String(role||'').toLowerCase()))throw new Error('Perfil sem permissão para usar a IA RVTEC.');
+  const base=endpoint();
+  if(!base)throw new Error('Configure o endereço do Worker na Central de IAs.');
+  if(!window.rvtecAuth?.currentUser)throw new Error('Faça login no RVTEC.');
+  const mode=$or('rvtecOpenRouterMode')?.value||'auto';
+  const token=await window.rvtecAuth.currentUser.getIdToken();
+  const payload={question,context,mode:mode==='team'?'team':'single',model:mode==='auto'?'openrouter/auto':($or('rvtecOpenRouterModel')?.value||'openrouter/auto')};
+  if(mode==='team'){
+   payload.models=Array.from($or('rvtecOpenRouterModels')?.selectedOptions||[]).map(o=>o.value).slice(0,3);
+   if(payload.models.length<2)throw new Error('Selecione pelo menos duas IAs para a análise em equipe.');
+  }
+  if($or('aiStatus'))$or('aiStatus').textContent=mode==='team'?'Consultando a equipe de IAs…':'Consultando OpenRouter…';
+  const response=await fetch(base+'/chat',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Falha ao consultar OpenRouter.');
+  return String(data.answer||'');
+ };
 })();
 </script>
 
