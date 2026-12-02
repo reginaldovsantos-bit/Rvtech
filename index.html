@@ -101,7 +101,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .rvtec-os-fixed{border:2px solid #dc2626!important;background:#fff5f5!important}
 .rvtec-os-escalated{border-left:6px solid #991b1b!important}
 </style>
-<style id="rvtec-dashboard-links">.dashboard-link{cursor:pointer;transition:transform .15s,box-shadow .15s}.dashboard-link:active{transform:scale(.98)}.dashboard-link:focus-visible{outline:3px solid #1976b9;outline-offset:3px}</style>
+<style id="rvtec-home-stopped-card-blink">@keyframes rvtecHomeStoppedBlink{0%,49%{background:#b91c1c;color:#fff;border-color:#7f1d1d;box-shadow:0 0 0 3px #fecaca,0 8px 24px rgba(185,28,28,.28)}50%,100%{background:#fff;color:#991b1b;border-color:#b91c1c;box-shadow:0 0 0 3px #b91c1c}}#homeStoppedCard.rvtec-home-stopped-blink{animation:rvtecHomeStoppedBlink 1s infinite}#homeStoppedCard.rvtec-home-stopped-blink span,#homeStoppedCard.rvtec-home-stopped-blink strong,#homeStoppedCard.rvtec-home-stopped-blink .home-status-details{color:inherit!important;position:relative;z-index:1}#homeStoppedCard.rvtec-home-stopped-blink:after{background:transparent}</style>\n<style id="rvtec-dashboard-links">.dashboard-link{cursor:pointer;transition:transform .15s,box-shadow .15s}.dashboard-link:active{transform:scale(.98)}.dashboard-link:focus-visible{outline:3px solid #1976b9;outline-offset:3px}</style>
 
 <style id="rvtec-original-horizontal-tabs-fix">
 /* Mantém o visual original 1.4.x e permite arrastar as abas horizontalmente no Android. */
@@ -687,7 +687,7 @@ activeOrders.forEach(o=>{const key=String(o.machine),started=!!o.startedAt;const
 const stoppedItems=[...machineStates.values()].filter(x=>x.state==='stop');
 const serviceItems=[...machineStates.values()].filter(x=>x.state==='service');
 const productionItems=(db.machines||[]).filter(m=>!machineStates.has(String(m.id)));
-$('sStoppedMachines').textContent=stoppedItems.length;$('sServiceMachines').textContent=serviceItems.length;$('sProductionMachines').textContent=productionItems.length;
+$('sStoppedMachines').textContent=stoppedItems.length;$('sServiceMachines').textContent=serviceItems.length;$('sProductionMachines').textContent=productionItems.length;const stoppedCard=$('homeStoppedCard');if(stoppedCard)stoppedCard.classList.toggle('rvtec-home-stopped-blink',stoppedItems.length>0);
 $('homeStoppedDetails').innerHTML=stoppedItems.length?stoppedItems.map(x=>'<div class="rvtec-home-machine">'+esc(mname(x.machine))+' • '+esc(x.specialty||'Especialidade não definida')+'</div>').join(''):'Nenhuma máquina parada';
 $('homeServiceDetails').innerHTML=serviceItems.length?serviceItems.map(x=>'<div class="rvtec-home-machine">'+esc(mname(x.machine))+' • '+esc(x.specialty||'Especialidade não definida')+'<br>Técnico: '+esc(x.tech||'Não identificado')+'</div>').join(''):'Nenhum técnico em atendimento';
 $('homeProductionDetails').innerHTML=productionItems.length?productionItems.map(x=>'<div>'+esc(mname(x.id))+'</div>').join(''):'Nenhuma máquina liberada';
