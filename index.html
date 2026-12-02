@@ -1367,40 +1367,42 @@ rvtecRenderOrders=function(){
 
 
 <style id="rvtec-status-card-final-fix">
-/* Correção solicitada: o cartão inteiro muda de estado; amarelo fica estático. */
-.home-machine-status.is-service,
-#orderList .rvtec-order-service,
-#stopList .rvtec-stop-service,
-#homeServiceCard.rvtec-home-service {
-  background:#facc15!important;
-  color:#171717!important;
-  border:3px solid #ca8a04!important;
-  animation:none!important;
-  filter:none!important;
-  opacity:1!important;
-  box-shadow:0 0 0 2px #fde68a!important;
+/* Status aplicado no cartão completo da máquina, sem depender dos cards-resumo. */
+@keyframes rvtecFullRedBlink {
+  0%,49% { background-color:#b91c1c; color:#fff; border-color:#7f1d1d; box-shadow:0 0 0 3px #fecaca; }
+  50%,100% { background-color:#fff; color:#991b1b; border-color:#b91c1c; box-shadow:0 0 0 3px #fecaca; }
 }
 .home-machine-status.is-stopped,
 #orderList .rvtec-order-waiting,
-#stopList .rvtec-stop-waiting,
-#homeStoppedCard.rvtec-home-stop {
+#stopList .rvtec-stop-waiting {
   animation:rvtecFullRedBlink 10s infinite!important;
+  border:3px solid #b91c1c!important;
+}
+.home-machine-status.is-service,
+#orderList .rvtec-order-service,
+#stopList .rvtec-stop-service {
+  background:#facc15!important; color:#171717!important;
+  border:3px solid #ca8a04!important;
+  animation:none!important; filter:none!important; opacity:1!important;
+  box-shadow:0 0 0 2px #fde68a!important;
 }
 .home-machine-status.is-production,
 #orderList .rvtec-order-done,
-#stopList .rvtec-stop-done,
-#homeProductionCard.rvtec-home-running {
-  background:#16a34a!important;
-  color:#fff!important;
+#stopList .rvtec-stop-done {
+  background:#16a34a!important; color:#fff!important;
   border:3px solid #166534!important;
-  animation:none!important;
-  filter:none!important;
-  opacity:1!important;
+  animation:none!important; filter:none!important; opacity:1!important;
+  box-shadow:none!important;
 }
+.home-machine-status.is-stopped *,
+.home-machine-status.is-service *,
+.home-machine-status.is-production *,
+#orderList .rvtec-order-waiting *,
 #orderList .rvtec-order-service *,
+#orderList .rvtec-order-done *,
+#stopList .rvtec-stop-waiting *,
 #stopList .rvtec-stop-service *,
-#homeServiceCard.rvtec-home-service *,
-.home-machine-status.is-service * {color:inherit!important}
+#stopList .rvtec-stop-done { color:inherit!important; }
 </style>
 
 </body></html>
