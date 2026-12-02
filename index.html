@@ -417,6 +417,8 @@ db.diagnostics=db.diagnostics||[]; db.technicalMemory=db.technicalMemory||[]; db
 const firebaseConfig={apiKey:'AIzaSyCNqRK8qcEP1dA4T0dFoFzbE2Lotfpq1K0',authDomain:'rvtech-cfd2e.firebaseapp.com',projectId:'rvtech-cfd2e',storageBucket:'rvtech-cfd2e.firebasestorage.app',messagingSenderId:'171095099635',appId:'1:171095099635:web:58017bc059de606f7ecf86',measurementId:'G-5KR4W30QZM'};
 firebase.initializeApp(firebaseConfig);
 const rvtecAuth=firebase.auth();
+// Disponibiliza a sessão Firebase para a integração OpenRouter e para os módulos externos.
+window.rvtecAuth=rvtecAuth;
 const rvtecStore=firebase.firestore();
 const ADMIN_EMAIL='reginaldovsantos@gmail.com';
 let cloudUser=null, userProfile=null, cloudBusy=false, cloudReady=false, cloudPushQueued=false;
