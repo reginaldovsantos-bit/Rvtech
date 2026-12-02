@@ -1405,4 +1405,96 @@ rvtecRenderOrders=function(){
 #stopList .rvtec-stop-done { color:inherit!important; }
 </style>
 
+
+<style id="rvtec-status-colors-corrective">
+/* Padrão final: o cartão inteiro representa o estado da máquina. */
+@keyframes rvtecWholeCardRedBlink {
+  0%,49% { background:#b91c1c!important; color:#fff!important; border-color:#7f1d1d!important; box-shadow:0 0 0 3px #fecaca!important; }
+  50%,100% { background:#fff!important; color:#991b1b!important; border-color:#b91c1c!important; box-shadow:0 0 0 3px #fecaca!important; }
+}
+#orderList .item.rvtec-order-waiting,
+#stopList .item.rvtec-stop-waiting,
+.home-machine-status.is-stopped {
+  animation:rvtecWholeCardRedBlink 10s infinite!important;
+  border:3px solid #b91c1c!important;
+  opacity:1!important; filter:none!important;
+}
+#orderList .item.rvtec-order-service,
+#stopList .item.rvtec-stop-service,
+.home-machine-status.is-service {
+  background:#facc15!important;color:#171717!important;border:3px solid #ca8a04!important;
+  animation:none!important;opacity:1!important;filter:none!important;box-shadow:0 0 0 2px #fde68a!important;
+}
+#orderList .item.rvtec-order-done,
+#stopList .item.rvtec-stop-done,
+.home-machine-status.is-production {
+  background:#16a34a!important;color:#fff!important;border:3px solid #166534!important;
+  animation:none!important;opacity:1!important;filter:none!important;box-shadow:none!important;
+}
+#orderList .item.rvtec-order-waiting *,
+#stopList .item.rvtec-stop-waiting *,
+#orderList .item.rvtec-order-service *,
+#stopList .item.rvtec-stop-service *,
+#orderList .item.rvtec-order-done *,
+#stopList .item.rvtec-stop-done *,
+.home-machine-status.is-stopped *,
+.home-machine-status.is-service *,
+.home-machine-status.is-production * {color:inherit!important}
+.rvtec-status-machine{font-size:18px;font-weight:950;letter-spacing:.02em;margin-bottom:7px}
+.rvtec-status-tech{font-size:15px;font-weight:900;margin:4px 0 8px}
+</style>
+<script id="rvtec-status-colors-corrective-logic">
+(function(){
+  function apply(){
+    const orders=Array.isArray(db?.orders)?db.orders:[];
+    const stops=Array.isArray(db?.stops)?db.stops:[];
+    document.querySelectorAll('#orderList .item').forEach(card=>{
+      const heading=card.querySelector('h3')?.textContent||'';
+      const match=heading.match(/OS #([0-9]+)/i);
+      const o=match?orders.find(x=>String(x.id).slice(-5)===match[1]):null;
+      if(!o)return;
+      const state=o.status==='Concluída'?'done':o.startedAt?'service':'waiting';
+      card.classList.remove('rvtec-order-waiting','rvtec-order-service','rvtec-order-done');
+      card.classList.add('rvtec-order-'+state);
+      let machine=card.querySelector('.rvtec-status-machine');
+      if(!machine){machine=document.createElement('div');machine.className='rvtec-status-machine';card.prepend(machine);}
+      machine.textContent='MÁQUINA: '+mname(o.machine)+' • '+(o.specialty||o.area||'ESPECIALIDADE NÃO DEFINIDA');
+      let tech=card.querySelector('.rvtec-status-tech');
+      if(!tech){tech=document.createElement('div');tech.className='rvtec-status-tech';machine.insertAdjacentElement('afterend',tech);}
+      tech.textContent=state==='done'?'LIBERADA PARA PRODUÇÃO':state==='service'?'TÉCNICO: '+(o.startedBy||o.acceptedBy||o.assignee||'Não identificado'):'AGUARDANDO INÍCIO DO ATENDIMENTO';
+    });
+    document.querySelectorAll('#stopList .item').forEach(card=>{
+      const heading=card.querySelector('h3')?.textContent||card.textContent||'';
+      const s=stops.find(x=>heading.includes(mname(x.machine))&&!x.end) || stops.find(x=>heading.includes(mname(x.machine)));
+      if(!s)return;
+      const linked=orders.find(o=>String(o.machine)===String(s.machine)&&o.status!=='Concluída');
+      const state=s.end?'done':linked?.startedAt?'service':'waiting';
+      card.classList.remove('rvtec-stop-waiting','rvtec-stop-service','rvtec-stop-done');
+      card.classList.add('rvtec-stop-'+state);
+      let machine=card.querySelector('.rvtec-status-machine');
+      if(!machine){machine=document.createElement('div');machine.className='rvtec-status-machine';card.prepend(machine);}
+      machine.textContent='MÁQUINA: '+mname(s.machine)+' • '+(linked?.specialty||linked?.area||'ESPECIALIDADE NÃO DEFINIDA');
+      let tech=card.querySelector('.rvtec-status-tech');
+      if(!tech){tech=document.createElement('div');tech.className='rvtec-status-tech';machine.insertAdjacentElement('afterend',tech);}
+      tech.textContent=state==='done'?'LIBERADA PARA PRODUÇÃO':state==='service'?'TÉCNICO: '+(linked.startedBy||linked.acceptedBy||linked.assignee||'Não identificado'):'AGUARDANDO INÍCIO DO ATENDIMENTO';
+    });
+  }
+  const prior=window.rvtecRenderOrders;
+  if(typeof prior==='function'&&!prior.__rvtecCorrective){
+    const wrapped=function(){prior.apply(this,arguments);apply();};
+    wrapped.__rvtecCorrective=true;
+    window.rvtecRenderOrders=wrapped;
+  }
+  const priorRender=window.render;
+  if(typeof priorRender==='function'&&!priorRender.__rvtecCorrective){
+    const wrapped=function(){priorRender.apply(this,arguments);apply();};
+    wrapped.__rvtecCorrective=true;
+    window.render=wrapped;
+  }
+  window.rvtecApplyStopOrderColors=apply;
+  document.addEventListener('DOMContentLoaded',apply);
+  setInterval(apply,2000);
+})();
+</script>
+
 </body></html>
