@@ -1552,4 +1552,47 @@ rvtecRenderOrders=function(){
 })();
 </script>
 
+
+<style id="rvtec-os-open-red-final">
+@keyframes rvtecOSOpenWholeCard {
+  0%,49% {background:#b91c1c!important;color:#fff!important;border-color:#7f1d1d!important;box-shadow:0 0 0 3px #fecaca!important}
+  50%,100% {background:#fff!important;color:#991b1b!important;border-color:#b91c1c!important;box-shadow:0 0 0 3px #fecaca!important}
+}
+#orderList .item.rvtec-os-open-red{animation:rvtecOSOpenWholeCard 1s infinite!important;border:3px solid #b91c1c!important}
+#orderList .item.rvtec-os-in-service{background:#facc15!important;color:#171717!important;border:3px solid #ca8a04!important;animation:none!important}
+#orderList .item.rvtec-os-released{background:#16a34a!important;color:#fff!important;border:3px solid #166534!important;animation:none!important}
+#orderList .item.rvtec-os-open-red *,#orderList .item.rvtec-os-in-service *,#orderList .item.rvtec-os-released *{color:inherit!important}
+</style>
+<script id="rvtec-os-open-red-final-logic">
+(function(){
+ function paintOpenOrders(){
+   const orders=Array.isArray(db?.orders)?db.orders:[];
+   const cards=[...document.querySelectorAll('#orderList .item')];
+   cards.forEach((card,index)=>{
+     const heading=card.querySelector('h3')?.textContent||'';
+     const idMatch=heading.match(/OS #([0-9]+)/i);
+     const order=idMatch?orders.find(o=>String(o.id).slice(-5)===idMatch[1]):orders[index];
+     if(!order)return;
+     card.classList.remove('rvtec-os-open-red','rvtec-os-in-service','rvtec-os-released');
+     card.classList.add(order.status==='Concluída'?'rvtec-os-released':order.startedAt?'rvtec-os-in-service':'rvtec-os-open-red');
+   });
+ }
+ const oldRender=window.render;
+ if(typeof oldRender==='function'&&!oldRender.__rvtecOSRedFinal){
+   const wrapped=function(){oldRender.apply(this,arguments);paintOpenOrders();};
+   wrapped.__rvtecOSRedFinal=true;
+   window.render=wrapped;
+ }
+ const oldOrders=window.rvtecRenderOrders;
+ if(typeof oldOrders==='function'&&!oldOrders.__rvtecOSRedFinal){
+   const wrapped=function(){oldOrders.apply(this,arguments);paintOpenOrders();};
+   wrapped.__rvtecOSRedFinal=true;
+   window.rvtecRenderOrders=wrapped;
+ }
+ window.rvtecPaintOpenOrders=paintOpenOrders;
+ document.addEventListener('DOMContentLoaded',paintOpenOrders);
+ setInterval(paintOpenOrders,1000);
+})();
+</script>
+
 </body></html>
