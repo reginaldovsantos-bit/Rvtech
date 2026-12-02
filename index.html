@@ -1625,15 +1625,16 @@ rvtecRenderOrders=function(){
 (function(){
  const URL_KEY='rvtec_openrouter_worker_url';
  const $or=id=>document.getElementById(id);
- function endpoint(){return String(localStorage.getItem(URL_KEY)||$or('rvtecOpenRouterUrl')?.value||'').trim().replace(/\\/+$/,'');}
+ function endpoint(){let value=String(localStorage.getItem(URL_KEY)||$or('rvtecOpenRouterUrl')?.value||'').trim();while(value.endsWith('/'))value=value.slice(0,-1);return value;}
  window.rvtecOpenRouterUpdateMode=function(){
   const mode=$or('rvtecOpenRouterMode')?.value||'auto';
   if($or('rvtecSingleModelWrap'))$or('rvtecSingleModelWrap').style.display=mode==='team'?'none':'';
   if($or('rvtecTeamModelsWrap'))$or('rvtecTeamModelsWrap').style.display=mode==='team'?'':'none';
  };
  window.rvtecOpenRouterSaveConfig=async function(){
-  const value=String($or('rvtecOpenRouterUrl')?.value||'').trim().replace(/\\/+$/,'');
-  if(!/^https:\\/\\//i.test(value)){if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Informe o endereço HTTPS do Worker.';return;}
+  let value=String($or('rvtecOpenRouterUrl')?.value||'').trim();while(value.endsWith('/'))value=value.slice(0,-1);
+  let parsed;try{parsed=new URL(value);}catch(e){}
+  if(!parsed||parsed.protocol!=='https:'){if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Informe o endereço HTTPS do Worker.';return;}
   localStorage.setItem(URL_KEY,value);
   if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Endereço salvo. Validando sessão e carregando modelos…';
   await window.rvtecOpenRouterLoadModels();
