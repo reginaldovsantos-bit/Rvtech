@@ -1099,7 +1099,7 @@ rvtecApplyAIState();
 
 <script>
 // IA RVTEC via Cloudflare Worker + OpenRouter. A chave permanece somente no servidor.
-const RVTEC_OPENROUTER_URL='https://rvtec-openrouter.reginaldvsantos.workers.dev';
+const RVTEC_OPENROUTER_URL='https://rvtec-openrouter.reginaldovsantos.workers.dev';
 async function rvtecOpenRouterGenerate(question, context){
   if(!cloudUser||typeof cloudUser.getIdToken!=='function')throw new Error('Sessão Firebase não disponível. Entre novamente no aplicativo.');
   const idToken=await cloudUser.getIdToken();
