@@ -28,7 +28,7 @@ jobs:
           workingDirectory: openrouter-worker
           wranglerVersion: "4"
 
-      - name: Testar prontidão, CORS e bloqueio sem autenticação
+      - name: Validar prontidão, CORS e autenticação do Worker
         shell: bash
         run: |
           set -euo pipefail
