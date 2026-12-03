@@ -458,10 +458,10 @@ jobs:
           """
           # Sempre substituir qualquer cliente OpenRouter antigo vindo do ZIP.
           # Evita que a versão antiga do HTML impeça a integração atualizada.
-          html = re.sub(r'<script\\s+id=["']rvtec-openrouter-client["'].*?</script>', '', html, count=1, flags=re.S)
+          html = re.sub(r"""<script\s+id=["']rvtec-openrouter-client["'].*?</script>""", '', html, count=1, flags=re.S)
           if '</body>' not in html.lower():
               raise SystemExit('HTML sem fechamento de body; integração OpenRouter não inserida')
-          html = html.replace('</body>', openrouter_script + '\\n</body>', 1)
+          html = html.replace('</body>', openrouter_script + '\n</body>', 1)
           # Atualizar também o texto legado que ainda identifica o Gemini como provedor.
           html = html.replace('IA ativada. Gemini via Firebase AI Logic.', 'IA ativada. OpenRouter conectado.')
           if 'rvtecAskAI' not in html or 'aiSendButton' not in html:
