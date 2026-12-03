@@ -1,0 +1,33 @@
+name: Inspect RVTEC Android 1.6.2 IA screen
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/inspect-android-162-ui.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Android source and collect IA screen
+        run: |
+          set -euo pipefail
+          unzip -q 'RVTEC_1.6.2_ALERTA_OS_FONTE.zip' -d .
+          mkdir -p inspect
+          cp RVTEC_Android/app/src/main/assets/index.html inspect/index.html
+          cp RVTEC_Android/app/build.gradle inspect/app-build.gradle
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('inspect/index.html').read_text()
+          print('Element IDs:', sorted(set(re.findall(r'\\bid=["\\']([^"\\']+)',s))))
+          for term in ['aiQuestion','aiSendButton','aiStatus','Gemini','Firebase AI Logic','Assistente de manutenção']:
+              print(term, s.lower().find(term.lower()))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rvtec-android-162-ia-source-inspection
+          path: inspect/
+          retention-days: 2
