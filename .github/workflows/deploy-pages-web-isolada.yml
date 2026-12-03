@@ -1,4 +1,4 @@
-name: Publicar RVTEC web isolado
+name: Validar RVTEC web isolado
 
 on:
   push:
@@ -7,42 +7,44 @@ on:
     paths:
       - 'index.html'
       - '.github/workflows/deploy-pages-web-isolada.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - '.github/workflows/deploy-pages-web-isolada.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  validar:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
-      - name: Configurar GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Validar e preparar versão web
+      - name: Validar estrutura HTML e funções da tela Máquinas
         run: |
           set -euo pipefail
           test -s index.html
           grep -q 'function renderMachineCards' index.html
           grep -q 'function selectMachine' index.html
+          grep -q 'function closeMachineDetails' index.html
           ! grep -qi 'openrouter' index.html
-          mkdir -p site
-          cp index.html site/index.html
-          echo "Versão web isolada preparada."
-      - name: Preparar site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - name: Publicar site
-        id: deployment
-        uses: actions/deploy-pages@v4
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html=Path("index.html").read_text(encoding="utf-8")
+          assert '<html' in html.lower() and '</html>' in html.lower()
+          assert 'id="machineList"' in html
+          assert 'renderMachineCards();' in html
+          assert 'function saveMachineEdit' in html
+          assert 'function deleteMachine' in html
+          scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script\s*>',html,re.I)
+          inline=[s for s in scripts if s.strip()]
+          Path('/tmp/rvtec-inline.js').write_text('\n;\n'.join(inline),encoding='utf-8')
+          print(f'HTML OK; {len(inline)} blocos JavaScript inline encontrados.')
+          PY
+          node --check /tmp/rvtec-inline.js
+          echo "Validação estática concluída."
