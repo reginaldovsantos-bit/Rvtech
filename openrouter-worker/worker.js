@@ -9,6 +9,8 @@ function json(data, status, cors) {
 
 function corsHeaders(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || APP_ORIGIN).split(",").map(x => x.trim());
+  // Android WebView carregando assets locais envia Origin: null; o Worker ainda exige Firebase ID token e perfil ativo.
+  if (origin === "null") allowed.push("null");
   if (!allowed.includes(origin)) return null;
   return {
     "Access-Control-Allow-Origin": origin,
