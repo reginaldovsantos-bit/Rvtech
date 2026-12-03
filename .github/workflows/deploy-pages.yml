@@ -316,10 +316,10 @@ jobs:
           <script id="rvtec-openrouter-client">
           // Cliente OpenRouter da interface publicada pelo GitHub Pages.
           window.rvtecOpenRouterGenerate = async function(question, context) {
-            if (!window.cloudUser || typeof window.cloudUser.getIdToken !== 'function') {
+            if (!cloudUser || typeof cloudUser.getIdToken !== 'function') {
               throw new Error('Sessão Firebase não disponível. Entre novamente no RVTEC.');
             }
-            const idToken = await window.cloudUser.getIdToken(true);
+            const idToken = await cloudUser.getIdToken(true);
             const response = await fetch('https://rvtec-openrouter.reginaldvsantos.workers.dev/chat', {
               method: 'POST',
               headers: {'Content-Type':'application/json','Authorization':'Bearer '+idToken},
