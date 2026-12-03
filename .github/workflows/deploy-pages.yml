@@ -42,17 +42,6 @@ jobs:
           from pathlib import Path
           p=Path("site/index.html")
           html=p.read_text(encoding="utf-8")
-          target="rvtec-openrouter.reginaldovsantos.workers.dev"
-          html=html.replace("rvtec-openrouter.reginaldvsantos.workers.dev", target)
-          if target not in html:
-              raise SystemExit("Hostname correto do Worker não encontrado no pacote; deploy cancelado")
-          p.write_text(html, encoding="utf-8")
-          print("Hostname do Worker validado no site publicado.")
-          PY
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("site/index.html")
-          html=p.read_text(encoding="utf-8")
           # Ativar no navegador a mesma camada Firebase Auth/Firestore usada no APK 1.8.5.
           tags='\n<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-app-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-auth-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore-compat.js"></script>\n'
           first=html.lower().find('<script')
