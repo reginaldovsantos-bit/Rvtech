@@ -1,0 +1,48 @@
+name: Auditar código original RVTEC 1.8.5
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/audit-rvtec-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair ZIP e auditar fluxo da IA
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rvtec audit
+          unzip -q RVTEC_1.8.5_SEM_BOTAO_MENU.zip -d /tmp/rvtec
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, json
+          files=[p for p in Path('/tmp/rvtec').rglob('*') if p.is_file() and p.suffix.lower() in ('.html','.js')]
+          patterns=[
+            r'Firebase AI Logic',r'firebaseai',r'generateContent',r'getGenerativeModel',
+            r'function\\s+rvtecAskAI',r'rvtecAskAI',r'aiSendButton',r'addEventListener\\s*\\(\\s*[\'"]click',
+            r'onsubmit',r'preventDefault',r'addMessage',r'appendMessage'
+          ]
+          out=[]
+          for p in files:
+            try: lines=p.read_text(encoding='utf-8',errors='replace').splitlines()
+            except Exception: continue
+            for i,line in enumerate(lines):
+              if any(re.search(pat,line,re.I) for pat in patterns):
+                lo=max(0,i-3); hi=min(len(lines),i+5)
+                out.append(f'\\n### {p.relative_to("/tmp/rvtec")}:{i+1}\\n'+'\\n'.join(f'{j+1}: {lines[j][:500]}' for j in range(lo,hi)))
+          report='FILES='+json.dumps([str(p.relative_to('/tmp/rvtec')) for p in files],ensure_ascii=False)+'\\nMATCHES='+str(len(out))+'\\n'+'\\n'.join(out)
+          Path('audit/rvtec-source-audit.txt').write_text(report,encoding='utf-8')
+          print(report[:45000])
+          PY
+      - name: Publicar relatório de auditoria
+        uses: actions/upload-artifact@v4
+        with:
+          name: rvtec-source-audit
+          path: audit/rvtec-source-audit.txt
+          retention-days: 7
