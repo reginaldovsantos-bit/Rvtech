@@ -334,7 +334,7 @@ jobs:
           window.rvtecAskAI = async function() {
             const el = id => document.getElementById(id);
             const status = el('aiStatus'), send = el('aiSendButton'), field = el('aiQuestion');
-            if (!window.cloudUser || !window.userProfile) {
+            if (!cloudUser || !userProfile) {
               status.textContent = 'Faça login para usar a IA RVTEC.';
               if (typeof appAccess === 'function') appAccess(false);
               return;
@@ -343,7 +343,7 @@ jobs:
               status.textContent = 'Ative a IA para enviar uma pergunta.';
               return;
             }
-            if (!['admin','supervisor','electrician'].includes(window.userProfile.role)) {
+            if (!['admin','supervisor','electrician'].includes(userProfile.role)) {
               status.textContent = 'Seu perfil não tem acesso à IA RVTEC.';
               return;
             }
@@ -353,7 +353,7 @@ jobs:
             status.textContent = 'Consultando IA RVTEC via OpenRouter...';
             if (typeof rvtecAppendMessage === 'function') rvtecAppendMessage('Você', question);
             try {
-              const data = window.db || {};
+              const data = db || {};
               const context = {
                 machines: data.machines || [],
                 stops: (data.stops || []).slice(0,30),
