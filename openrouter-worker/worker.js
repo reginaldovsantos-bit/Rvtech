@@ -148,7 +148,7 @@ export default {
         } else {
           models = [body.model === "openrouter/auto" ? "openrouter/auto" : String(body.model || "").trim()];
         }
-        if (models.some(m => !/^[a-zA-Z0-9._:/-]{1,140}$/.test(m))) {
+        if (models.some(m => typeof m !== "string" || !/^[~a-zA-Z0-9._:/-]{1,200}$/.test(m))) {
           return json({ error: "Identificador de modelo inválido." }, 400, cors);
         }
         const results = await Promise.all(models.map(async model => {
