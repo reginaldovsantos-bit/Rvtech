@@ -1,6 +1,11 @@
 name: Deploy OpenRouter Worker
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'openrouter-worker/**'
+      - '.github/workflows/deploy-openrouter.yml'
   workflow_dispatch:
 
 permissions:
