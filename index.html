@@ -117,6 +117,30 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 @media(max-width:650px){nav{padding:9px 10px!important;gap:5px!important}nav button{padding:9px 11px!important;font-size:12px!important}}
 </style>
 
+
+<style id="rvtec-machine-tile-layout">
+.rvtec-machine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.rvtec-machine-tile{min-height:128px;padding:15px;border:2px solid var(--line);border-radius:15px;background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.rvtec-machine-tile strong{font-size:18px;line-height:1.2}
+.rvtec-machine-tile small{font-size:12px;color:var(--muted)}
+.rvtec-machine-tile.is-selected{border-color:var(--blue);box-shadow:0 0 0 2px #1877b922}
+.rvtec-machine-tile.is-stopped{border-color:#c74444}
+.rvtec-machine-tile-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
+.rvtec-machine-tile-actions button{padding:7px 10px;font-size:12px}
+.rvtec-machine-details{margin-top:14px}
+.rvtec-machine-details-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.rvtec-machine-details-head h3{margin:0}
+.rvtec-machine-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.rvtec-machine-facts>div{padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.rvtec-machine-facts small,.rvtec-machine-history-item small{display:block;color:var(--muted);font-size:11px}
+.rvtec-machine-facts strong{display:block;margin-top:4px;font-size:14px}
+.rvtec-machine-history{display:grid;gap:9px;margin-top:10px}
+.rvtec-machine-history-item{padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.rvtec-machine-history-item strong{display:block;margin:7px 0 3px}
+.rvtec-machine-history-item p{margin:6px 0 0;font-size:13px;white-space:pre-wrap}
+@media(min-width:650px){.rvtec-machine-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rvtec-machine-facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+
 </head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
@@ -349,6 +373,31 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="actions"><button class="primary" id="aiSendButton" onclick="rvtecAskAI()">Enviar pergunta</button><button class="secondary" onclick="rvtecToggleMic()">🎙 Falar</button><button class="secondary" id="aiVoiceButton" onclick="rvtecToggleVoice()">🔊 Voz: ligada</button></div>
 <p id="aiStatus" class="muted" role="status">Aguardando configuração segura do serviço de IA.</p>
 </div>
+<div class="panel" id="rvtecOpenRouterPanel" style="border-top:3px solid #16a085">
+<h3>Central de IAs — OpenRouter</h3>
+<p class="muted">Conecte o serviço seguro do RVTEC para escolher um modelo ou comparar várias IAs. A chave fica no Cloudflare, nunca neste aplicativo.</p>
+<label for="rvtecOpenRouterUrl">Endereço do Worker Cloudflare</label>
+<input id="rvtecOpenRouterUrl" type="url" placeholder="https://rvtec-openrouter.seu-usuario.workers.dev">
+<label for="rvtecOpenRouterMode">Modo de análise</label>
+<select id="rvtecOpenRouterMode" onchange="rvtecOpenRouterUpdateMode()">
+<option value="auto">Automático — OpenRouter escolhe</option>
+<option value="manual">Escolher uma IA</option>
+<option value="team">Equipe — comparar várias IAs</option>
+</select>
+<div id="rvtecSingleModelWrap">
+<label for="rvtecOpenRouterModel">Modelo</label>
+<select id="rvtecOpenRouterModel"><option value="openrouter/auto">OpenRouter Auto</option></select>
+</div>
+<div id="rvtecTeamModelsWrap" style="display:none">
+<label for="rvtecOpenRouterModels">IAs da equipe (selecione de 2 a 3)</label>
+<select id="rvtecOpenRouterModels" multiple size="5"></select>
+</div>
+<div class="actions">
+<button class="primary" type="button" onclick="rvtecOpenRouterSaveConfig()">Salvar conexão e carregar modelos</button>
+<button class="secondary" type="button" onclick="rvtecOpenRouterLoadModels()">Atualizar modelos</button>
+</div>
+<p id="rvtecOpenRouterStatus" class="muted" role="status">Aguardando endereço do Worker Cloudflare.</p>
+</div>
 <div class="panel"><h3>Segurança</h3><p class="muted">A chave da IA deve ficar no servidor, nunca dentro do APK. O acesso deverá respeitar o perfil do usuário.</p></div>
 </section>
 <section id="diagnosticoNuvem" class="tab hidden">
@@ -392,6 +441,8 @@ db.diagnostics=db.diagnostics||[]; db.technicalMemory=db.technicalMemory||[]; db
 const firebaseConfig={apiKey:'AIzaSyCNqRK8qcEP1dA4T0dFoFzbE2Lotfpq1K0',authDomain:'rvtech-cfd2e.firebaseapp.com',projectId:'rvtech-cfd2e',storageBucket:'rvtech-cfd2e.firebasestorage.app',messagingSenderId:'171095099635',appId:'1:171095099635:web:58017bc059de606f7ecf86',measurementId:'G-5KR4W30QZM'};
 firebase.initializeApp(firebaseConfig);
 const rvtecAuth=firebase.auth();
+// Disponibiliza a sessão Firebase para a integração OpenRouter e para os módulos externos.
+window.rvtecAuth=rvtecAuth;
 const rvtecStore=firebase.firestore();
 const ADMIN_EMAIL='reginaldovsantos@gmail.com';
 let cloudUser=null, userProfile=null, cloudBusy=false, cloudReady=false, cloudPushQueued=false;
@@ -523,6 +574,7 @@ const $=id=>document.getElementById(id);
 let editingStopId=null;
 let editingStaffId=null;
 let editingMachineId=null;
+let selectedMachineId=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso somente para consulta.');return;}localStorage.setItem(KEY,JSON.stringify(db));render();if(cloudUser&&canEditData())pushCloud();};
 const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
@@ -662,12 +714,52 @@ function editStaff(id){editingStaffId=id;render()}
 function cancelStaffEdit(){editingStaffId=null;render()}
 function saveStaffEdit(id){let x=db.staff.find(v=>v.id===id);if(!x)return;let name=$('editStaffName').value.trim(),role=$('editStaffRole').value.trim(),shift=$('editStaffShift').value,specialties=Array.from($('editStaffSpecialties')?.selectedOptions||[]).map(v=>v.value);if(!name)return alert('Informe o nome do responsável.');if(!role)return alert('Informe a função / cargo técnico.');if(!shift)return alert('Selecione o turno.');if(!specialties.length)return alert('Selecione ao menos uma especialidade.');if(db.staff.some(v=>v.id!==id&&v.name.toLowerCase()===name.toLowerCase()))return alert('Já existe um responsável com esse nome.');x.name=name;x.role=role;x.shift=shift;x.specialties=specialties;editingStaffId=null;save();}
 function deleteStaff(id){let x=db.staff.find(v=>v.id===id);if(!x)return;if(!confirm(`Excluir ${x.name} da lista de responsáveis? Os registros antigos serão preservados.`))return;db.staff=db.staff.filter(v=>v.id!==id);save();}
+
+function selectMachine(id){selectedMachineId=String(id);renderMachineCards();}
+function closeMachineDetails(){selectedMachineId=null;renderMachineCards();}
+function renderMachineCards(){
+ const list=$('machineList');if(!list)return;
+ const machines=Array.isArray(db.machines)?db.machines:[];
+ if(selectedMachineId&&!machines.some(m=>String(m.id)===String(selectedMachineId)))selectedMachineId=null;
+ const cards=machines.map(m=>{
+  const stopped=(db.stops||[]).some(s=>String(s.machine)===String(m.id)&&!s.end);
+  const activeOrders=(db.orders||[]).filter(o=>String(o.machine)===String(m.id)&&o.status!=='Concluída').length;
+  return `<div class="rvtec-machine-tile ${stopped?'is-stopped':''} ${String(selectedMachineId)===String(m.id)?'is-selected':''}" role="button" tabindex="0" aria-label="Abrir histórico de ${esc(m.name)}" onclick="selectMachine('${String(m.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectMachine('${String(m.id)}')}">
+   <strong>${esc(m.name)}</strong><span class="tag ${stopped?'stopped':'active'}">${stopped?'PARADA':'ATIVA'}</span>
+   <small>${esc(m.sector||'Setor não informado')}</small>
+   ${activeOrders?'<small>'+activeOrders+' OS em aberto</small>':''}
+   <div class="rvtec-machine-tile-actions"><button class="secondary" type="button" onclick="event.stopPropagation();editMachine(${Number(m.id)})">Editar</button><button class="danger" type="button" onclick="event.stopPropagation();deleteMachine(${Number(m.id)})">Excluir</button></div>
+  </div>`;
+ }).join('');
+ let html=machines.length?`<div class="rvtec-machine-grid">${cards}</div>`:'<div class="empty">Nenhuma máquina cadastrada.</div>';
+ const m=machines.find(x=>String(x.id)===String(selectedMachineId));
+ if(m){
+  const records=[];
+  (db.stops||[]).filter(x=>String(x.machine)===String(m.id)).forEach(x=>records.push({date:x.start||'',kind:'Parada',title:x.cause||'Causa não informada',detail:'Início: '+(x.start?new Date(x.start).toLocaleString('pt-BR'):'Não informado')+' • Término: '+(x.end?new Date(x.end).toLocaleString('pt-BR'):'Em aberto')+(x.owner?' • Responsável: '+x.owner:'')+(x.solution?' • Ação corretiva: '+x.solution:'')}));
+  (db.orders||[]).filter(x=>String(x.machine)===String(m.id)).forEach(x=>records.push({date:x.created||x.finished||'',kind:'Ordem de serviço',title:'OS #'+String(x.id).slice(-5)+' • '+(x.specialty||x.area||'Especialidade não informada'),detail:(x.desc||'')+' • Status: '+(x.status||'Não informado')+(x.assignedTechnicianName?' • Técnico: '+x.assignedTechnicianName:'')}));
+  (db.diagnostics||[]).filter(x=>String(x.machine)===String(m.id)).forEach(x=>records.push({date:x.date||'',kind:'Diagnóstico',title:x.part||'Componente não informado',detail:(x.symptom||'')+(x.code?' • Falha: '+x.code:'')+(x.cause?' • Causa: '+x.cause:'')+(x.solution?' • Solução: '+x.solution:'')}));
+  (db.preventives||[]).filter(x=>String(x.machine)===String(m.id)).forEach(x=>records.push({date:x.date||'',kind:'Preventiva',title:x.task||'Atividade não informada',detail:'Periodicidade: '+(x.period||'Não definida')+' • Próxima data: '+(x.date||'Não definida')+(x.owner?' • Responsável: '+x.owner:'' )}));
+  (db.technicalMemory||[]).filter(x=>String(x.machine)===String(m.id)).forEach(x=>records.push({date:x.validatedAt||'',kind:'Memória técnica',title:x.part||'Componente não informado',detail:'Sintoma: '+(x.symptom||'')+' • Causa: '+(x.cause||'')+' • Solução: '+(x.solution||'')}));
+  records.sort((a,b)=>(new Date(b.date||0).getTime()||0)-(new Date(a.date||0).getTime()||0));
+  const history=records.length?records.map(x=>`<div class="rvtec-machine-history-item"><span class="tag">${esc(x.kind)}</span><strong>${esc(x.title)}</strong><small>${x.date?new Date(x.date).toLocaleString('pt-BR'):'Data não informada'}</small><p>${esc(x.detail)}</p></div>`).join(''):'<div class="empty">Ainda não há registros no histórico desta máquina.</div>';
+  html+=`<section class="panel rvtec-machine-details"><div class="rvtec-machine-details-head"><div><h3>${esc(m.name)}</h3><p class="muted">${esc(m.sector||'Setor não informado')} • ${esc(m.code||'Código não informado')}</p></div><button class="secondary" type="button" onclick="closeMachineDetails()">Fechar detalhes</button></div>
+   <div class="rvtec-machine-facts"><div><small>Responsável</small><strong>${esc(m.owner||'Não informado')}</strong></div><div><small>Produção</small><strong>${Number(m.kgH||0)>0?Number(m.kgH).toLocaleString('pt-BR')+' kg/h':'Não informada'}</strong></div><div><small>Horas programadas</small><strong>${Number(m.hoursDay||24)} h/dia</strong></div><div><small>Situação</small><strong>${(db.stops||[]).some(s=>String(s.machine)===String(m.id)&&!s.end)?'PARADA':'ATIVA'}</strong></div></div>
+   <div class="actions"><button class="secondary" type="button" onclick="editMachine(${Number(m.id)})">Editar cadastro</button></div>
+   <h3 style="margin-top:20px">Histórico completo</h3><div class="rvtec-machine-history">${history}</div></section>`;
+ }
+ if(editingMachineId!==null){
+  const editing=machines.find(x=>String(x.id)===String(editingMachineId));
+  if(editing)html+=`<section class="panel"><h3>Editar máquina</h3><label>Nome / identificação *</label><input id="editMName" value="${esc(editing.name)}"><label>Setor</label><input id="editMSector" value="${esc(editing.sector||'')}"><label>Patrimônio / código</label><input id="editMCode" value="${esc(editing.code||'')}"><label>Responsável</label><input id="editMOwner" value="${esc(editing.owner||'')}"><label>Produção / peso (kg/h)</label><input id="editMKgH" type="number" min="0" step="0.1" value="${Number(editing.kgH||0)||''}"><label>Horas programadas por dia *</label><input id="editMHours" type="number" min="1" max="24" step="0.5" value="${Number(editing.hoursDay||24)}"><div class="actions"><button class="primary" onclick="saveMachineEdit(${Number(editing.id)})">Salvar alterações</button><button class="secondary" onclick="cancelMachineEdit()">Cancelar</button></div></section>`;
+ }
+ list.innerHTML=html;
+}
+
 function render(){
 applyRvtecSettings();renderSettings();
 ['stopMachine','orderMachine','prevMachine','diagMachine'].forEach(machineOptions);
 ['stopOwner','prevOwner','diagOwner'].forEach(staffOptions);
 $('staffList').innerHTML=db.staff.length?db.staff.map(x=>editingStaffId===x.id?`<div class="item"><div style="flex:1"><label>Nome do responsável</label><input id="editStaffName" value="${esc(x.name)}"><label>Função / cargo técnico</label><input id="editStaffRole" value="${esc(x.role)}"><label>Especialidades habilitadas</label><select id="editStaffSpecialties" multiple size="5">${['Mecânica','Elétrica','Hidráulica','Utilidades','Pneumática'].map(v=>`<option value="${esc(v)}" ${(x.specialties||[]).includes(v)?'selected':''}>${esc(v)}</option>`).join('')}</select><label>Turno</label><select id="editStaffShift"><option value="1º turno" ${x.shift==='1º turno'?'selected':''}>1º turno (06:30–14:30)</option><option value="2º turno" ${x.shift==='2º turno'?'selected':''}>2º turno (14:30–22:30)</option><option value="3º turno" ${x.shift==='3º turno'?'selected':''}>3º turno (22:30–06:30)</option><option value="ADM" ${x.shift==='ADM'?'selected':''}>ADM (06:30–18:30)</option></select><label>WhatsApp</label><input id="editStaffWhatsapp" value="${esc(x.whatsapp||'')}"><label>E-mail</label><input id="editStaffEmail" value="${esc(x.email||'')}"><label>SMS</label><input id="editStaffSms" value="${esc(x.sms||'')}"><label>Telefone</label><input id="editStaffPhone" value="${esc(x.phone||'')}"><div class="actions"><label><input type="checkbox" id="editStaffChannelWhatsApp" ${x.channels?.whatsapp!==false?'checked':''}> WhatsApp</label><label><input type="checkbox" id="editStaffChannelEmail" ${x.channels?.email!==false?'checked':''}> E-mail</label><label><input type="checkbox" id="editStaffChannelSms" ${x.channels?.sms?'checked':''}> SMS</label><label><input type="checkbox" id="editStaffChannelPhone" ${x.channels?.phone?'checked':''}> Ligação</label></div><div class="actions"><button class="primary" onclick="saveStaffEdit(${x.id})">Salvar alterações</button><button class="secondary" onclick="cancelStaffEdit()">Cancelar</button></div></div></div>`:`<div class="item"><div><h3>${esc(x.name)}</h3><div class="muted">${esc(x.role)} • ${esc(x.shift||'Turno não definido')}</div></div><div class="actions"><button class="secondary" onclick="editStaff(${x.id})">Editar</button><button class="secondary" onclick="deleteStaff(${x.id})">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhum responsável cadastrado.</div>';
-$('machineList').innerHTML=db.machines.length?db.machines.map(m=>{let stopped=db.stops.some(s=>String(s.machine)===String(m.id)&&!s.end);return editingMachineId===m.id?`<div class="item"><div style="flex:1"><h3>Editar máquina</h3><label>Nome / identificação *</label><input id="editMName" value="${esc(m.name)}"><label>Setor</label><input id="editMSector" value="${esc(m.sector||'')}"><label>Patrimônio / código</label><input id="editMCode" value="${esc(m.code||'')}"><label>Responsável</label><input id="editMOwner" value="${esc(m.owner||'')}"><label>Produção / peso (kg/h)</label><input id="editMKgH" type="number" min="0" step="0.1" value="${Number(m.kgH||0)||''}"><label>Horas programadas por dia *</label><input id="editMHours" type="number" min="1" max="24" step="0.5" value="${Number(m.hoursDay||24)}"><div class="actions"><button class="primary" onclick="saveMachineEdit(${m.id})">Salvar alterações</button><button class="secondary" onclick="cancelMachineEdit()">Cancelar</button></div></div></div>`:`<div class="item"><div><h3>${esc(m.name)}</h3><div class="muted">${esc(m.sector||'Sem setor')} • ${esc(m.code||'Sem código')} • ${esc(m.owner||'Sem responsável')} • ${Number(m.kgH||0)>0?Number(m.kgH).toLocaleString('pt-BR')+' kg/h • ':''}${Number(m.hoursDay||24)} h/dia</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${stopped?'stopped':'active'}">${stopped?'PARADA':'ATIVA'}</span><button class="secondary" onclick="editMachine(${m.id})">Editar</button><button class="secondary" onclick="deleteMachine(${m.id})">Excluir</button></div></div>`}).join(''):'<div class="empty">Nenhuma máquina cadastrada.</div>';
+renderMachineCards();
 $('diagnosisList').innerHTML=db.diagnostics.length?db.diagnostics.map(d=>`<div class="item"><div><h3>${esc(mname(d.machine))} — ${esc(d.part||'Componente não informado')}</h3><div class="muted">${d.code?'Falha: '+esc(d.code)+' • ':''}${esc(d.symptom)}<br>Responsável: ${esc(d.owner||'Não informado')} • ${new Date(d.date).toLocaleString('pt-BR')}</div>${d.tests?`<p class="muted"><b>Testes:</b> ${esc(d.tests)}</p>`:''}${d.cause?`<p class="muted"><b>Causa:</b> ${esc(d.cause)}</p>`:''}${d.solution?`<p class="muted"><b>Ação corretiva:</b> ${esc(d.solution)}</p>`:''}<div class="actions">${d.validation==='confirmed'?'<span class="tag done">Validado na memória técnica</span>':`<button class="secondary" onclick="promoteDiagnosis(${d.id})">Validar e incluir na memória</button>`}</div></div><span class="tag">${d.validation==='confirmed'?'Confirmado':'Em análise'}</span></div>`).join(''):'<div class="empty">Nenhum diagnóstico registrado. Cadastre o primeiro diagnóstico para iniciar o histórico técnico.</div>';
  $('stopList').innerHTML=db.stops.length?db.stops.map(s=>{let a=toLocalInput(s.start),b=s.end?toLocalInput(s.end):'';return `<div class="item"><div style="flex:1;min-width:0"><h3>${esc(mname(s.machine))} — ${esc(s.cause)}</h3><div class="muted">Turno: <b>${esc(s.shift||'Não definido')}</b><br>Início: ${new Date(s.start).toLocaleString('pt-BR')}<br>Término: ${s.end?new Date(s.end).toLocaleString('pt-BR'):'Em aberto'} • ${esc(s.owner||'Sem responsável')}<br>Tempo: <b>${duration(s)}</b>${s.solution?'<br><b>Ação corretiva:</b> '+esc(s.solution):'<br><b>Ação corretiva:</b> Não informado'}${s.notes?'<br>Observações: '+esc(s.notes):''}</div>${editingStopId===s.id?`<div class="time-edit"><strong>Editar data e hora da parada</strong><div class="time-edit-grid"><div><label>Data de início</label><input id="editStartDate" type="date" value="${a.slice(0,10)}"></div><div><label>Hora de início</label><input id="editStartTime" type="time" value="${a.slice(11,16)}"></div><div><label>Data de término</label><input id="editEndDate" type="date" value="${b?b.slice(0,10):''}"></div><div><label>Hora de término</label><input id="editEndTime" type="time" value="${b?b.slice(11,16):''}"></div></div><div><label>Causa</label><input id="editStopCause" value="${esc(s.cause||'')}"></div><div><label>Ação corretiva</label><textarea id="editStopSolution" placeholder="Descreva o serviço realizado...">${esc(s.solution||'')}</textarea></div><div class="muted">Se a parada continua aberta, deixe data e hora de término vazias.</div><div class="actions"><button class="primary" onclick="saveStopEdit(${s.id})">Salvar horários</button><button class="secondary" onclick="cancelStopEdit()">Cancelar</button></div></div>`:''}</div><div style="display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:12px"><span class="tag ${s.end?'done':'open'}">${s.status}</span><button class="whatsapp" style="width:100%" onclick="shareSingleStop(${s.id})">Comunicar parada pelo WhatsApp</button><div class="actions"><button class="secondary" onclick="editStop(${s.id})">Editar horários</button><button class="secondary" onclick="removeStop(${s.id})">Remover parada</button>${s.end?'':`<button class="primary" onclick="finishStop(${s.id})">Finalizar</button>`}</div></div></div>`}).join(''):'<div class="empty">Nenhuma parada registrada.</div>';
 $('orderList').innerHTML=db.orders.length?db.orders.map(o=>`<div class="item"><div><h3>OS #${o.id.toString().slice(-5)} — ${esc(mname(o.machine))}</h3><div class="muted">${esc(o.desc)}<br>Especialidade: ${esc(o.specialty||'Não definida')} • Prioridade: ${esc(o.priority)} • Área: ${esc(o.area||'Não definida')}<br>Técnico direcionado: ${esc(o.assignedTechnicianName||'Aguardando direcionamento')} • ${esc(o.shift||'Turno não definido')}</div></div><div style="text-align:right"><span class="tag ${o.status==='Concluída'?'done':'open'}">${o.status}</span>${o.status!=='Concluída'?`<div class="actions"><button class="secondary" onclick="finishOrder(${o.id})">Concluir</button></div>`:''}</div></div>`).join(''):'<div class="empty">Nenhuma ordem cadastrada.</div>';
@@ -1592,6 +1684,71 @@ rvtecRenderOrders=function(){
  window.rvtecPaintOpenOrders=paintOpenOrders;
  document.addEventListener('DOMContentLoaded',paintOpenOrders);
  setInterval(paintOpenOrders,1000);
+})();
+</script>
+
+
+<script id="rvtec-openrouter-integration">
+(function(){
+ const URL_KEY='rvtec_openrouter_worker_url';
+ const $or=id=>document.getElementById(id);
+ function endpoint(){let value=String(localStorage.getItem(URL_KEY)||$or('rvtecOpenRouterUrl')?.value||'').trim();while(value.endsWith('/'))value=value.slice(0,-1);return value;}
+ window.rvtecOpenRouterUpdateMode=function(){
+  const mode=$or('rvtecOpenRouterMode')?.value||'auto';
+  if($or('rvtecSingleModelWrap'))$or('rvtecSingleModelWrap').style.display=mode==='team'?'none':'';
+  if($or('rvtecTeamModelsWrap'))$or('rvtecTeamModelsWrap').style.display=mode==='team'?'':'none';
+ };
+ window.rvtecOpenRouterSaveConfig=async function(){
+  let value=String($or('rvtecOpenRouterUrl')?.value||'').trim();while(value.endsWith('/'))value=value.slice(0,-1);
+  let parsed;try{parsed=new URL(value);}catch(e){}
+  if(!parsed||parsed.protocol!=='https:'){if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Informe o endereço HTTPS do Worker.';return;}
+  localStorage.setItem(URL_KEY,value);
+  if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Endereço salvo. Validando sessão e carregando modelos…';
+  await window.rvtecOpenRouterLoadModels();
+ };
+ window.rvtecOpenRouterLoadModels=async function(){
+  const base=endpoint();
+  if(!base){if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Informe e salve o endereço do Worker.';return;}
+  try{
+   if(!window.rvtecAuth?.currentUser)throw new Error('Faça login no RVTEC antes de carregar os modelos.');
+   const token=await window.rvtecAuth.currentUser.getIdToken();
+   const response=await fetch(base+'/models',{headers:{Authorization:'Bearer '+token}});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Falha ao carregar modelos.');
+   const single=$or('rvtecOpenRouterModel'), multi=$or('rvtecOpenRouterModels');
+   const current=single?.value;
+   if(single){single.innerHTML='<option value="openrouter/auto">OpenRouter Auto</option>';}
+   if(multi)multi.innerHTML='';
+   (data.data||[]).slice(0,300).forEach(m=>{
+    const label=(m.name&&m.name!==m.id)?m.name+' ('+m.id+')':m.id;
+    if(single){const o=document.createElement('option');o.value=m.id;o.textContent=label;single.appendChild(o);}
+    if(multi){const o=document.createElement('option');o.value=m.id;o.textContent=label;multi.appendChild(o);}
+   });
+   if(single&&current&&Array.from(single.options).some(o=>o.value===current))single.value=current;
+   if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Conectado. '+(data.data||[]).length+' modelos recebidos do OpenRouter.';
+  }catch(e){if($or('rvtecOpenRouterStatus'))$or('rvtecOpenRouterStatus').textContent='Falha na conexão: '+(e.message||e);}
+ };
+ const saved=localStorage.getItem(URL_KEY);
+ if(saved&&$or('rvtecOpenRouterUrl'))$or('rvtecOpenRouterUrl').value=saved;
+ window.rvtecOpenRouterUpdateMode();
+ window.rvtecGeminiGenerate=async function(question,context,role){
+  if(!['admin','supervisor','electrician'].includes(String(role||'').toLowerCase()))throw new Error('Perfil sem permissão para usar a IA RVTEC.');
+  const base=endpoint();
+  if(!base)throw new Error('Configure o endereço do Worker na Central de IAs.');
+  if(!window.rvtecAuth?.currentUser)throw new Error('Faça login no RVTEC.');
+  const mode=$or('rvtecOpenRouterMode')?.value||'auto';
+  const token=await window.rvtecAuth.currentUser.getIdToken();
+  const payload={question,context,mode:mode==='team'?'team':'single',model:mode==='auto'?'openrouter/auto':($or('rvtecOpenRouterModel')?.value||'openrouter/auto')};
+  if(mode==='team'){
+   payload.models=Array.from($or('rvtecOpenRouterModels')?.selectedOptions||[]).map(o=>o.value).slice(0,3);
+   if(payload.models.length<2)throw new Error('Selecione pelo menos duas IAs para a análise em equipe.');
+  }
+  if($or('aiStatus'))$or('aiStatus').textContent=mode==='team'?'Consultando a equipe de IAs…':'Consultando OpenRouter…';
+  const response=await fetch(base+'/chat',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Falha ao consultar OpenRouter.');
+  return String(data.answer||'');
+ };
 })();
 </script>
 
