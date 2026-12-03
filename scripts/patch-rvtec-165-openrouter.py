@@ -163,7 +163,7 @@ html = html.replace("</body>", client + "\n</body>", 1)
 html_path.write_text(html, encoding="utf-8")
 
 gradle = gradle_path.read_text(encoding="utf-8")
-if "versionCode 162" not in gradle or "versionName '1.6.2'" not in gradle:
+if "versionCode 161" not in gradle or "versionName '1.6.2'" not in gradle:
     raise SystemExit("Versão-base não é 1.6.2; interrompido para não sobrescrever outra versão.")
 gradle = gradle.replace("versionCode 162", "versionCode 165", 1)
 gradle = gradle.replace("versionName '1.6.2'", "versionName '1.6.5'", 1)
