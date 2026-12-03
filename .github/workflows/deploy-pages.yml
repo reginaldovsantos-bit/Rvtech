@@ -374,6 +374,17 @@ jobs:
               send.disabled = false;
             }
           };
+          // Captura o clique antes do handler legado Firebase AI Logic.
+          // A tela antiga ainda chama o SDK nativo e exibe: integração não encontrada.
+          document.addEventListener('click', function(event) {
+            const target = event.target;
+            const button = target && target.closest ? target.closest('#aiSendButton') : null;
+            if (!button) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            window.rvtecAskAI();
+          }, true);
           </script>
           """
           if 'rvtec-openrouter-client' not in html:
