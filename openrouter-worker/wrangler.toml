@@ -1,0 +1,7 @@
+name = "rvtec-openrouter"
+main = "worker.js"
+compatibility_date = "2026-12-02"
+
+[vars]
+FIREBASE_PROJECT_ID = "rvtech-cfd2e"
+ALLOWED_ORIGINS = "https://reginaldovsantos-bit.github.io"
