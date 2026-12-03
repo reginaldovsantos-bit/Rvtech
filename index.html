@@ -837,7 +837,7 @@ function rvtecApplyAIState(){
  controls.forEach(id=>{const el=$(id);if(el)el.disabled=!rvtecAIEnabled;});
  document.querySelectorAll('#iaRvtec .actions button').forEach(el=>{if(el.id!=='aiMasterToggle')el.disabled=!rvtecAIEnabled;});
  if(toggle)toggle.textContent=rvtecAIEnabled?'Desativar IA':'Ativar IA';
- if(status)status.textContent=rvtecAIEnabled?'IA ativada. Gemini via Firebase AI Logic.':'IA desligada. Ative quando quiser usar o assistente.';
+ if(status)status.textContent=rvtecAIEnabled?'IA ativada. OpenRouter via servidor seguro.':'IA desligada. Ative quando quiser usar o assistente.';
 }
 function rvtecToggleAI(){
  rvtecAIEnabled=!rvtecAIEnabled;
@@ -850,7 +850,7 @@ function rvtecAppendMessage(who,message){const box=$('aiConversation');const ite
 function rvtecToggleVoice(){if(!rvtecAIEnabled)return;rvtecVoiceEnabled=!rvtecVoiceEnabled;$('aiVoiceButton').textContent=rvtecVoiceEnabled?'🔊 Voz: ligada':'🔇 Voz: desligada';}
 function rvtecSpeak(message){if(!rvtecVoiceEnabled||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='pt-BR';window.speechSynthesis.speak(u);}
 function rvtecToggleMic(){if(!rvtecAIEnabled)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('aiStatus').textContent='Reconhecimento de voz indisponível neste WebView. Digite sua pergunta.';return;}if(rvtecSpeechRecognition){rvtecSpeechRecognition.stop();rvtecSpeechRecognition=null;return;}const rec=new SR();rvtecSpeechRecognition=rec;rec.lang='pt-BR';rec.interimResults=false;rec.onresult=e=>{$('aiQuestion').value=e.results[0][0].transcript;$('aiStatus').textContent='Pergunta transcrita. Toque em Enviar pergunta.';};rec.onerror=e=>$('aiStatus').textContent='Falha no microfone: '+e.error;rec.onend=()=>rvtecSpeechRecognition=null;$('aiStatus').textContent='Ouvindo…';try{rec.start();}catch(e){rvtecSpeechRecognition=null;$('aiStatus').textContent='Não foi possível iniciar o microfone. Verifique a permissão.';}}
-async function rvtecAskAI(){if(!cloudUser||!userProfile){$('aiStatus').textContent='Faça login para usar a IA RVTEC.';appAccess(false);return;}if(!rvtecAIEnabled){$('aiStatus').textContent='Ative a IA para enviar uma pergunta.';return;}if(!['admin','supervisor','electrician'].includes(userProfile.role)){ $('aiStatus').textContent='Seu perfil não tem acesso à IA RVTEC.';return;}const question=$('aiQuestion').value.trim();if(!question){$('aiStatus').textContent='Digite ou dite uma pergunta.';return;}$('aiSendButton').disabled=true;$('aiStatus').textContent='Consultando Gemini…';rvtecAppendMessage('Você',question);try{if(!window.rvtecGeminiReady)throw new Error('Módulo Gemini não foi carregado. Verifique a conexão.');await window.rvtecGeminiReady;const context={machines:db.machines,stops:db.stops.slice(0,30),orders:db.orders.slice(0,30),diagnostics:db.diagnostics.slice(0,30),technicalMemory:(db.technicalMemory||[]).slice(0,40),preventives:db.preventives.slice(0,30)};const answer=String(await window.rvtecGeminiGenerate(question,context,userProfile.role));if(!answer.trim())throw new Error('O Gemini não retornou resposta.');rvtecAppendMessage('IA RVTEC',answer);rvtecSpeak(answer);$('aiQuestion').value='';$('aiStatus').textContent='Resposta recebida pelo Gemini.';}catch(e){$('aiStatus').textContent='Erro ao consultar IA: '+(e?.message||String(e));}finally{$('aiSendButton').disabled=false;}}
+async function rvtecAskAI(){if(!cloudUser||!userProfile){$('aiStatus').textContent='Faça login para usar a IA RVTEC.';appAccess(false);return;}if(!rvtecAIEnabled){$('aiStatus').textContent='Ative a IA para enviar uma pergunta.';return;}if(!['admin','supervisor','electrician'].includes(userProfile.role)){$('aiStatus').textContent='Seu perfil não tem acesso à IA RVTEC.';return;}const question=$('aiQuestion').value.trim();if(!question){$('aiStatus').textContent='Digite ou dite uma pergunta.';return;}$('aiSendButton').disabled=true;$('aiStatus').textContent='Consultando IA RVTEC via OpenRouter…';rvtecAppendMessage('Você',question);try{const context={machines:db.machines,stops:db.stops.slice(0,30),orders:db.orders.slice(0,30),diagnostics:db.diagnostics.slice(0,30),technicalMemory:(db.technicalMemory||[]).slice(0,30),preventives:db.preventives.slice(0,30)};const answer=String(await rvtecOpenRouterGenerate(question,context));if(!answer.trim())throw new Error('O serviço não retornou resposta.');rvtecAppendMessage('IA RVTEC',answer);rvtecSpeak(answer);$('aiQuestion').value='';$('aiStatus').textContent='Resposta recebida pelo OpenRouter.';}catch(e){$('aiStatus').textContent='Erro ao consultar IA: '+(e?.message||String(e));}finally{$('aiSendButton').disabled=false;}}
 
 let rvtecSelectedPhoto=false, rvtecLastPartResult='';
 function rvtecMenuToggle(force){const nav=$('nav'),shade=$('navShade');nav.classList.remove('open');if(shade)shade.classList.remove('show');document.body.classList.remove('rvtec-menu-open');}
@@ -1098,45 +1098,21 @@ rvtecApplyAIState();
 </script>
 
 <script>
-// Firebase AI Logic é chamado pelo SDK Android nativo para compartilhar o App Check Play Integrity.
-window.rvtecGeminiNativeResult = function(id, answer, error) {
-  const pending = window.rvtecGeminiPending && window.rvtecGeminiPending[id];
-  if (!pending) return;
-  delete window.rvtecGeminiPending[id];
-  if (error) pending.reject(new Error(error)); else pending.resolve(answer || '');
-};
-window.rvtecGeminiPending = {};
-window.rvtecGeminiReady = Promise.resolve();
-window.rvtecGeminiGenerate = async function(question, context, role) {
-  if (!['admin','supervisor','electrician'].includes(String(role || '').toLowerCase())) {
-    throw new Error('Perfil sem permissão para usar a IA RVTEC.');
-  }
-  if (!window.RVTECNative || typeof window.RVTECNative.ask !== 'function') {
-    throw new Error('Integração nativa do Firebase AI Logic não encontrada. Atualize o aplicativo.');
-  }
-  const safeContext = {
-    machines: Array.isArray(context?.machines) ? context.machines.slice(0, 30) : [],
-    stops: Array.isArray(context?.stops) ? context.stops.slice(0, 15) : [],
-    orders: Array.isArray(context?.orders) ? context.orders.slice(0, 15) : [],
-    diagnostics: Array.isArray(context?.diagnostics) ? context.diagnostics.slice(0, 15) : [],
-    technicalMemory: Array.isArray(context?.technicalMemory) ? context.technicalMemory.slice(0, 30) : [],
-    preventives: Array.isArray(context?.preventives) ? context.preventives.slice(0, 15) : []
-  };
-  const system = 'Você é a RVTEC IA, especialista em manutenção elétrica, eletromecânica e automação de INDÚSTRIA PLÁSTICA, com FOCO PRINCIPAL em EXTRUSÃO DE FILME PLÁSTICO. Use os casos em technicalMemory como histórico da fábrica. Ao citar caso anterior, informe máquina, data, causa e solução; não generalize um caso isolado. Separe sempre: fatos confirmados, hipóteses, testes para confirmar e recomendações. Se recurrence=yes, outcome=partial ou outcome=not_resolved, avise que houve reincidência ou que a solução não foi definitiva. Nunca registre hipótese como aprendizado: somente técnicos validam casos na Memória Técnica. PRIORIDADE TÉCNICA: (1) extrusoras de filme: roscas, cilindro, zonas de aquecimento, resistências, termopares/PT100, controle de temperatura, motores, redutores, pressão e processo; (2) puxadores: velocidade, tração, rolos, acionamentos e sincronismo; (3) bobinadores: controle de tensão, diâmetro, torque, dançarino, célula de carga, servo/inversor e acompanhamento do puxador; (4) automação da linha: inversores WEG CFW300/500/700/11, CLP Siemens/WEG, IHM, sensores PNP/NPN, encoders/PPR, comunicação industrial e segurança; (5) áreas complementares: impressão flexográfica, corte e solda, tratamento Corona, injeção, sopro, refrigeração, compressores e utilidades. Responda em português brasileiro, de forma prática e técnica. Antes de concluir, identifique máquina/etapa, sintoma, quando ocorre, alarmes, alterações recentes e condições de processo; se faltarem dados essenciais, faça perguntas objetivas. Estruture o diagnóstico em: entendimento do problema; causas prováveis classificadas por prioridade; verificações em sequência; pontos de medição e valores esperados somente quando houver dados confiáveis do equipamento; correção sugerida; teste de validação e critérios de retorno à produção. Nunca invente parâmetros, códigos ou valores. Priorize NR-10, NR-12, bloqueio e etiquetagem, descarga de energia armazenada e ausência de tensão; não oriente bypass de proteções nem trabalho energizado inseguro.';
-  const prompt = system + '\n\nPergunta do profissional: ' + String(question).slice(0, 5000) + '\n\nContexto operacional RVTEC: ' + JSON.stringify(safeContext).slice(0, 14000);
-  const id = 'rvtec-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-  return await new Promise((resolve, reject) => {
-    window.rvtecGeminiPending[id] = {resolve, reject};
-    try { window.RVTECNative.ask(id, prompt); }
-    catch (e) { delete window.rvtecGeminiPending[id]; reject(e); }
-    setTimeout(() => {
-      if (window.rvtecGeminiPending[id]) {
-        delete window.rvtecGeminiPending[id];
-        reject(new Error('Tempo esgotado ao consultar Gemini. Verifique internet e App Check.'));
-      }
-    }, 90000);
+// IA RVTEC via Cloudflare Worker + OpenRouter. A chave permanece somente no servidor.
+const RVTEC_OPENROUTER_URL='https://rvtec-openrouter.reginaldvsantos.workers.dev';
+async function rvtecOpenRouterGenerate(question, context){
+  if(!cloudUser||typeof cloudUser.getIdToken!=='function')throw new Error('Sessão Firebase não disponível. Entre novamente no aplicativo.');
+  const idToken=await cloudUser.getIdToken();
+  const response=await fetch(RVTEC_OPENROUTER_URL+'/chat',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
+    body:JSON.stringify({question,context,mode:'single',model:'openrouter/auto'})
   });
-};
+  let data={};try{data=await response.json();}catch(_){}
+  if(!response.ok)throw new Error(data.error||('Worker respondeu HTTP '+response.status+'.'));
+  if(!data.answer)throw new Error('O Worker não retornou uma resposta válida.');
+  return data.answer;
+}
 </script>
 
 
