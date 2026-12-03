@@ -48,4 +48,14 @@ jobs:
             --data '{"question":"smoke test"}')"
           cat /tmp/auth.json
           test "$AUTH_CODE" = "401"
-          echo "Smoke tests OK: readiness, CORS e autenticação obrigatória."
+          BAD_TOKEN_CODE="$(curl -sS -o /tmp/bad-token.json -w '%{http_code}' -X POST "$URL/chat" \
+            -H 'Origin: https://reginaldovsantos-bit.github.io' \
+            -H 'Authorization: Bearer token-invalido-de-teste' \
+            -H 'Content-Type: application/json' \
+            --data '{"question":"smoke test"}')"
+          cat /tmp/bad-token.json
+          test "$BAD_TOKEN_CODE" = "401"
+          BAD_ORIGIN_CODE="$(curl -sS -o /tmp/bad-origin.json -w '%{http_code}' "$URL/health" \
+            -H 'Origin: https://origem-nao-autorizada.example')"
+          test "$BAD_ORIGIN_CODE" = "403"
+          echo "Smoke tests OK: readiness, CORS permitido/bloqueado e autenticação obrigatória/token inválido."
