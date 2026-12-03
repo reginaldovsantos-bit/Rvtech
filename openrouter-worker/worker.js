@@ -102,7 +102,13 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       const healthCors = origin ? corsHeaders(origin, env) : {};
       if (origin && !healthCors) return json({ error: "Origem não autorizada." }, 403, {});
-      return json({ ok: true, service: "RVTEC OpenRouter" }, 200, healthCors);
+      const configured = {
+        openRouter: Boolean(env.OPENROUTER_API_KEY),
+        firebaseWebApiKey: Boolean(env.FIREBASE_WEB_API_KEY),
+        firebaseProjectId: Boolean(env.FIREBASE_PROJECT_ID)
+      };
+      const ready = Object.values(configured).every(Boolean);
+      return json({ ok: true, ready, configured, service: "RVTEC OpenRouter" }, ready ? 200 : 503, healthCors);
     }
 
     const cors = corsHeaders(origin, env);
