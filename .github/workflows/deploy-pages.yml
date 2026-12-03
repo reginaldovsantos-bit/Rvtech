@@ -312,6 +312,76 @@ jobs:
           if 'rvtec-functional-machine-status' not in html:
               html=html.replace('</head>',functional_style+'\n</head>',1)
               html=html.replace('</body>',functional_script+'\n</body>',1)
+          openrouter_script = r"""
+          <script id="rvtec-openrouter-client">
+          // Cliente OpenRouter da interface publicada pelo GitHub Pages.
+          window.rvtecOpenRouterGenerate = async function(question, context) {
+            if (!window.cloudUser || typeof window.cloudUser.getIdToken !== 'function') {
+              throw new Error('Sessão Firebase não disponível. Entre novamente no RVTEC.');
+            }
+            const idToken = await window.cloudUser.getIdToken(true);
+            const response = await fetch('https://rvtec-openrouter.reginaldvsantos.workers.dev/chat', {
+              method: 'POST',
+              headers: {'Content-Type':'application/json','Authorization':'Bearer '+idToken},
+              body: JSON.stringify({question, context, mode:'single', model:'openrouter/auto'})
+            });
+            let data = {};
+            try { data = await response.json(); } catch (_) {}
+            if (!response.ok) throw new Error(data.error || ('Worker respondeu HTTP '+response.status+'.'));
+            if (!data.answer) throw new Error('O Worker não retornou uma resposta válida.');
+            return data.answer;
+          };
+          window.rvtecAskAI = async function() {
+            const el = id => document.getElementById(id);
+            const status = el('aiStatus'), send = el('aiSendButton'), field = el('aiQuestion');
+            if (!window.cloudUser || !window.userProfile) {
+              status.textContent = 'Faça login para usar a IA RVTEC.';
+              if (typeof appAccess === 'function') appAccess(false);
+              return;
+            }
+            if (typeof rvtecAIEnabled !== 'undefined' && !rvtecAIEnabled) {
+              status.textContent = 'Ative a IA para enviar uma pergunta.';
+              return;
+            }
+            if (!['admin','supervisor','electrician'].includes(window.userProfile.role)) {
+              status.textContent = 'Seu perfil não tem acesso à IA RVTEC.';
+              return;
+            }
+            const question = (field.value || '').trim();
+            if (!question) { status.textContent = 'Digite ou dite uma pergunta.'; return; }
+            send.disabled = true;
+            status.textContent = 'Consultando IA RVTEC via OpenRouter...';
+            if (typeof rvtecAppendMessage === 'function') rvtecAppendMessage('Você', question);
+            try {
+              const data = window.db || {};
+              const context = {
+                machines: data.machines || [],
+                stops: (data.stops || []).slice(0,30),
+                orders: (data.orders || []).slice(0,30),
+                diagnostics: (data.diagnostics || []).slice(0,30),
+                technicalMemory: (data.technicalMemory || []).slice(0,30),
+                preventives: (data.preventives || []).slice(0,30)
+              };
+              const answer = String(await window.rvtecOpenRouterGenerate(question, context));
+              if (!answer.trim()) throw new Error('O serviço não retornou resposta.');
+              if (typeof rvtecAppendMessage === 'function') rvtecAppendMessage('IA RVTEC', answer);
+              if (typeof rvtecSpeak === 'function') rvtecSpeak(answer);
+              field.value = '';
+              status.textContent = 'Resposta recebida pelo OpenRouter.';
+            } catch (error) {
+              status.textContent = 'Erro ao consultar IA: ' + (error && error.message ? error.message : String(error));
+            } finally {
+              send.disabled = false;
+            }
+          };
+          </script>
+          """
+          if 'rvtec-openrouter-client' not in html:
+              if '</body>' not in html.lower():
+                  raise SystemExit('HTML sem fechamento de body; integração OpenRouter não inserida')
+              html = html.replace('</body>', openrouter_script + '\n</body>', 1)
+          if 'rvtecAskAI' not in html or 'aiSendButton' not in html:
+              raise SystemExit('Tela de IA RVTEC não encontrada; publicação cancelada')
           p.write_text(html,encoding="utf-8")
           print("Cores de situação aplicadas: vermelho/parada, amarelo/atendimento, verde/operação.")
           PY
