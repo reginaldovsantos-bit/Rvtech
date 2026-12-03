@@ -27,3 +27,25 @@ jobs:
           command: deploy
           workingDirectory: openrouter-worker
           wranglerVersion: "4"
+
+      - name: Testar prontidão, CORS e bloqueio sem autenticação
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://rvtec-openrouter.reginaldovsantos.workers.dev"
+          CODE="$(curl -sS -o /tmp/health.json -w '%{http_code}' "$URL/health")"
+          cat /tmp/health.json
+          test "$CODE" = "200"
+          jq -e '.ok == true and .ready == true and .configured.openRouter == true and .configured.firebaseWebApiKey == true and .configured.firebaseProjectId == true' /tmp/health.json
+          curl -sS -D /tmp/cors.headers -o /dev/null -X OPTIONS "$URL/chat" \
+            -H 'Origin: https://reginaldovsantos-bit.github.io' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: authorization,content-type'
+          grep -qi '^access-control-allow-origin: https://reginaldovsantos-bit.github.io' /tmp/cors.headers
+          AUTH_CODE="$(curl -sS -o /tmp/auth.json -w '%{http_code}' -X POST "$URL/chat" \
+            -H 'Origin: https://reginaldovsantos-bit.github.io' \
+            -H 'Content-Type: application/json' \
+            --data '{"question":"smoke test"}')"
+          cat /tmp/auth.json
+          test "$AUTH_CODE" = "401"
+          echo "Smoke tests OK: readiness, CORS e autenticação obrigatória."
