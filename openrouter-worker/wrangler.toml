@@ -4,4 +4,5 @@ compatibility_date = "2026-12-02"
 
 [vars]
 FIREBASE_PROJECT_ID = "rvtech-cfd2e"
+FIREBASE_WEB_API_KEY = "AIzaSyCNqRK8qcEP1dA4T0dFoFzbE2Lotfpq1K0"
 ALLOWED_ORIGINS = "https://reginaldovsantos-bit.github.io"
