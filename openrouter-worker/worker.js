@@ -52,11 +52,11 @@ async function verifyRvtecUser(request, env) {
 }
 
 function safeContext(context) {
-  const allowed = ["machines", "stops", "orders", "diagnostics", "technicalMemory", "preventives"];
+  const allowed = ["machines", "stops", "orders", "diagnostics", "technicalMemory", "preventives", "apontamentos"];
   const out = {};
   for (const key of allowed) {
     const value = context && context[key];
-    out[key] = Array.isArray(value) ? value.slice(0, key === "technicalMemory" ? 30 : 15) : [];
+    out[key] = Array.isArray(value) ? value.slice(0, key === "technicalMemory" || key === "apontamentos" ? 40 : 15) : [];
   }
   return out;
 }
