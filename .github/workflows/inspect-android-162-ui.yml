@@ -18,14 +18,10 @@ jobs:
           mkdir -p inspect
           cp RVTEC_Android/app/src/main/assets/index.html inspect/index.html
           cp RVTEC_Android/app/build.gradle inspect/app-build.gradle
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          s=Path('inspect/index.html').read_text()
-          print('Element IDs:', sorted(set(re.findall(r'\\bid=["\\']([^"\\']+)',s))))
-          for term in ['aiQuestion','aiSendButton','aiStatus','Gemini','Firebase AI Logic','Assistente de manutenção']:
-              print(term, s.lower().find(term.lower()))
-          PY
+          echo '--- IDS ---'
+          grep -oE 'id=["'][^"']+["']' inspect/index.html | sort -u || true
+          echo '--- IA KEYWORDS ---'
+          grep -inE 'aiQuestion|aiSendButton|aiStatus|Gemini|Firebase AI Logic|Assistente de manutenção|Enviar pergunta|Sua pergunta' inspect/index.html | head -100 || true
       - uses: actions/upload-artifact@v4
         with:
           name: rvtec-android-162-ia-source-inspection
