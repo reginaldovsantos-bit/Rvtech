@@ -41,21 +41,13 @@ jobs:
           # Garantir que a interface publicada use o hostname exato do Worker ativo.
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p=Path("site/index.html")
           html=p.read_text(encoding="utf-8")
-          target="https://rvtec-openrouter.reginaldovsantos.workers.dev"
-          html,n=re.subn(
-              r"const\\s+RVTEC_OPENROUTER_URL\\s*=\\s*['\"][^'\"]+['"]\\s*;",
-              "const RVTEC_OPENROUTER_URL='"+target+"';",
-              html,
-              count=1
-          )
-          if n != 1:
-              raise SystemExit("URL RVTEC_OPENROUTER_URL não encontrada no pacote publicado; deploy cancelado")
-          p.write_text(html,encoding="utf-8")
-          if target not in p.read_text(encoding="utf-8"):
-              raise SystemExit("Falha ao validar hostname do Worker")
+          target="rvtec-openrouter.reginaldovsantos.workers.dev"
+          html=html.replace("rvtec-openrouter.reginaldvsantos.workers.dev", target)
+          if target not in html:
+              raise SystemExit("Hostname correto do Worker não encontrado no pacote; deploy cancelado")
+          p.write_text(html, encoding="utf-8")
           print("Hostname do Worker validado no site publicado.")
           PY
           python3 - <<'PY'
