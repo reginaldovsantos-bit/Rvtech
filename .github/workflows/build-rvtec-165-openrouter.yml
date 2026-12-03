@@ -1,0 +1,54 @@
+name: Build RVTEC 1.6.5 Android OpenRouter APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/build-rvtec-165-openrouter.yml'
+      - 'scripts/patch-rvtec-165-openrouter.py'
+      - 'RVTEC_1.6.2_ALERTA_OS_FONTE.zip'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract RVTEC 1.6.2 source
+        run: |
+          set -euo pipefail
+          unzip -q 'RVTEC_1.6.2_ALERTA_OS_FONTE.zip' -d .
+          test -s RVTEC_Android/app/src/main/assets/index.html
+          test -s RVTEC_Android/app/build.gradle
+      - name: Integrate OpenRouter and version 1.6.5
+        run: |
+          set -euo pipefail
+          python3 scripts/patch-rvtec-165-openrouter.py
+          grep -q 'rvtec-openrouter-native-165' RVTEC_Android/app/src/main/assets/index.html
+          grep -q "versionName '1.6.5'" RVTEC_Android/app/build.gradle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile Android APK
+        working-directory: RVTEC_Android
+        run: gradle assembleDebug --stacktrace
+      - name: Validate APK
+        working-directory: RVTEC_Android
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -t "$APK"
+          sha256sum "$APK"
+          ls -lh "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.6.5-OPENROUTER-APK-TESTE
+          path: RVTEC_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
