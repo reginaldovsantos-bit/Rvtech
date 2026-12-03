@@ -395,65 +395,32 @@ jobs:
           }
           if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rvtecEnsureModelPicker, {once:true});
           else rvtecEnsureModelPicker();
-          window.rvtecAskAI = async function() {
-            const el = id => document.getElementById(id);
-            const status = el('aiStatus'), send = el('aiSendButton'), field = el('aiQuestion');
-            if (!cloudUser || !userProfile) {
-              status.textContent = 'Faça login para usar a IA RVTEC.';
-              if (typeof appAccess === 'function') appAccess(false);
-              return;
-            }
-            if (typeof rvtecAIEnabled !== 'undefined' && !rvtecAIEnabled) {
-              status.textContent = 'Ative a IA para enviar uma pergunta.';
-              return;
-            }
-            if (!['admin','supervisor','electrician'].includes(userProfile.role)) {
-              status.textContent = 'Seu perfil não tem acesso à IA RVTEC.';
-              return;
-            }
-            const question = (field.value || '').trim();
-            if (!question) { status.textContent = 'Digite ou dite uma pergunta.'; return; }
-            send.disabled = true;
-            status.textContent = 'Consultando IA RVTEC via OpenRouter...';
-            if (typeof rvtecAppendMessage === 'function') rvtecAppendMessage('Você', question);
-            try {
-              const data = db || {};
-              const context = {
-                machines: data.machines || [],
-                stops: (data.stops || []).slice(0,30),
-                orders: (data.orders || []).slice(0,30),
-                diagnostics: (data.diagnostics || []).slice(0,30),
-                technicalMemory: (data.technicalMemory || []).slice(0,30),
-                preventives: (data.preventives || []).slice(0,30)
-              };
-              const picker = document.getElementById('rvtec-model-picker');
-              const teamMode = !!(picker && document.getElementById('rvtec-team-mode') && document.getElementById('rvtec-team-mode').checked);
-              const chosenModels = picker ? [...picker.querySelectorAll('input[name="rvtec-model-choice"]:checked')].map(x=>x.value).slice(0,3) : [];
-              if (teamMode && chosenModels.length < 2) throw new Error('Selecione pelo menos duas IAs para comparar.');
-              const selected = chosenModels[0] || 'openrouter/auto';
-              const answer = String(await window.rvtecOpenRouterGenerate(question, context, teamMode ? {mode:'team',models:chosenModels} : {mode:'single',model:selected}));
-              if (!answer.trim()) throw new Error('O serviço não retornou resposta.');
-              if (typeof rvtecAppendMessage === 'function') rvtecAppendMessage('IA RVTEC', answer);
-              if (typeof rvtecSpeak === 'function') rvtecSpeak(answer);
-              field.value = '';
-              status.textContent = 'Resposta recebida pelo OpenRouter.';
-            } catch (error) {
-              status.textContent = 'Erro ao consultar IA: ' + (error && error.message ? error.message : String(error));
-            } finally {
-              send.disabled = false;
-            }
+          // Substitui somente o provedor da função original. A rotina original
+          // rvtecAskAI continua responsável por interface, histórico e envio único.
+          window.rvtecGeminiGenerate = async function(question, context, role) {
+            const completed = (db?.orders || []).filter(o => o.status === 'Concluída').slice(0,40).map(o => ({
+              machine: typeof mname === 'function' ? mname(o.machine) : o.machine,
+              technician:o.technician, findings:o.findings, cause:o.cause||o.diagnosis,
+              tests:o.tests, solution:o.solution, parts:o.partsNotes, finished:o.finished,
+              downtimeMinutes:o.downtimeMinutes
+            }));
+            const safeContext = {
+              machines:Array.isArray(context?.machines)?context.machines.slice(0,30):[],
+              stops:Array.isArray(context?.stops)?context.stops.slice(0,30):[],
+              orders:Array.isArray(context?.orders)?context.orders.slice(0,30):[],
+              diagnostics:Array.isArray(context?.diagnostics)?context.diagnostics.slice(0,30):[],
+              technicalMemory:Array.isArray(context?.technicalMemory)?context.technicalMemory.slice(0,30):[],
+              preventives:Array.isArray(context?.preventives)?context.preventives.slice(0,30):[],
+              apontamentos:completed
+            };
+            const picker=document.getElementById('rvtec-model-picker');
+            const teamMode=!!(picker&&document.getElementById('rvtec-team-mode')?.checked);
+            const chosen=picker?[...picker.querySelectorAll('input[name="rvtec-model-choice"]:checked')].map(x=>x.value).slice(0,3):[];
+            if(teamMode&&chosen.length<2) throw new Error('Selecione pelo menos duas IAs para comparar.');
+            return window.rvtecOpenRouterGenerate(question,safeContext,teamMode
+              ? {mode:'team',models:chosen}
+              : {mode:'single',model:chosen[0]||'openrouter/auto'});
           };
-          // Captura o clique antes do handler legado Firebase AI Logic.
-          // A tela antiga ainda chama o SDK nativo e exibe: integração não encontrada.
-          document.addEventListener('click', function(event) {
-            const target = event.target;
-            const button = target && target.closest ? target.closest('#aiSendButton') : null;
-            if (!button) return;
-            event.preventDefault();
-            event.stopPropagation();
-            event.stopImmediatePropagation();
-            window.rvtecAskAI();
-          }, true);
           </script>
           """
           # Limpar cache/PWA antigo: evita servir a tela anterior mesmo após Pages publicar.
@@ -470,9 +437,8 @@ jobs:
           </script>"""
           if 'rvtec-cache-refresh' not in html:
               html=html.replace('</head>',cache_buster+'\\n</head>',1)
-          # Vincular explicitamente o botão ao cliente OpenRouter, sem resolver a função legada.
-          html,n=re.subn(r"onclick=[\"']\s*rvtecAskAI\s*\(\s*\)\s*[\"']", 'onclick="window.rvtecAskAI()"', html, count=1, flags=re.I)
-          if n!=1: raise SystemExit('Botão Enviar pergunta não encontrado para vincular ao OpenRouter')
+          # Preservar o handler original do botão; ele chama rvtecAskAI uma única vez.
+          # Apenas o provedor rvtecGeminiGenerate é substituído pelo OpenRouter.
           # Sempre substituir qualquer cliente OpenRouter antigo vindo do ZIP.
           # Evita que a versão antiga do HTML impeça a integração atualizada.
           html = re.sub(r"""<script\s+id=["']rvtec-openrouter-client["'].*?</script>""", '', html, count=1, flags=re.S)
