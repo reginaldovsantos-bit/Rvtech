@@ -457,7 +457,7 @@ jobs:
           </script>
           """
           # Vincular explicitamente o botão ao cliente OpenRouter, sem resolver a função legada.
-          html,n=re.subn(r'onclick=["']\\s*rvtecAskAI\\s*\\(\\s*\\)\\s*["']', 'onclick="window.rvtecAskAI()"', html, count=1, flags=re.I)
+          html,n=re.subn(r"onclick=[\"']\s*rvtecAskAI\s*\(\s*\)\s*[\"']", 'onclick="window.rvtecAskAI()"', html, count=1, flags=re.I)
           if n!=1: raise SystemExit('Botão Enviar pergunta não encontrado para vincular ao OpenRouter')
           # Sempre substituir qualquer cliente OpenRouter antigo vindo do ZIP.
           # Evita que a versão antiga do HTML impeça a integração atualizada.
