@@ -315,15 +315,19 @@ jobs:
           openrouter_script = r"""
           <script id="rvtec-openrouter-client">
           // Cliente OpenRouter da interface publicada pelo GitHub Pages.
-          window.rvtecOpenRouterGenerate = async function(question, context) {
+          window.rvtecOpenRouterGenerate = async function(question, context, options) {
             if (!cloudUser || typeof cloudUser.getIdToken !== 'function') {
               throw new Error('Sessão Firebase não disponível. Entre novamente no RVTEC.');
             }
             const idToken = await cloudUser.getIdToken(true);
+            const cfg = options || {};
+            const payload = cfg.mode === 'team'
+              ? {question, context, mode:'team', models:cfg.models}
+              : {question, context, mode:'single', model:cfg.model || 'openrouter/auto'};
             const response = await fetch('https://rvtec-openrouter.reginaldovsantos.workers.dev/chat', {
               method: 'POST',
               headers: {'Content-Type':'application/json','Authorization':'Bearer '+idToken},
-              body: JSON.stringify({question, context, mode:'single', model:'openrouter/auto'})
+              body: JSON.stringify(payload)
             });
             let data = {};
             try { data = await response.json(); } catch (_) {}
@@ -331,6 +335,66 @@ jobs:
             if (!data.answer) throw new Error('O Worker não retornou uma resposta válida.');
             return data.answer;
           };
+          async function rvtecEnsureModelPicker() {
+            if (document.getElementById('rvtec-model-picker')) return;
+            const field = document.getElementById('aiQuestion');
+            const send = document.getElementById('aiSendButton');
+            if (!field || !send) return;
+            const wrap = document.createElement('section');
+            wrap.id = 'rvtec-model-picker';
+            wrap.style.cssText = 'margin:14px 0;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#1e293b';
+            const title = document.createElement('strong');
+            title.textContent = 'Modelos de IA — OpenRouter';
+            wrap.appendChild(title);
+            const modeLabel = document.createElement('label');
+            modeLabel.style.cssText = 'display:block;margin:10px 0;font-weight:600';
+            const mode = document.createElement('input');
+            mode.type = 'checkbox'; mode.id = 'rvtec-team-mode';
+            modeLabel.appendChild(mode);
+            modeLabel.appendChild(document.createTextNode(' Comparar respostas de várias IAs (até 3)'));
+            wrap.appendChild(modeLabel);
+            const hint = document.createElement('div');
+            hint.id = 'rvtec-model-hint'; hint.textContent = 'Carregando catálogo de modelos...';
+            wrap.appendChild(hint);
+            const list = document.createElement('div');
+            list.id = 'rvtec-model-list';
+            list.style.cssText = 'display:grid;grid-template-columns:1fr;gap:6px;max-height:220px;overflow:auto;margin-top:8px';
+            wrap.appendChild(list);
+            field.parentNode.insertBefore(wrap, field);
+            try {
+              if (!cloudUser) throw new Error('Entre no RVTEC para carregar os modelos.');
+              const token = await cloudUser.getIdToken(true);
+              const res = await fetch('https://rvtec-openrouter.reginaldovsantos.workers.dev/models', {headers:{Authorization:'Bearer '+token}});
+              const body = await res.json();
+              if (!res.ok) throw new Error(body.error || 'Falha ao carregar modelos.');
+              const models = (body.data || []).slice(0,40);
+              if (!models.length) throw new Error('O OpenRouter não retornou modelos.');
+              list.replaceChildren();
+              models.forEach((item,index) => {
+                const label = document.createElement('label');
+                label.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:14px';
+                const check = document.createElement('input');
+                check.type = 'checkbox'; check.name = 'rvtec-model-choice'; check.value = item.id;
+                check.checked = index === 0;
+                check.addEventListener('change', () => {
+                  const chosen = [...list.querySelectorAll('input:checked')];
+                  if (chosen.length > 3) { check.checked = false; hint.textContent = 'Selecione no máximo 3 modelos.'; }
+                  else hint.textContent = mode.checked ? 'Selecione pelo menos 2 modelos para comparar.' : 'Escolha um modelo para responder.';
+                });
+                const name = document.createElement('span');
+                name.textContent = item.name + ' (' + item.id + ')';
+                label.append(check,name); list.appendChild(label);
+              });
+              hint.textContent = 'Catálogo carregado: ' + models.length + ' modelos exibidos.';
+              mode.addEventListener('change', () => {
+                hint.textContent = mode.checked ? 'Marque de 2 a 3 modelos para comparar.' : 'Escolha um modelo para responder.';
+              });
+            } catch(error) {
+              hint.textContent = 'Erro ao carregar modelos: ' + (error.message || error);
+            }
+          }
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rvtecEnsureModelPicker, {once:true});
+          else rvtecEnsureModelPicker();
           window.rvtecAskAI = async function() {
             const el = id => document.getElementById(id);
             const status = el('aiStatus'), send = el('aiSendButton'), field = el('aiQuestion');
@@ -362,7 +426,12 @@ jobs:
                 technicalMemory: (data.technicalMemory || []).slice(0,30),
                 preventives: (data.preventives || []).slice(0,30)
               };
-              const answer = String(await window.rvtecOpenRouterGenerate(question, context));
+              const picker = document.getElementById('rvtec-model-picker');
+              const teamMode = !!(picker && document.getElementById('rvtec-team-mode') && document.getElementById('rvtec-team-mode').checked);
+              const chosenModels = picker ? [...picker.querySelectorAll('input[name="rvtec-model-choice"]:checked')].map(x=>x.value).slice(0,3) : [];
+              if (teamMode && chosenModels.length < 2) throw new Error('Selecione pelo menos duas IAs para comparar.');
+              const selected = chosenModels[0] || 'openrouter/auto';
+              const answer = String(await window.rvtecOpenRouterGenerate(question, context, teamMode ? {mode:'team',models:chosenModels} : {mode:'single',model:selected}));
               if (!answer.trim()) throw new Error('O serviço não retornou resposta.');
               if (typeof rvtecAppendMessage === 'function') rvtecAppendMessage('IA RVTEC', answer);
               if (typeof rvtecSpeak === 'function') rvtecSpeak(answer);
