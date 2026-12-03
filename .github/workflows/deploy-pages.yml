@@ -320,7 +320,7 @@ jobs:
               throw new Error('Sessão Firebase não disponível. Entre novamente no RVTEC.');
             }
             const idToken = await cloudUser.getIdToken(true);
-            const response = await fetch('https://rvtec-openrouter.reginaldvsantos.workers.dev/chat', {
+            const response = await fetch('https://rvtec-openrouter.reginaldovsantos.workers.dev/chat', {
               method: 'POST',
               headers: {'Content-Type':'application/json','Authorization':'Bearer '+idToken},
               body: JSON.stringify({question, context, mode:'single', model:'openrouter/auto'})
