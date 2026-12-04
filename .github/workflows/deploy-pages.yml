@@ -487,6 +487,131 @@ jobs:
           html = html.replace('IA ativada. Gemini via Firebase AI Logic.', 'IA ativada. OpenRouter conectado.')
           if 'rvtecAskAI' not in html or 'aiSendButton' not in html:
               raise SystemExit('Tela de IA RVTEC não encontrada; publicação cancelada')
+          # Ajustes visuais solicitados: responsividade, cadastro enxuto e blocos recolhíveis.
+          ui_script = r"""
+          <style id="rvtec-mobile-layout-fix">
+          *,*::before,*::after{box-sizing:border-box}
+          html,body{max-width:100%;overflow-x:hidden}
+          body{width:100%;margin:0}
+          img,video,canvas,svg{max-width:100%;height:auto}
+          input,select,textarea,button{max-width:100%;font:inherit}
+          .item,.card,section,.panel{min-width:0;max-width:100%}
+          @media(max-width:700px){
+            main,main>*,#app,#content,.container,.page,.screen{width:100%!important;max-width:100%!important;min-width:0!important}
+            .grid,.row,.cards,.list{grid-template-columns:minmax(0,1fr)!important;flex-wrap:wrap}
+            #orderList,#stopList{display:flex!important;flex-direction:column!important;width:100%!important}
+            #orderList>.item,#stopList>.item{width:100%!important;max-width:100%!important}
+          }
+          .rvtec-accordion-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px;width:100%;cursor:pointer}
+          .rvtec-accordion-toggle{flex:0 0 28px;width:28px;height:28px;border:0;background:transparent;color:inherit;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+          .rvtec-accordion-content[hidden]{display:none!important}
+          </style>
+          <script id="rvtec-requested-ui-adjustments">
+          (() => {
+            if(window.__rvtecRequestedUiAdjustments)return;
+            window.__rvtecRequestedUiAdjustments=true;
+            const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+            const visible=el=>!!(el&&el.getClientRects().length);
+            const text=el=>norm(el?.innerText||el?.textContent||'');
+            const cardLike=el=>el&&el.nodeType===1&&(el.matches('.card,.item,section,article,.panel,[class*="card"],[class*="panel"]')||getComputedStyle(el).borderRadius!=='0px');
+            function addAccordion(card,titleNode,initialOpen=false){
+              if(!card||card.dataset.rvtecAccordion==='1')return;
+              card.dataset.rvtecAccordion='1';
+              const heading=titleNode||card.firstElementChild;
+              if(!heading)return;
+              const content=document.createElement('div');
+              content.className='rvtec-accordion-content';
+              content.hidden=!initialOpen;
+              let node=heading.nextElementSibling;
+              while(node){const next=node.nextElementSibling;content.append(node);node=next;}
+              card.append(content);
+              heading.classList.add('rvtec-accordion-heading');
+              const btn=document.createElement('button');
+              btn.type='button';btn.className='rvtec-accordion-toggle';
+              btn.setAttribute('aria-label',initialOpen?'Recolher bloco':'Expandir bloco');
+              btn.textContent=initialOpen?'⌃':'⌄';
+              btn.setAttribute('aria-expanded',String(initialOpen));
+              btn.addEventListener('click',()=>{
+                const open=content.hidden;
+                content.hidden=!open;btn.textContent=open?'⌃':'⌄';
+                btn.setAttribute('aria-expanded',String(open));
+                btn.setAttribute('aria-label',open?'Recolher bloco':'Expandir bloco');
+              });
+              heading.append(btn);
+            }
+            function findScreen(label){
+              const candidates=[...document.querySelectorAll('main,section,[role="tabpanel"],.screen,.page,[id]')].filter(visible);
+              return candidates.find(el=>text(el).includes(norm(label))&&el.querySelectorAll('*').length>5)||null;
+            }
+            function cleanMachineScreen(){
+              const save=[...document.querySelectorAll('button,input[type="submit"]')].find(el=>/salvar maquina/i.test(text(el)||el.value));
+              if(!save||!visible(save))return;
+              let form=save;
+              for(let i=0;i<7&&form.parentElement;i++){
+                if(form.parentElement.querySelectorAll('input,select,textarea').length>=3){form=form.parentElement;break;}
+                form=form.parentElement;
+              }
+              const screen=findScreen('Máquinas')||findScreen('Salvar máquina');
+              if(!screen)return;
+              const list=[...screen.querySelectorAll('*')].filter(el=>el.children.length===0&&/^(editar|excluir)$/.test(text(el)));
+              list.forEach(el=>{
+                let p=el;
+                for(let i=0;i<6&&p&&p!==screen;i++,p=p.parentElement){
+                  if(/editar/i.test(text(p))&&/excluir/i.test(text(p))){p.hidden=true;p.setAttribute('aria-hidden','true');break;}
+                }
+              });
+              [...screen.querySelectorAll('.item,.card,section,article,[class*="card"]')].forEach(el=>{
+                if(el===form||el.contains(form))return;
+                if(/editar|excluir/.test(text(el))||(/sem responsavel/.test(text(el))&&/\bativa\b/.test(text(el)))){el.hidden=true;}
+              });
+            }
+            function removeAiPromo(){
+              const marker=[...document.querySelectorAll('h1,h2,h3,h4,strong,b,p,div')].find(el=>el.children.length<3&&text(el)==='assistente de manutencao industrial');
+              if(!marker)return;
+              let p=marker;
+              for(let i=0;i<6&&p.parentElement;i++,p=p.parentElement){
+                if(cardLike(p)&&p!==document.body){p.hidden=true;p.setAttribute('aria-hidden','true');break;}
+              }
+            }
+            function setupAiModels(){
+              const marker=[...document.querySelectorAll('h2,h3,h4,strong,b,div,span')].find(el=>el.children.length<3&&text(el).includes('modelos de ia')&&text(el).includes('openrouter'));
+              if(!marker)return;
+              let card=marker;
+              for(let i=0;i<6&&card.parentElement;i++,card=card.parentElement){
+                if(cardLike(card)&&card.querySelectorAll('input').length>=1)break;
+              }
+              if(card===document.body||card.dataset.rvtecAccordion==='1')return;
+              addAccordion(card,marker,true);
+            }
+            function setupSettings(){
+              const heading=[...document.querySelectorAll('h1,h2,h3')].find(el=>text(el).includes('configuracoes do rvtec'));
+              if(!heading)return;
+              let root=heading.parentElement;
+              for(let i=0;i<5&&root.parentElement;i++,root=root.parentElement){if(root.querySelectorAll('input,select,textarea').length>3)break;}
+              const sections=[...root.querySelectorAll('.card,.item,section,article,[class*="card"],[class*="panel"]')].filter(el=>{
+                if(el.dataset.rvtecAccordion==='1'||el===root||!visible(el))return false;
+                const h=el.querySelector('h2,h3,h4,strong,b');
+                return !!h&&h.parentElement===el||!!h&&el.contains(h);
+              });
+              sections.forEach((card,index)=>{
+                const h=card.querySelector('h2,h3,h4,strong,b');
+                if(h)addAccordion(card,h,index===0);
+              });
+            }
+            function apply(){
+              cleanMachineScreen();removeAiPromo();setupAiModels();setupSettings();
+            }
+            let queued=false;
+            const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;apply();});};
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();
+            new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true});
+            document.addEventListener('click',()=>setTimeout(schedule,80),true);
+          })();
+          </script>
+          """
+          if 'rvtec-requested-ui-adjustments' not in html:
+              if '</body>' not in html.lower(): raise SystemExit('HTML sem body; ajustes não aplicados')
+              html=html.replace('</body>',ui_script+'\n</body>',1)
           p.write_text(html,encoding="utf-8")
           print("Cores de situação aplicadas: vermelho/parada, amarelo/atendimento, verde/operação.")
           PY
