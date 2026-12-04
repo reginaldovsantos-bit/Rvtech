@@ -717,7 +717,12 @@ const homeCards=(db.machines||[]).map(m=>{
  const st=machineStates.get(String(m.id)),state=st?.state||'production';
  return '<article class="home-machine-status '+(state==='stop'?'is-stopped':state==='service'?'is-service':'is-production')+'" aria-label="Máquina '+esc(mname(m.id))+'"><strong>'+esc(mname(m.id))+'</strong></article>';
 }).join('');
+$('homeMachineStatusList').setAttribute('style','display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important');
 $('homeMachineStatusList').innerHTML=homeCards||'<div class="empty">Nenhuma máquina cadastrada.</div>';
+$('homeMachineStatusList').querySelectorAll('.home-machine-status').forEach(card=>{
+ card.setAttribute('style','aspect-ratio:1/1!important;min-width:0!important;min-height:0!important;padding:3px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;');
+ const number=card.querySelector('strong');if(number)number.setAttribute('style','display:block!important;width:100%!important;font-size:clamp(11px,3vw,18px)!important;font-weight:900!important;line-height:1.05!important;overflow-wrap:anywhere!important;text-align:center!important;');
+});
 $('homeStoppedCard').classList.toggle('rvtec-home-stop',stoppedItems.length>0);$('homeServiceCard').classList.toggle('rvtec-home-service',serviceItems.length>0);$('homeProductionCard').classList.toggle('rvtec-home-running',productionItems.length>0);
 $('sTodayStops').textContent=todayStops.length;
 $('sOrders').textContent=db.orders.filter(o=>o.status!=='Concluída').length;
