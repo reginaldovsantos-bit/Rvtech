@@ -1,4 +1,4 @@
-name: Build RVTEC 1.6.6 Android OpenRouter APK
+name: Build RVTEC 1.6.7 Android OpenRouter APK
 on:
   push:
     branches: [ ui/openrouter-chat-visual-165 ]
@@ -6,6 +6,7 @@ on:
       - '.github/workflows/build-rvtec-166-openrouter.yml'
       - 'patches/rvtec-166-visual.patch.gz.b64'
       - 'patches/rvtec-166-fix-orders.patch'
+      - 'patches/rvtec-167-dashboard.patch'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,14 +27,17 @@ jobs:
           set -euo pipefail
           base64 -d patches/rvtec-166-visual.patch.gz.b64 | gzip -d > /tmp/rvtec-166-visual.patch
           patch --batch --forward -p0 < /tmp/rvtec-166-visual.patch
-          sed -i "s/versionCode 161/versionCode 166/; s/versionName '1.6.2'/versionName '1.6.6'/" RVTEC_Android/app/build.gradle
-          grep -q "versionName '1.6.6'" RVTEC_Android/app/build.gradle
+          sed -i "s/versionCode 161/versionCode 167/; s/versionName '1.6.2'/versionName '1.6.7'/" RVTEC_Android/app/build.gradle
+          grep -q "versionName '1.6.7'" RVTEC_Android/app/build.gradle
           grep -q 'rvtec-openrouter-native-165' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'rvtec-apontamento-style' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'rvtec-models-toggle' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'rvtec-visual-166' RVTEC_Android/app/src/main/assets/index.html
           patch --batch --forward -p0 < patches/rvtec-166-fix-orders.patch
           grep -q 'rvtecApSearch' RVTEC_Android/app/src/main/assets/index.html
+          patch --batch --forward -p0 < patches/rvtec-167-dashboard.patch
+          grep -q 'rvtecDashboardStopBlink 10s' RVTEC_Android/app/src/main/assets/index.html
+          grep -q 'Técnico:' RVTEC_Android/app/src/main/assets/index.html
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -55,7 +59,7 @@ jobs:
           ls -lh "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.6.6-OPENROUTER-APK-TESTE
+          name: RVTEC-1.6.7-OPENROUTER-APK-TESTE
           path: RVTEC_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
