@@ -27,31 +27,38 @@ client = r"""
     const style = document.createElement("style");
     style.id = "rvtec-openrouter-visual-style";
     style.textContent = `
-      #iaRvtec { max-width: 900px; margin: 0 auto; }
-      #aiConversation { display:flex; flex-direction:column; gap:14px; padding:8px 0 18px; }
-      #aiConversation .item { width:fit-content; max-width:min(88%,680px); padding:14px 16px; border:1px solid #d8e1ea; border-radius:18px; background:#fff; box-shadow:0 5px 18px rgba(16,40,63,.07); }
-      #aiConversation .item:has(h3:first-child) { align-self:flex-start; }
-      #aiConversation .item:has(h3:first-child) h3 { color:#17334d; font-size:14px; margin:0 0 7px; }
-      #aiConversation .item:has(h3:first-child) .muted { color:#33485b; font-size:15px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+      #iaRvtec { width:100%; max-width:900px; margin:0 auto; min-width:0; }
+      #iaRvtec .rvtec-ai-shell { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:14px !important; overflow:visible !important; }
+      #iaRvtec .rvtec-ai-shell > p { position:static !important; display:block !important; margin:0 !important; line-height:1.5 !important; }
+      #iaRvtec .rvtec-ai-shell > .actions:first-child { position:static !important; display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:12px !important; margin:0 !important; }
+      #aiConversation { position:static !important; display:flex !important; flex-direction:column !important; gap:14px !important; width:100%; padding:8px 0 18px; margin:0 !important; max-height:42vh; overflow-y:auto; }
+      #aiConversation .item { position:static !important; width:fit-content; max-width:min(88%,680px); padding:14px 16px; margin:0 !important; border:1px solid #d8e1ea; border-radius:18px; background:#fff; box-shadow:0 5px 18px rgba(16,40,63,.07); }
+      #aiConversation .item h3 { color:#17334d; font-size:14px; margin:0 0 7px; }
+      #aiConversation .item .muted { color:#33485b; font-size:15px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
       #aiConversation .item.rvtec-user-message { align-self:flex-end; background:#1769d2; border-color:#1769d2; color:#fff; border-bottom-right-radius:5px; }
       #aiConversation .item.rvtec-user-message h3, #aiConversation .item.rvtec-user-message .muted { color:#fff !important; }
       #aiConversation .item.rvtec-ai-message { align-self:flex-start; border-bottom-left-radius:5px; }
-      #aiQuestion { width:100%; min-height:94px; border:1px solid #cbd7e2; border-radius:16px; padding:14px 16px; font-size:16px; line-height:1.5; background:#fff; box-sizing:border-box; }
+      #rvtec-openrouter-native-picker { display:block !important; position:static !important; inset:auto !important; width:100% !important; max-width:100% !important; min-width:0 !important; box-sizing:border-box !important; margin:0 !important; padding:16px !important; border:1px solid #cbd9e7 !important; border-radius:18px !important; background:#f5f8fc !important; box-shadow:0 4px 16px rgba(16,40,63,.05); overflow:visible !important; }
+      #rvtec-openrouter-native-picker > strong { display:block; font-size:18px; margin:0 0 12px; color:#17334d; line-height:1.4; }
+      #rvtec-openrouter-native-picker > div:first-of-type { display:flex; position:static !important; flex-wrap:wrap; align-items:center; gap:10px; }
+      #rvtec-load-openrouter { border:0; border-radius:12px; padding:10px 16px; background:#1769b0; color:#fff; font-weight:700; min-height:44px; }
+      #rvtec-openrouter-native-picker label:has(#rvtec-team-openrouter) { display:flex; position:static !important; align-items:center; gap:8px; font-weight:650; color:#33485b; margin:0; }
+      #rvtec-openrouter-status { display:block; position:static !important; color:#526579; font-size:14px; margin:10px 0; line-height:1.45; }
+      #rvtec-openrouter-models { display:grid !important; position:static !important; grid-template-columns:1fr; gap:9px !important; max-height:280px !important; overflow-y:auto !important; width:100%; margin-top:10px; }
+      #rvtec-openrouter-models label { display:flex !important; position:static !important; align-items:flex-start; gap:10px !important; padding:11px 12px; margin:0 !important; border:1px solid #d4dfeb; border-radius:12px; background:#fff; font-size:14px !important; line-height:1.45; overflow-wrap:anywhere; }
+      #rvtec-openrouter-models input { flex:0 0 auto; width:auto !important; margin:3px 0 0 !important; accent-color:#1769d2; }
+      #iaRvtec .rvtec-ai-composer { display:flex !important; position:static !important; flex-direction:column !important; gap:10px !important; width:100% !important; margin:0 !important; padding:0 !important; background:transparent !important; }
+      #iaRvtec .rvtec-ai-composer label { display:block !important; position:static !important; margin:0 !important; line-height:1.4; }
+      #aiQuestion { display:block !important; position:static !important; width:100% !important; min-height:112px; margin:0 !important; border:1px solid #cbd7e2; border-radius:16px; padding:14px 16px; font-size:16px; line-height:1.5; background:#fff; box-sizing:border-box; }
+      #iaRvtec .rvtec-ai-composer .actions { display:flex !important; position:static !important; flex-wrap:wrap; gap:8px; margin:0 !important; }
       #aiSendButton { border-radius:14px; min-height:48px; padding:11px 20px; background:#145dcc; box-shadow:0 5px 14px rgba(20,93,204,.18); }
-      #rvtec-openrouter-native-picker { margin:14px 0 18px !important; padding:16px !important; border:1px solid #cbd9e7 !important; border-radius:18px !important; background:#f5f8fc !important; box-shadow:0 4px 16px rgba(16,40,63,.05); }
-      #rvtec-openrouter-native-picker > strong { display:block; font-size:18px; margin-bottom:12px; color:#17334d; }
-      #rvtec-openrouter-native-picker > div:first-of-type { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
-      #rvtec-load-openrouter { border:0; border-radius:12px; padding:10px 16px; background:#1769b0; color:#fff; font-weight:700; }
-      #rvtec-openrouter-native-picker label:has(#rvtec-team-openrouter) { display:flex; align-items:center; gap:8px; font-weight:650; color:#33485b; }
-      #rvtec-openrouter-status { color:#526579; font-size:14px; margin:10px 0; }
-      #rvtec-openrouter-models { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:9px !important; max-height:190px !important; }
-      #rvtec-openrouter-models label { display:flex; align-items:flex-start; gap:10px !important; padding:11px 12px; border:1px solid #d4dfeb; border-radius:12px; background:#fff; font-size:14px !important; line-height:1.4; overflow-wrap:anywhere; }
-      #rvtec-openrouter-models input { flex:0 0 auto; margin-top:3px; accent-color:#1769d2; }
-      #aiStatus { padding:7px 2px; min-height:22px; }
+      #aiStatus { display:block; position:static !important; margin:0 !important; padding:7px 2px; min-height:22px; }
       @media(max-width:520px) {
+        #iaRvtec .rvtec-ai-shell { padding:14px !important; gap:14px !important; }
         #aiConversation .item { max-width:94%; }
-        #rvtec-openrouter-models { grid-template-columns:1fr; max-height:170px !important; }
+        #rvtec-openrouter-models { grid-template-columns:1fr; max-height:280px !important; }
         #rvtec-openrouter-native-picker { padding:13px !important; }
+        #iaRvtec .rvtec-ai-composer .actions button { flex:1 1 auto; min-width:120px; }
       }`;
     document.head.appendChild(style);
   }
@@ -91,7 +98,10 @@ client = r"""
     panel.id = "rvtec-openrouter-native-picker";
     panel.style.cssText = "margin:12px 0;padding:16px;border:1px solid #cbd9e7;border-radius:18px;background:#f5f8fc;color:#18324a";
     panel.innerHTML = '<strong>Modelos de IA — OpenRouter</strong><div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button type="button" id="rvtec-load-openrouter">Carregar modelos</button><label><input type="checkbox" id="rvtec-team-openrouter"> Comparar até 3 IAs</label></div><div id="rvtec-openrouter-status" role="status">Catálogo de modelos pronto para carregar.</div><div id="rvtec-openrouter-models" style="display:grid;gap:9px;max-height:190px;overflow:auto;margin-top:8px"></div>';
-    field.parentNode.insertBefore(panel, field);
+    const composer = field.closest(".rvtec-ai-composer");
+    const shell = field.closest(".rvtec-ai-shell");
+    if (composer && shell) shell.insertBefore(panel, composer);
+    else field.parentNode.insertBefore(panel, field);
     $("rvtec-load-openrouter").addEventListener("click", loadModels);
   }
   async function request(path, options={}) {
