@@ -48,6 +48,10 @@ jobs:
           grep -nEi 'máquinas|maquinas|machine(grid|card|list)?|renderMachines|render.*maquina|machine.*render|máquina.*(card|grid|list)' "$FILE" | head -100 || true
           echo '=== MACHINE NAV AND SCREEN IDS ==='
           grep -nEi 'id="[^"]*(machine|maquina)[^"]*"|data-page="[^"]*(machine|maquina)[^"]*"|showPage.*(machine|maquina)|navigate.*(machine|maquina)' "$FILE" | head -100 || true
+          echo '=== MACHINE RENDER CONTEXT ==='
+          sed -n '925,940p' "$FILE"
+          echo '=== MACHINE SCREEN CSS ==='
+          grep -nEi '(^|[ ,.#])\.item|\.tag|\.active|\.stopped|\.grid|\.panel' "$FILE" | head -60 || true
           echo '=== SCRIPT FUNCTION NAMES ==='
           grep -oE 'function [A-Za-z0-9_$]+' "$FILE" | grep -Ei 'machine|maquina|render|screen|page' | head -100 || true
       - uses: actions/setup-java@v4
