@@ -715,9 +715,7 @@ $('homeServiceDetails').innerHTML=serviceItems.length?serviceItems.map(x=>'<div 
 $('homeProductionDetails').innerHTML=productionItems.length?productionItems.map(x=>'<div>'+esc(mname(x.id))+'</div>').join(''):'Nenhuma máquina liberada';
 const homeCards=(db.machines||[]).map(m=>{
  const st=machineStates.get(String(m.id)),state=st?.state||'production';
- const specialty=st?.specialty||m.specialty||m.area||'Especialidade não definida',tech=st?.tech||'';
- const label=state==='stop'?'PARADA — AGUARDANDO TÉCNICO':state==='service'?'EM ATENDIMENTO':'LIBERADA / PRODUÇÃO';
- return '<article class="home-machine-status '+(state==='stop'?'is-stopped':state==='service'?'is-service':'is-production')+'"><div class="home-machine-status-main"><strong>MÁQUINA '+esc(mname(m.id))+'</strong><span>'+esc(specialty)+'</span></div><div class="home-machine-status-info"><b>'+label+'</b>'+(state==='service'?'<span>TÉCNICO: '+esc(tech||'Não identificado')+'</span>':state==='stop'?'<span>Aguardando início do atendimento</span>':'<span>Em produção</span>')+'</div></article>';
+ return '<article class="home-machine-status '+(state==='stop'?'is-stopped':state==='service'?'is-service':'is-production')+'" aria-label="Máquina '+esc(mname(m.id))+'"><strong>'+esc(mname(m.id))+'</strong></article>';
 }).join('');
 $('homeMachineStatusList').innerHTML=homeCards||'<div class="empty">Nenhuma máquina cadastrada.</div>';
 $('homeStoppedCard').classList.toggle('rvtec-home-stop',stoppedItems.length>0);$('homeServiceCard').classList.toggle('rvtec-home-service',serviceItems.length>0);$('homeProductionCard').classList.toggle('rvtec-home-running',productionItems.length>0);
@@ -1879,5 +1877,15 @@ main>.tab *{box-sizing:border-box}
  #iaRvtec #aiConversation{max-height:38vh!important}
  #iaRvtec .rvtec-ai-composer .actions button{flex:1 1 auto!important;min-width:120px!important}
 }
+</style>
+
+<style id="rvtec-home-machine-compact-squares">
+.home-machine-status-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.home-machine-status{aspect-ratio:1/1;min-width:0;min-height:0;padding:5px;border-width:2px;border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:none}
+.home-machine-status>strong{display:block;font-size:clamp(15px,4vw,21px);font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.home-machine-status.is-stopped{background:#b91c1c!important;color:#fff!important;border-color:#7f1d1d!important;animation:rvtecFullRedBlink 10s infinite!important}
+.home-machine-status.is-service{background:#facc15!important;color:#171717!important;border-color:#ca8a04!important;animation:none!important;filter:none!important;opacity:1!important}
+.home-machine-status.is-production{background:#16a34a!important;color:#fff!important;border-color:#166534!important;animation:none!important}
+@media(max-width:420px){.home-machine-status-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}}
 </style>
 </body></html>
