@@ -1,0 +1,19 @@
+--- RVTEC_Android/app/src/main/assets/index.html
++++ RVTEC_Android/app/src/main/assets/index.html
+@@ -170,6 +170,18 @@
+ .rvtec-models-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
++/* Compactar seletor OpenRouter e respeitar o estado recolhido */
++#rvtec-openrouter-native-picker{padding:9px 11px;margin:9px 0;border-radius:12px}
++#rvtec-openrouter-native-picker .rvtec-models-head{min-height:30px}
++#rvtec-openrouter-native-picker .rvtec-models-head strong{font-size:14px;line-height:1.25}
++#rvtec-openrouter-native-picker #rvtec-models-toggle{min-width:30px;min-height:30px;padding:2px 6px;font-size:16px;cursor:pointer}
++#rvtec-openrouter-native-picker #rvtec-models-body{display:block}
++#rvtec-openrouter-native-picker #rvtec-models-body[hidden]{display:none!important}
++#rvtec-openrouter-native-picker .rvtec-models-controls{display:flex;align-items:center;gap:8px;margin:8px 0}
++#rvtec-openrouter-native-picker #rvtec-load-openrouter{min-height:36px;padding:7px 11px;font-size:13px;border-radius:8px}
++#rvtec-openrouter-native-picker .rvtec-models-controls label{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:700}
++#rvtec-openrouter-native-picker .rvtec-models-controls input{width:18px;height:18px;margin:0}
++#rvtec-openrouter-native-picker #rvtec-openrouter-status{font-size:13px;line-height:1.35;margin:7px 0}
++#rvtec-openrouter-native-picker #rvtec-openrouter-models{max-height:145px;gap:6px}
++#rvtec-openrouter-native-picker #rvtec-openrouter-models label{padding:7px;font-size:12px}
+ .rvtec-models-head strong{font-size:15px}
