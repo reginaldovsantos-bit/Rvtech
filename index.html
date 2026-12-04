@@ -336,6 +336,11 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="panel"><h3>Aparência</h3><div class="settings-grid"><div><label for="settingsTheme">Tema</label><select id="settingsTheme"><option value="light">Claro</option><option value="dark">Escuro</option></select></div><div><label for="settingsAccent">Cor principal</label><input id="settingsAccent" type="color" value="#1877b9" style="height:46px;padding:5px"></div><div><label for="settingsChartStyle">Estilo dos gráficos</label><select id="settingsChartStyle"><option value="bar">Barras</option><option value="line">Linhas</option></select></div><div><label for="settingsChartType">Gráfico inicial</label><select id="settingsChartType"><option value="machineStops">Paradas por máquina</option><option value="causes">Falhas por causa</option><option value="downtime">Horas paradas por máquina</option><option value="recurrences">Falhas reincidentes</option><option value="mtbf">MTBF por máquina</option><option value="mttr">MTTR por máquina</option></select></div></div></div>
 <div class="panel"><h3>Menu e telas</h3><p class="muted">Desmarque uma tela para ocultá-la do menu. Isso não apaga registros, históricos nem dados na nuvem. Você pode reativá-la a qualquer momento.</p><div id="settingsScreens"></div></div>
 <div class="panel"><h3>Ícones dos módulos</h3><p class="muted">Escolha o ícone que aparece ao lado de cada módulo nas abas superiores.</p><div id="settingsIcons"></div></div>
+<section id="adminUsers" class="panel" style="display:none">
+ <h3>Usuários e permissões</h3><p class="muted">Somente o administrador pode cadastrar acessos.</p>
+ <div class="formgrid"><div><label>Nome</label><input id="newUserName" placeholder="Nome completo"></div><div><label>E-mail</label><input id="newUserEmail" type="email" placeholder="usuario@empresa.com"></div><div><label>Senha inicial</label><input id="newUserPassword" type="password" minlength="6" placeholder="Mínimo de 6 caracteres"></div><div><label>Perfil</label><select id="newUserRole"><option value="supervisor">Supervisor</option><option value="electrician">Eletricista</option><option value="production">Produção</option></select></div></div>
+ <div class="actions"><button class="primary" onclick="createRvtecUser()">Cadastrar usuário</button></div><p id="userAdminMessage" class="muted"></p>
+</section>
 <div class="actions"><button class="primary" onclick="saveRvtecSettings()">Salvar configurações</button><button class="secondary" onclick="resetRvtecSettings()">Restaurar padrão</button></div><p id="settingsStatus" class="muted" role="status"></p>
 </section>
 <section id="graficos" class="tab hidden">
@@ -377,11 +382,6 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="panel"><h3>Conexão com Firebase</h3><p class="muted">Área administrativa para verificar a conexão e solicitar sincronização. Não cria máquinas ou registros fictícios.</p><p id="firebaseDiagnosticStatus" class="tag">Aguardando verificação</p><div class="actions"><button class="primary" onclick="runFirebaseDiagnostic()">Verificar conexão e sincronizar</button></div><p id="firebaseDiagnosticDetail" class="muted" aria-live="polite">Nenhum teste executado.</p></div>
 </section>
 </main>
-<section id="adminUsers" class="panel" style="display:none;margin:12px 15px;max-width:950px">
- <h3>Usuários e permissões</h3><p class="muted">Somente o administrador pode cadastrar acessos.</p>
- <div class="formgrid"><div><label>Nome</label><input id="newUserName" placeholder="Nome completo"></div><div><label>E-mail</label><input id="newUserEmail" type="email" placeholder="usuario@empresa.com"></div><div><label>Senha inicial</label><input id="newUserPassword" type="password" minlength="6" placeholder="Mínimo de 6 caracteres"></div><div><label>Perfil</label><select id="newUserRole"><option value="supervisor">Supervisor</option><option value="electrician">Eletricista</option><option value="production">Produção</option></select></div></div>
- <div class="actions"><button class="primary" onclick="createRvtecUser()">Cadastrar usuário</button></div><p id="userAdminMessage" class="muted"></p>
-</section>
 <footer>Manutenção Industrial 1.0 • RVTEC</footer>
 
 <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-app-compat.js"></script>
