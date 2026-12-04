@@ -1,4 +1,4 @@
-name = "rvtec-openrouter"
+name = "rvtec-ia"
 main = "worker.js"
 compatibility_date = "2026-12-02"
 
