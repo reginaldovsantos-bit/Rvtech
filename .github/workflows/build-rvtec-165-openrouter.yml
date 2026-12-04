@@ -9,7 +9,7 @@ on:
       - 'index.html'
       - 'RVTEC_1.6.2_ALERTA_OS_FONTE.zip'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -59,3 +59,12 @@ jobs:
           path: RVTEC_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="rvtec-1.6.5-teste-${GITHUB_SHA::7}"
+          gh release create "$TAG" RVTEC_Android/app/build/outputs/apk/debug/app-debug.apk \
+            --title "RVTEC 1.6.5 - APK de teste" \
+            --notes "APK Android de teste compilado automaticamente. Commit: $GITHUB_SHA"
