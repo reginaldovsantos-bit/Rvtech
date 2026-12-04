@@ -1,5 +1,13 @@
 const APP_ORIGIN = "https://reginaldovsantos-bit.github.io";
 
+// Lista enxuta do RVTEC: Gemini pago + duas alternativas gratuitas.
+const RVTEC_MODELS = [
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "NVIDIA Nemotron 3 Ultra (gratuito)" },
+  { id: "baidu/ernie-5.5-flash-preview:free", name: "Baidu ERNIE 5.5 Flash (gratuito)" },
+  { id: "nvidia/nemotron-3.5-super-vl:free", name: "NVIDIA Nemotron 3.5 Super VL (gratuito, visão)" }
+];
+const RVTEC_MODEL_IDS = new Set(RVTEC_MODELS.map(model => model.id));
+
 function json(data, status, cors) {
   return new Response(JSON.stringify(data), {
     status,
@@ -81,7 +89,7 @@ async function callOpenRouter(model, question, context, env) {
         { role: "user", content: user }
       ],
       temperature: 0.2,
-      max_tokens: 1400
+      max_tokens: 350
     })
   });
   const data = await response.json();
@@ -129,9 +137,15 @@ export default {
         });
         const data = await response.json();
         if (!response.ok) return json({ error: "Não foi possível carregar os modelos." }, response.status, cors);
-        const models = (data.data || []).map(m => ({
-          id: m.id, name: m.name || m.id, context_length: m.context_length || null
-        }));
+        const catalog = new Map((data.data || []).map(m => [m.id, m]));
+        const models = RVTEC_MODELS.map(model => {
+          const found = catalog.get(model.id);
+          return {
+            id: model.id,
+            name: model.name,
+            context_length: found && found.context_length || null
+          };
+        });
         return json({ data: models }, 200, cors);
       }
 
@@ -148,13 +162,18 @@ export default {
         } else {
           models = [body.model === "openrouter/auto" ? "openrouter/auto" : String(body.model || "").trim()];
         }
-        if (models.some(m => typeof m !== "string" || !/^[~a-zA-Z0-9._:/-]{1,200}$/.test(m))) {
-          return json({ error: "Identificador de modelo inválido." }, 400, cors);
+        if (models.some(m => typeof m !== "string" || !RVTEC_MODEL_IDS.has(m))) {
+          return json({ error: "Modelo não autorizado. Atualize a lista de modelos do RVTEC." }, 400, cors);
         }
-        const results = await Promise.all(models.map(async model => {
-          try { return await callOpenRouter(model, question, context, env); }
-          catch (error) { return { model, error: error.message }; }
-        }));
+        // Execução sequencial para evitar excesso de requisições simultâneas no plano gratuito.
+        const results = [];
+        for (const model of models) {
+          try {
+            results.push(await callOpenRouter(model, question, context, env));
+          } catch (error) {
+            results.push({ model, error: error.message });
+          }
+        }
         if (results.every(r => r.error)) return json({ error: results.map(r => r.error).join(" | ") }, 502, cors);
         const answer = mode === "team"
           ? results.map((r, i) => `ANÁLISE ${i + 1} — ${r.model}\n${r.error ? "Falha: " + r.error : r.answer}`).join("\n\n--------------------\n\n")
