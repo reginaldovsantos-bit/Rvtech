@@ -1,4 +1,4 @@
-name: Build RVTEC 1.6.7 Android OpenRouter APK (machine grid inspection)
+name: Build RVTEC 1.6.8 Android OpenRouter APK (machine grid)
 on:
   push:
     branches: [ ui/openrouter-chat-visual-165 ]
@@ -8,6 +8,7 @@ on:
       - 'patches/rvtec-166-fix-orders.patch'
       - 'patches/rvtec-167-dashboard.patch'
       - 'patches/rvtec-167-openrouter-compact.patch'
+      - 'patches/rvtec-167-machine-grid.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,8 +29,8 @@ jobs:
           set -euo pipefail
           base64 -d patches/rvtec-166-visual.patch.gz.b64 | gzip -d > /tmp/rvtec-166-visual.patch
           patch --batch --forward -p0 < /tmp/rvtec-166-visual.patch
-          sed -i "s/versionCode 161/versionCode 167/; s/versionName '1.6.2'/versionName '1.6.7'/" RVTEC_Android/app/build.gradle
-          grep -q "versionName '1.6.7'" RVTEC_Android/app/build.gradle
+          sed -i "s/versionCode 161/versionCode 168/; s/versionName '1.6.2'/versionName '1.6.8'/" RVTEC_Android/app/build.gradle
+          grep -q "versionName '1.6.8'" RVTEC_Android/app/build.gradle
           grep -q 'rvtec-openrouter-native-165' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'rvtec-apontamento-style' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'rvtec-models-toggle' RVTEC_Android/app/src/main/assets/index.html
@@ -40,20 +41,16 @@ jobs:
           patch --batch --forward -p0 < patches/rvtec-167-openrouter-compact.patch
           grep -q 'rvtecDashboardStopBlink 10s' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'Técnico:' RVTEC_Android/app/src/main/assets/index.html
-      - name: Inspect machine screen implementation
+      - name: Build machine grid and inline details
         run: |
           set -euo pipefail
+          python3 patches/rvtec-167-machine-grid.py
           FILE=RVTEC_Android/app/src/main/assets/index.html
-          echo '=== MACHINE-RELATED MARKUP AND FUNCTIONS ==='
-          grep -nEi 'máquinas|maquinas|machine(grid|card|list)?|renderMachines|render.*maquina|machine.*render|máquina.*(card|grid|list)' "$FILE" | head -100 || true
-          echo '=== MACHINE NAV AND SCREEN IDS ==='
-          grep -nEi 'id="[^"]*(machine|maquina)[^"]*"|data-page="[^"]*(machine|maquina)[^"]*"|showPage.*(machine|maquina)|navigate.*(machine|maquina)' "$FILE" | head -100 || true
-          echo '=== MACHINE RENDER CONTEXT ==='
-          sed -n '925,940p' "$FILE"
-          echo '=== MACHINE SCREEN CSS ==='
-          grep -nEi '(^|[ ,.#])\.item|\.tag|\.active|\.stopped|\.grid|\.panel' "$FILE" | head -60 || true
-          echo '=== SCRIPT FUNCTION NAMES ==='
-          grep -oE 'function [A-Za-z0-9_$]+' "$FILE" | grep -Ei 'machine|maquina|render|screen|page' | head -100 || true
+          grep -q 'rvtec-machine-grid-168' "$FILE"
+          grep -q 'rvtecRenderMachineList' "$FILE"
+          grep -q 'rvtec-machine-detail' "$FILE"
+          grep -q 'rvtec-machine-collapse' "$FILE"
+          grep -q "versionName '1.6.8'" RVTEC_Android/app/build.gradle
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -75,7 +72,7 @@ jobs:
           ls -lh "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.6.7-OPENROUTER-APK-TESTE
+          name: RVTEC-1.6.8-MACHINE-GRID-APK-TESTE
           path: RVTEC_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
