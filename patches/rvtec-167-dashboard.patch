@@ -1,0 +1,52 @@
+--- RVTEC_Android/app/src/main/assets/index.html
++++ RVTEC_Android/app/src/main/assets/index.html
+@@ -243,17 +243,14 @@
+ </style>
+ 
+ <style id="rvtec-attendance-dashboard-style">
+-#rvtecAttendanceDashboardCard{display:flex;flex-direction:column;gap:8px;min-height:116px;cursor:pointer;border:2px solid #b91c1c;background:#b91c1c;color:#fff;animation:rvtecAttendanceRed 10s infinite;justify-content:center}
+-#rvtecAttendanceDashboardCard>span{font-weight:950;letter-spacing:.7px}
+-.rvtec-attendance-content{display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center}
+-.rvtec-attendance-machine{font-size:30px;font-weight:1000;color:#000;animation:rvtecAttendanceName 10s infinite;line-height:1.1}
+-.rvtec-attendance-priority{font-size:17px;font-weight:950;text-transform:uppercase;color:#fff}
+-.rvtec-attendance-area{font-size:15px;font-weight:900;color:#fff}
++#rvtecAttendanceDashboardCard{display:flex;flex-direction:column;gap:5px;min-height:98px;box-sizing:border-box;cursor:pointer;border:2px solid #c69b16;background:#f2c230;color:#171717;justify-content:center;padding:15px;animation:none}
++#rvtecAttendanceDashboardCard>span{font-weight:850;letter-spacing:.3px;color:#5b4700}
++.rvtec-attendance-content{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;min-width:0}
++.rvtec-attendance-machine{font-size:20px;font-weight:950;color:#111;line-height:1.1;overflow-wrap:anywhere}
++.rvtec-attendance-technician,.rvtec-attendance-priority{font-size:12px;font-weight:800;color:#241d08;line-height:1.2;overflow-wrap:anywhere}
+ #rvtecAttendanceDashboardCard.rvtec-attendance-active{background:#f2c230;color:#171717;border-color:#c69b16;animation:none}
+-#rvtecAttendanceDashboardCard.rvtec-attendance-active .rvtec-attendance-priority,#rvtecAttendanceDashboardCard.rvtec-attendance-active .rvtec-attendance-area{color:#171717}
+ #rvtecAttendanceDashboardCard.rvtec-attendance-empty{background:#eef2f5;color:#64748b;border-color:#cbd5e1;animation:none}
+-@keyframes rvtecAttendanceRed{0%,8%,100%{background:#b91c1c;color:#fff}9%,17%{background:#fff;color:#b91c1c}18%,100%{background:#b91c1c;color:#fff}}
+-@keyframes rvtecAttendanceName{0%,8%,100%{color:#000}9%,17%{color:#fff}18%,100%{color:#000}}
++@media(max-width:520px){#rvtecAttendanceDashboardCard{min-height:82px;padding:11px}}
+ </style>
+ </head>
+ <body>
+@@ -277,12 +274,12 @@
+ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2px solid #b91c1c;font-weight:900}
+ #rvtecMachineStopBanner{display:none;margin:10px 14px;padding:12px;border:2px solid #b91c1c;border-radius:12px;background:#fff1f2;color:#991b1b;font-weight:800}
+ #rvtecMachineStopBanner.show{display:block}
+-#rvtecStoppedMachinesCard.rvtec-order-alert{border:2px solid #b91c1c;background:#fff1f2;color:#991b1b;animation:rvtecDashboardStopBlink .9s infinite}
++#rvtecStoppedMachinesCard.rvtec-order-alert{border:2px solid #b91c1c;background:#fff1f2;color:#991b1b;animation:rvtecDashboardStopBlink 10s infinite}
+ #rvtecStoppedMachinesCard.rvtec-order-alert strong{color:#991b1b}
+ .rvtec-stopped-machine-name{display:none;margin-top:9px;padding-top:8px;border-top:1px solid #fecaca;font-size:14px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
+ #rvtecStoppedMachinesCard.rvtec-order-alert .rvtec-stopped-machine-name{display:block}
+ @keyframes rvtecDashboardStopBlink{0%,49%{background:#b91c1c;color:#fff;box-shadow:0 0 0 2px #fecaca}50%,100%{background:#fff1f2;color:#991b1b;box-shadow:0 0 0 2px #b91c1c}}
+-#rvtecStoppedMachinesCard.rvtec-order-alert strong{animation:rvtecDashboardNumberBlink .9s infinite}
++#rvtecStoppedMachinesCard.rvtec-order-alert strong{animation:rvtecDashboardNumberBlink 10s infinite}
+ @keyframes rvtecDashboardNumberBlink{0%,49%{color:#fff}50%,100%{color:#991b1b}}
+ .dashboard-link{cursor:pointer}.dashboard-link:focus{outline:3px solid #1976b9;outline-offset:2px}
+ </style>
+@@ -911,8 +908,8 @@
+  if(!orders.length){card.className='stat rvtec-attendance-dashboard rvtec-attendance-empty';content.innerHTML='<strong>0</strong><small>Sem ordens aguardando</small>';rvtecAttendanceIndex=0;return;}
+  rvtecAttendanceIndex%=orders.length;const o=orders[rvtecAttendanceIndex],active=!!(o.acknowledgedAt||o.startedAt||o.status==='Em atendimento');
+  card.className='stat rvtec-attendance-dashboard'+(active?' rvtec-attendance-active':'');
+- const machine=esc(mname(o.machine)),priority=esc(o.priority||'Normal'),area=esc(o.area||'Não definida');
+- content.innerHTML=`<div class="rvtec-attendance-machine">${machine}</div><div class="rvtec-attendance-priority">${priority}</div><div class="rvtec-attendance-area">${area}</div>`;
++ const machine=esc(mname(o.machine)),priority=esc(o.priority||'Normal'),technician=esc(o.assignee||'Aguardando técnico');
++ content.innerHTML=`<div class="rvtec-attendance-machine">${machine}</div><div class="rvtec-attendance-technician">Técnico: ${technician}</div><div class="rvtec-attendance-priority">Prioridade: ${priority}</div>`;
+ }
+ function rvtecRotateAttendanceDashboard(){const n=(db.orders||[]).filter(o=>o.status!=='Concluída').length;if(n>1)rvtecAttendanceIndex=(rvtecAttendanceIndex+1)%n;rvtecRenderAttendanceDashboard();}
+ function render(){
