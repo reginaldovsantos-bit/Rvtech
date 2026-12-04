@@ -1,9 +1,9 @@
 const APP_ORIGIN = "https://reginaldovsantos-bit.github.io";
 
-// Lista enxuta do RVTEC: Gemini pago + duas alternativas gratuitas.
+// Três modelos gratuitos selecionados para diagnóstico, análise técnica e visão.
 const RVTEC_MODELS = [
-  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "NVIDIA Nemotron 3 Ultra (gratuito)" },
-  { id: "baidu/ernie-5.5-flash-preview:free", name: "Baidu ERNIE 5.5 Flash (gratuito)" },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "NVIDIA Nemotron 3 Ultra (gratuito, principal)" },
+  { id: "google/gemma-4-31b-it:free", name: "Google Gemma 4 31B (gratuito)" },
   { id: "nvidia/nemotron-3.5-super-vl:free", name: "NVIDIA Nemotron 3.5 Super VL (gratuito, visão)" }
 ];
 const RVTEC_MODEL_IDS = new Set(RVTEC_MODELS.map(model => model.id));
