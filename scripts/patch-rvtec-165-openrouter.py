@@ -118,13 +118,16 @@ client = r"""
     try {
       const data = await request("/models");
         const available = data.data || [];
+      // IDs alinhados à lista autorizada no Worker RVTEC de três modelos.
       const preferred = [
         "nvidia/nemotron-3-ultra-550b-a55b:free",
-        "google/gemma-4-31b-it:free",
+        "baidu/ernie-5.5-flash-preview:free",
         "nvidia/nemotron-3.5-super-vl:free"
       ];
       state.models = preferred.map(id => available.find(model => model.id === id)).filter(Boolean);
-      if (state.models.length !== 3) state.models = available.slice(0, 3);
+      if (state.models.length !== 3) {
+        throw new Error("O Worker não retornou os três modelos configurados. Confira a publicação da versão rvtec-ia-3-modelos.");
+      }
       const list = $("rvtec-openrouter-models");
       list.replaceChildren();
       state.models.forEach((model, index) => {
