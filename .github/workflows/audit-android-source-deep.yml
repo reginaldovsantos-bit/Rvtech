@@ -1,0 +1,58 @@
+name: Auditoria profunda da fonte Android RVTEC
+on:
+  workflow_dispatch:
+  push:
+    branches: [ audit/android-source-deep-20261204 ]
+    paths:
+      - '.github/workflows/audit-android-source-deep.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair e inventariar a fonte Android 1.6.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rvtec audit/source
+          unzip -q RVTEC_1.6.2_ALERTA_OS_FONTE.zip -d /tmp/rvtec
+          ROOT=/tmp/rvtec/RVTEC_Android
+          test -s "$ROOT/app/src/main/assets/index.html"
+          test -s "$ROOT/app/build.gradle"
+          find "$ROOT" -type f | sort > audit/source/file-list.txt
+          find "$ROOT" -type f \\( -name '*.java' -o -name '*.kt' -o -name '*.gradle' -o -name 'gradle.properties' -o -name 'AndroidManifest.xml' -o -name 'proguard-rules.pro' \\) -print0 | while IFS= read -r -d '' f; do
+            rel="${f#/tmp/rvtec/}"
+            mkdir -p "audit/source/$(dirname "$rel")"
+            cp "$f" "audit/source/$rel"
+          done
+          echo '--- ANDROID SOURCE INVENTORY ---'
+          cat audit/source/file-list.txt
+          echo '--- NATIVE FIREBASE / GEMINI BRIDGE ---'
+          grep -RniE 'FirebaseAI|GenerativeModel|AppCheck|PlayIntegrity|addJavascriptInterface|RVTECNative|identifyPhoto|rvtecGeminiNativeResult|gemini-' "$ROOT" --include='*.java' --include='*.kt' --include='*.gradle' --include='AndroidManifest.xml' || true
+          echo '--- BUILD CONFIG ---'
+          cat "$ROOT/app/build.gradle"
+          echo '--- MANIFEST ---'
+          cat "$ROOT/app/src/main/AndroidManifest.xml"
+      - name: Compilar fonte original sem patches
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug da fonte original
+        working-directory: /tmp/rvtec/RVTEC_Android
+        run: gradle assembleDebug --stacktrace
+      - name: Guardar relatório e fonte nativa
+        uses: actions/upload-artifact@v4
+        with:
+          name: rvtec-android-162-deep-source-audit
+          path: |
+            audit/source/
+            /tmp/rvtec/RVTEC_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
