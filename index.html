@@ -1603,14 +1603,16 @@ rvtecRenderOrders=function(){
   });
   const service=(orders.filter(o=>o.status!=='Concluída'&&(o.acknowledgedAt||o.startedAt||o.status==='Em atendimento')));
   const waiting=orders.filter(o=>o.status!=='Concluída'&&!o.acknowledgedAt&&!o.startedAt);
-  const running=orders.filter(o=>o.status==='Concluída');
+  const activeMachineIds=new Set(orders.filter(o=>o.status!=='Concluída').map(o=>String(o.machine)));
+  (Array.isArray(db&&db.stops)?db.stops:[]).filter(s=>!s.end).forEach(s=>activeMachineIds.add(String(s.machine)));
+  const production=(Array.isArray(db&&db.machines)?db.machines:[]).filter(m=>!activeMachineIds.has(String(m.id)));
   const set=(id,list,empty)=>{const el=document.getElementById(id);if(el)el.textContent=list.length?list.map(o=>mname(o.machine)).join(' • '):empty;};
   const count=(id,n)=>{const el=document.getElementById(id);if(el)el.textContent=String(n);};
   count('sStoppedMachines',waiting.length);count('sServiceMachines',service.length);
-  count('sProductionMachines',running.length);
+  count('sProductionMachines',production.length);
   set('homeStoppedDetails',waiting,'Nenhuma máquina aguardando atendimento');
   set('homeServiceDetails',service,'Nenhum técnico em atendimento');
-  set('homeProductionDetails',running,'Máquinas liberadas');
+  const prodEl=document.getElementById('homeProductionDetails');if(prodEl)prodEl.textContent=production.length?production.map(m=>m.name||mname(m.id)).join(' • '):'Nenhuma máquina liberada';
  }
  window.rvtecShowServiceOrders=function(){
   serviceOnly=true;tab('ordens');
