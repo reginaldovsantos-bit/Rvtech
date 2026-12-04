@@ -121,7 +121,7 @@ client = r"""
       // IDs alinhados à lista autorizada no Worker RVTEC de três modelos.
       const preferred = [
         "nvidia/nemotron-3-ultra-550b-a55b:free",
-        "google/gemma-4-31b-it:free",
+        "google/gemini-hydrogen-latest",
         "nvidia/nemotron-3.5-super-vl:free"
       ];
       state.models = preferred.map(id => available.find(model => model.id === id)).filter(Boolean);
