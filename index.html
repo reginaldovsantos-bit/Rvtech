@@ -1854,4 +1854,30 @@ main>.tab>.panel,main>.tab>.grid,main>.tab>.item{position:relative;float:none;cl
 #iaRvtec #adminUsers{display:none!important}
 main>.tab *{box-sizing:border-box}
 </style>
+
+<style id="rvtec-ai-layout-repair-v2">
+/* Reconstrução do fluxo vertical da tela IA: sem sticky que sobrepõe conteúdo. */
+#iaRvtec{min-width:0;overflow:visible}
+#iaRvtec>.panel.rvtec-ai-shell{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;overflow:visible!important;padding:16px!important}
+#iaRvtec .rvtec-ai-shell>.actions:first-child{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex-wrap:wrap!important;margin:0!important}
+#iaRvtec .rvtec-ai-shell>p{position:static!important;display:block!important;margin:0!important;line-height:1.5!important;overflow:visible!important}
+#iaRvtec #aiMasterStatus{margin:0!important}
+#iaRvtec #aiConversation{position:static!important;display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important;max-height:42vh!important;overflow-y:auto!important;margin:0!important;padding:8px 2px!important}
+#iaRvtec #aiConversation .item{position:static!important;flex:0 0 auto!important;margin:0!important}
+#iaRvtec .rvtec-ai-composer{position:static!important;inset:auto!important;display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important;margin:0!important;padding:12px 0 0!important;background:transparent!important;z-index:auto!important}
+#iaRvtec .rvtec-ai-composer label{position:static!important;display:block!important;margin:0!important;line-height:1.4!important}
+#iaRvtec #aiQuestion{display:block!important;position:static!important;width:100%!important;min-height:112px!important;height:auto!important;margin:0!important;line-height:1.5!important;resize:vertical!important}
+#iaRvtec .rvtec-ai-composer .actions{display:flex!important;position:static!important;flex-wrap:wrap!important;gap:8px!important;margin:0!important}
+#iaRvtec #aiStatus{position:static!important;display:block!important;margin:0!important;min-height:20px!important;overflow-wrap:anywhere}
+#iaRvtec .rvtec-ai-shell [id*="model"],#iaRvtec .rvtec-ai-shell [class*="model"]{position:static!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#iaRvtec .rvtec-ai-shell [id*="model"] label,#iaRvtec .rvtec-ai-shell [class*="model"] label{position:static!important;display:flex!important;align-items:flex-start!important;gap:10px!important;line-height:1.45!important;white-space:normal!important}
+#iaRvtec .rvtec-ai-shell [id*="model"] input,#iaRvtec .rvtec-ai-shell [class*="model"] input{flex:0 0 auto!important;width:auto!important;margin-top:4px!important}
+#iaRvtec .rvtec-ai-shell [id*="model"] button,#iaRvtec .rvtec-ai-shell [class*="model"] button{max-width:100%!important;white-space:normal!important}
+@media(max-width:600px){
+ #iaRvtec>.panel.rvtec-ai-shell{padding:14px!important;gap:13px!important}
+ #iaRvtec .rvtec-ai-shell>.actions:first-child{align-items:flex-start!important}
+ #iaRvtec #aiConversation{max-height:38vh!important}
+ #iaRvtec .rvtec-ai-composer .actions button{flex:1 1 auto!important;min-width:120px!important}
+}
+</style>
 </body></html>
