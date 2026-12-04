@@ -2,7 +2,7 @@ name: Build RVTEC 1.6.5 Android OpenRouter APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, ui/openrouter-chat-visual-165 ]
+    branches: [ main, ui/openrouter-chat-visual-165, test/gemini-openrouter-option ]
     paths:
       - '.github/workflows/build-rvtec-165-openrouter.yml'
       - 'scripts/patch-rvtec-165-openrouter.py'
