@@ -9,6 +9,8 @@ on:
       - 'patches/rvtec-167-dashboard.patch'
       - 'patches/rvtec-167-openrouter-compact.patch'
       - 'patches/rvtec-167-machine-grid.py'
+      - 'patches/rvtec-original-159-visual.py'
+      - 'RVTEC_1.5.9.html'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +26,11 @@ jobs:
           unzip -q 'RVTEC_1.6.2_ALERTA_OS_FONTE.zip' -d .
           test -s RVTEC_Android/app/src/main/assets/index.html
           test -s RVTEC_Android/app/build.gradle
+      - name: Restore original 1.5.9 visual foundation
+        run: |
+          set -euo pipefail
+          python3 patches/rvtec-original-159-visual.py
+          grep -q 'rvtec-original-159-visual-base' RVTEC_Android/app/src/main/assets/index.html
       - name: Apply complete 1.6.6 OpenRouter, Apontamento and visual patch
         run: |
           set -euo pipefail
