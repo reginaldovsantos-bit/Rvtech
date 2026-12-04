@@ -1,4 +1,4 @@
-name: Build RVTEC 1.6.8 Android OpenRouter APK (machine grid)
+name: Build RVTEC 1.6.8 Android OpenRouter APK (machine grid build retry)
 on:
   push:
     branches: [ ui/openrouter-chat-visual-165 ]
