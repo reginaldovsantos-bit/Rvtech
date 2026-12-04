@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/build-rvtec-165-openrouter.yml'
       - 'scripts/patch-rvtec-165-openrouter.py'
+      - 'index.html'
       - 'RVTEC_1.6.2_ALERTA_OS_FONTE.zip'
 permissions:
   contents: read
@@ -21,6 +22,12 @@ jobs:
           unzip -q 'RVTEC_1.6.2_ALERTA_OS_FONTE.zip' -d .
           test -s RVTEC_Android/app/src/main/assets/index.html
           test -s RVTEC_Android/app/build.gradle
+      - name: Apply corrected RVTEC interface and status logic
+        run: |
+          set -euo pipefail
+          test -s index.html
+          cp index.html RVTEC_Android/app/src/main/assets/index.html
+          grep -q 'RVTEC_STATUS_AUDIT_FIX_V2' RVTEC_Android/app/src/main/assets/index.html
       - name: Integrate OpenRouter and version 1.6.5
         run: |
           set -euo pipefail
