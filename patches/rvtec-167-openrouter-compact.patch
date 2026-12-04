@@ -1,6 +1,6 @@
 --- RVTEC_Android/app/src/main/assets/index.html
 +++ RVTEC_Android/app/src/main/assets/index.html
-@@ -170,6 +170,18 @@
+@@ -170,1 +170,15 @@
  .rvtec-models-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
 +/* Compactar seletor OpenRouter e respeitar o estado recolhido */
 +#rvtec-openrouter-native-picker{padding:9px 11px;margin:9px 0;border-radius:12px}
