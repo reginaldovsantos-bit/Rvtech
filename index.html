@@ -1679,6 +1679,7 @@ rvtecRenderOrders=function(){
 <script id="rvtec-status-audit-fix-v2-logic">
 (function(){
   const arr=v=>Array.isArray(v)?v:[];
+  let serviceOnly=false;
   const accepted=o=>!!(o&&(o.acknowledgedAt||o.startedAt||o.status==='Em atendimento'));
   const completed=o=>!!(o&&(o.status==='Concluída'||o.finished||o.finishedAt));
   function buildMachineStates(){
@@ -1716,6 +1717,7 @@ rvtecRenderOrders=function(){
       if(!tech){tech=document.createElement('div');tech.className='rvtec-audit-tech';machine.insertAdjacentElement('afterend',tech);}
       const who=o.acceptedBy||o.startedBy||o.assignee||o.assignedTechnicianName||'Não identificado';
       tech.textContent=state==='released'?'LIBERADA PARA PRODUÇÃO':state==='service'?'TÉCNICO: '+who:'AGUARDANDO TÉCNICO • '+(o.specialty||o.area||'Especialidade não definida');
+      card.style.display=serviceOnly&&state!=='service'?'none':'';
     });
     document.querySelectorAll('#stopList .item').forEach((card,index)=>{
       const s=stops[index];if(!s)return;
@@ -1769,13 +1771,13 @@ rvtecRenderOrders=function(){
   wrap('render');wrap('rvtecRenderOrders');
   window.rvtecRefreshMachineStatus=apply;
   window.rvtecShowServiceOrders=function(){
-    const cards=[...document.querySelectorAll('#orderList .item')];
-    cards.forEach((card,index)=>{const o=arr(db.orders)[index];card.style.display=o&&!completed(o)&&accepted(o)?'':'none';});
+    serviceOnly=true;
     if(typeof tab==='function')tab('ordens');
+    apply();
     const bar=document.getElementById('rvtecServiceFilterBar');if(bar)bar.style.display='flex';
   };
   window.rvtecShowAllOrders=function(){
-    document.querySelectorAll('#orderList .item').forEach(card=>card.style.display='');
+    serviceOnly=false;apply();
     const bar=document.getElementById('rvtecServiceFilterBar');if(bar)bar.style.display='none';
   };
   const serviceCard=document.getElementById('homeServiceCard');
