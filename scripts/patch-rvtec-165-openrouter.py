@@ -22,6 +22,63 @@ client = r"""
   const WORKER = "__WORKER__";
   const $ = id => document.getElementById(id);
   const state = { models: [], loading: false };
+  function installVisualStyle() {
+    if ($("rvtec-openrouter-visual-style")) return;
+    const style = document.createElement("style");
+    style.id = "rvtec-openrouter-visual-style";
+    style.textContent = `
+      #iaRvtec { max-width: 900px; margin: 0 auto; }
+      #aiConversation { display:flex; flex-direction:column; gap:14px; padding:8px 0 18px; }
+      #aiConversation .item { width:fit-content; max-width:min(88%,680px); padding:14px 16px; border:1px solid #d8e1ea; border-radius:18px; background:#fff; box-shadow:0 5px 18px rgba(16,40,63,.07); }
+      #aiConversation .item:has(h3:first-child) { align-self:flex-start; }
+      #aiConversation .item:has(h3:first-child) h3 { color:#17334d; font-size:14px; margin:0 0 7px; }
+      #aiConversation .item:has(h3:first-child) .muted { color:#33485b; font-size:15px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+      #aiConversation .item.rvtec-user-message { align-self:flex-end; background:#1769d2; border-color:#1769d2; color:#fff; border-bottom-right-radius:5px; }
+      #aiConversation .item.rvtec-user-message h3, #aiConversation .item.rvtec-user-message .muted { color:#fff !important; }
+      #aiConversation .item.rvtec-ai-message { align-self:flex-start; border-bottom-left-radius:5px; }
+      #aiQuestion { width:100%; min-height:94px; border:1px solid #cbd7e2; border-radius:16px; padding:14px 16px; font-size:16px; line-height:1.5; background:#fff; box-sizing:border-box; }
+      #aiSendButton { border-radius:14px; min-height:48px; padding:11px 20px; background:#145dcc; box-shadow:0 5px 14px rgba(20,93,204,.18); }
+      #rvtec-openrouter-native-picker { margin:14px 0 18px !important; padding:16px !important; border:1px solid #cbd9e7 !important; border-radius:18px !important; background:#f5f8fc !important; box-shadow:0 4px 16px rgba(16,40,63,.05); }
+      #rvtec-openrouter-native-picker > strong { display:block; font-size:18px; margin-bottom:12px; color:#17334d; }
+      #rvtec-openrouter-native-picker > div:first-of-type { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+      #rvtec-load-openrouter { border:0; border-radius:12px; padding:10px 16px; background:#1769b0; color:#fff; font-weight:700; }
+      #rvtec-openrouter-native-picker label:has(#rvtec-team-openrouter) { display:flex; align-items:center; gap:8px; font-weight:650; color:#33485b; }
+      #rvtec-openrouter-status { color:#526579; font-size:14px; margin:10px 0; }
+      #rvtec-openrouter-models { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:9px !important; max-height:190px !important; }
+      #rvtec-openrouter-models label { display:flex; align-items:flex-start; gap:10px !important; padding:11px 12px; border:1px solid #d4dfeb; border-radius:12px; background:#fff; font-size:14px !important; line-height:1.4; overflow-wrap:anywhere; }
+      #rvtec-openrouter-models input { flex:0 0 auto; margin-top:3px; accent-color:#1769d2; }
+      #aiStatus { padding:7px 2px; min-height:22px; }
+      @media(max-width:520px) {
+        #aiConversation .item { max-width:94%; }
+        #rvtec-openrouter-models { grid-template-columns:1fr; max-height:170px !important; }
+        #rvtec-openrouter-native-picker { padding:13px !important; }
+      }`;
+    document.head.appendChild(style);
+  }
+  function styleConversationMessages() {
+    const box = $("aiConversation");
+    if (!box || box.dataset.rvtecVisualMessages) return;
+    box.dataset.rvtecVisualMessages = "1";
+    const original = window.rvtecAppendMessage;
+    window.rvtecAppendMessage = function(who, message) {
+      const item = document.createElement("div");
+      const isUser = String(who).toLowerCase().includes("voc");
+      item.className = "item " + (isUser ? "rvtec-user-message" : "rvtec-ai-message");
+      const inner = document.createElement("div");
+      const title = document.createElement("h3");
+      title.textContent = who;
+      const body = document.createElement("div");
+      body.className = "muted";
+      body.textContent = message;
+      inner.append(title, body);
+      item.append(inner);
+      box.append(item);
+      item.scrollIntoView({behavior:"smooth",block:"nearest"});
+    };
+    box.querySelectorAll(".item").forEach((item, index) => {
+      if (index === 0) item.classList.add("rvtec-ai-message");
+    });
+  }
   function authUser() {
     try { return typeof cloudUser !== "undefined" ? cloudUser : null; }
     catch (_) { return null; }
@@ -32,8 +89,8 @@ client = r"""
     if (!field || !field.parentNode) return;
     const panel = document.createElement("section");
     panel.id = "rvtec-openrouter-native-picker";
-    panel.style.cssText = "margin:12px 0;padding:12px;border:1px solid #9bb5cc;border-radius:12px;background:#f4f8fc;color:#18324a";
-    panel.innerHTML = '<strong>Modelos de IA — OpenRouter</strong><div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button type="button" id="rvtec-load-openrouter">Carregar modelos</button><label><input type="checkbox" id="rvtec-team-openrouter"> Comparar até 3 IAs</label></div><div id="rvtec-openrouter-status" role="status">Toque em “Carregar modelos”.</div><div id="rvtec-openrouter-models" style="display:grid;gap:7px;max-height:220px;overflow:auto;margin-top:8px"></div>';
+    panel.style.cssText = "margin:12px 0;padding:16px;border:1px solid #cbd9e7;border-radius:18px;background:#f5f8fc;color:#18324a";
+    panel.innerHTML = '<strong>Modelos de IA — OpenRouter</strong><div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button type="button" id="rvtec-load-openrouter">Carregar modelos</button><label><input type="checkbox" id="rvtec-team-openrouter"> Comparar até 3 IAs</label></div><div id="rvtec-openrouter-status" role="status">Catálogo de modelos pronto para carregar.</div><div id="rvtec-openrouter-models" style="display:grid;gap:9px;max-height:190px;overflow:auto;margin-top:8px"></div>';
     field.parentNode.insertBefore(panel, field);
     $("rvtec-load-openrouter").addEventListener("click", loadModels);
   }
@@ -60,7 +117,14 @@ client = r"""
     status.textContent = "Validando login e carregando catálogo...";
     try {
       const data = await request("/models");
-      state.models = (data.data || []).slice(0, 50);
+        const available = data.data || [];
+      const preferred = [
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-super-vl:free"
+      ];
+      state.models = preferred.map(id => available.find(model => model.id === id)).filter(Boolean);
+      if (state.models.length !== 3) state.models = available.slice(0, 3);
       const list = $("rvtec-openrouter-models");
       list.replaceChildren();
       state.models.forEach((model, index) => {
@@ -165,7 +229,7 @@ html_path.write_text(html, encoding="utf-8")
 gradle = gradle_path.read_text(encoding="utf-8")
 if "versionCode 161" not in gradle or "versionName '1.6.2'" not in gradle:
     raise SystemExit("Versão-base não é 1.6.2; interrompido para não sobrescrever outra versão.")
-gradle = gradle.replace("versionCode 162", "versionCode 165", 1)
+gradle = gradle.replace("versionCode 161", "versionCode 165", 1)
 gradle = gradle.replace("versionName '1.6.2'", "versionName '1.6.5'", 1)
 gradle_path.write_text(gradle, encoding="utf-8")
 print("Patch RVTEC Android 1.6.5 OpenRouter aplicado.")
