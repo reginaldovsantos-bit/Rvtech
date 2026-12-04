@@ -15,10 +15,12 @@ if f'id="{style_id}"' in current:
     raise SystemExit("A base visual original já foi aplicada.")
 
 style = f'<style id="{style_id}">\n{css}\n</style>\n'
-# A base vem antes dos estilos próprios da versão atual.
-anchor = "<style"
-if anchor not in current:
-    raise SystemExit("Bloco <style> do HTML Android não encontrado.")
-current = current.replace(anchor, style + anchor, 1)
+# Inserir depois do primeiro CSS do Android para não invalidar o contexto
+# dos patches antigos que começam no início do HTML.
+end = current.lower().find("</style>")
+if end < 0:
+    raise SystemExit("Bloco CSS inicial do HTML Android não encontrado.")
+end += len("</style>")
+current = current[:end] + "\n" + style + current[end:]
 target.write_text(current, encoding="utf-8")
 print(f"CSS 1.5.9 aplicado: {len(css)} caracteres")
