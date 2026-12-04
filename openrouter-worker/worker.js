@@ -89,6 +89,8 @@ async function callOpenRouter(model, question, context, env) {
         { role: "user", content: user }
       ],
       temperature: 0.2,
+      // Evita que o raciocínio interno consuma todo o limite de resposta.
+      reasoning: { enabled: false },
       max_tokens: 350
     })
   });
