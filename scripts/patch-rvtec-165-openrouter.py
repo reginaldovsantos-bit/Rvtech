@@ -125,6 +125,15 @@ client = r"""
       ];
       state.models = preferred.map(id => available.find(model => model.id === id)).filter(Boolean);
       if (state.models.length !== 3) state.models = available.slice(0, 3);
+      // Gemini Hydrogen é uma opção adicional via alias oficial do OpenRouter.
+      // É um modelo pago; permanece desmarcado por padrão para evitar uso acidental.
+      const geminiId = "~google/gemini-hydrogen-latest";
+      if (!state.models.some(model => model.id === geminiId)) {
+        state.models.push({
+          id: geminiId,
+          name: "Google Gemini Hydrogen (PAGO — pode gerar cobrança)"
+        });
+      }
       const list = $("rvtec-openrouter-models");
       list.replaceChildren();
       state.models.forEach((model, index) => {
@@ -144,7 +153,7 @@ client = r"""
         label.append(input, name);
         list.appendChild(label);
       });
-      status.textContent = "Catálogo carregado: " + state.models.length + " modelos.";
+      status.textContent = "Catálogo carregado: 3 modelos gratuitos + Gemini pago (opcional).";
     } catch (error) {
       status.textContent = "Falha OpenRouter: " + (error.message || error);
     } finally {
