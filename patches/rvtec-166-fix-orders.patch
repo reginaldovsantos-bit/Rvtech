@@ -1,0 +1,136 @@
+--- RVTEC_Android/app/src/main/assets/index.html
++++ RVTEC_Android/app/src/main/assets/index.html
+@@ -161,6 +161,7 @@
+ .rvtec-ap-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+ .rvtec-ap-pending-release{border-color:#d6a32d;background:#fffaf0}
+ @media(max-width:520px){.rvtec-ap-card{padding:13px}.rvtec-ap-actions button{flex:1 1 100%}}
++.rvtec-ap-search{margin:12px 0 16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.rvtec-ap-search label{display:block;font-weight:700;margin-bottom:6px}.rvtec-ap-search input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px}
+ </style><style id="rvtec-openrouter-chat-layout">
+ #rvtec-openrouter-native-picker{border:1px solid #d6dee8;border-radius:13px;padding:11px 13px;background:#f7f9fc}
+ .rvtec-models-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+@@ -240,6 +241,20 @@
+ @media(max-width:360px){header h1{font-size:19px}.grid{gap:7px}.stat strong{font-size:21px}nav{width:min(86vw,300px)}}
+ 
+ </style>
++
++<style id="rvtec-attendance-dashboard-style">
++#rvtecAttendanceDashboardCard{display:flex;flex-direction:column;gap:8px;min-height:116px;cursor:pointer;border:2px solid #b91c1c;background:#b91c1c;color:#fff;animation:rvtecAttendanceRed 10s infinite;justify-content:center}
++#rvtecAttendanceDashboardCard>span{font-weight:950;letter-spacing:.7px}
++.rvtec-attendance-content{display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center}
++.rvtec-attendance-machine{font-size:30px;font-weight:1000;color:#000;animation:rvtecAttendanceName 10s infinite;line-height:1.1}
++.rvtec-attendance-priority{font-size:17px;font-weight:950;text-transform:uppercase;color:#fff}
++.rvtec-attendance-area{font-size:15px;font-weight:900;color:#fff}
++#rvtecAttendanceDashboardCard.rvtec-attendance-active{background:#f2c230;color:#171717;border-color:#c69b16;animation:none}
++#rvtecAttendanceDashboardCard.rvtec-attendance-active .rvtec-attendance-priority,#rvtecAttendanceDashboardCard.rvtec-attendance-active .rvtec-attendance-area{color:#171717}
++#rvtecAttendanceDashboardCard.rvtec-attendance-empty{background:#eef2f5;color:#64748b;border-color:#cbd5e1;animation:none}
++@keyframes rvtecAttendanceRed{0%,8%,100%{background:#b91c1c;color:#fff}9%,17%{background:#fff;color:#b91c1c}18%,100%{background:#b91c1c;color:#fff}}
++@keyframes rvtecAttendanceName{0%,8%,100%{color:#000}9%,17%{color:#fff}18%,100%{color:#000}}
++</style>
+ </head>
+ <body>
+ <div id="loginGate" style="position:fixed;inset:0;z-index:1000;background:#f2f5f8;display:flex;align-items:center;justify-content:center;padding:20px">
+@@ -315,6 +330,7 @@
+ <h2>Painel geral</h2><div class="grid">
+ <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('maquinas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('maquinas')}"><span>Máquinas cadastradas</span><strong id="sMachines">0</strong></div>
+ <div id="rvtecStoppedMachinesCard" class="stat dashboard-link" role="button" tabindex="0" onclick="tab('ordens')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('ordens')}"><span>Máquinas paradas agora</span><strong id="sStoppedMachines">0</strong><div id="rvtecStoppedMachineName" class="rvtec-stopped-machine-name" aria-live="polite"></div></div>
++<div id="rvtecAttendanceDashboardCard" class="stat rvtec-attendance-dashboard" role="button" tabindex="0" onclick="tab('apontamento')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('apontamento')}"><span>ATENDIMENTO</span><div id="rvtecAttendanceDashboardContent" class="rvtec-attendance-content" aria-live="polite"><strong>0</strong><small>Sem ordens aguardando</small></div></div>
+ <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('paradas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('paradas')}"><span>Paradas hoje</span><strong id="sTodayStops">0</strong></div>
+ <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('ordens')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('ordens')}"><span>Ordens pendentes</span><strong id="sOrders">0</strong></div>
+ <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('preventivas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('preventivas')}"><span>Preventivas atrasadas</span><strong id="sOverduePrev">0</strong></div>
+@@ -502,7 +518,8 @@
+ </section>
+ <section id="apontamento" class="tab hidden">
+  <h2>Apontamento</h2>
+- <p class="muted">Registre o serviço executado e finalize a OS. Diagnóstico e peças são opcionais.</p>
++ <p class="muted">Pesquise a ordem pelo número da OS ou da máquina. Inicie o atendimento e registre o serviço neste painel.</p>
++ <div class="rvtec-ap-search"><label for="rvtecApSearch">Pesquisar OS ou máquina</label><input id="rvtecApSearch" type="search" inputmode="numeric" placeholder="Digite o número da OS ou da máquina" oninput="renderApontamentos()"></div>
+  <div id="rvtecApontamentoList"></div>
+ </section>
+ </main>
+@@ -887,6 +904,17 @@
+  if(machines.length>1)rvtecStoppedNameIndex=(rvtecStoppedNameIndex+1)%machines.length;
+  rvtecUpdateDashboardOrderAlert();
+ }
++let rvtecAttendanceIndex=0;
++function rvtecRenderAttendanceDashboard(){
++ const card=$('rvtecAttendanceDashboardCard'),content=$('rvtecAttendanceDashboardContent');if(!card||!content||!db)return;
++ const orders=(db.orders||[]).filter(o=>o.status!=='Concluída').sort((a,b)=>new Date(a.created||0)-new Date(b.created||0));
++ if(!orders.length){card.className='stat rvtec-attendance-dashboard rvtec-attendance-empty';content.innerHTML='<strong>0</strong><small>Sem ordens aguardando</small>';rvtecAttendanceIndex=0;return;}
++ rvtecAttendanceIndex%=orders.length;const o=orders[rvtecAttendanceIndex],active=!!(o.acknowledgedAt||o.startedAt||o.status==='Em atendimento');
++ card.className='stat rvtec-attendance-dashboard'+(active?' rvtec-attendance-active':'');
++ const machine=esc(mname(o.machine)),priority=esc(o.priority||'Normal'),area=esc(o.area||'Não definida');
++ content.innerHTML=`<div class="rvtec-attendance-machine">${machine}</div><div class="rvtec-attendance-priority">${priority}</div><div class="rvtec-attendance-area">${area}</div>`;
++}
++function rvtecRotateAttendanceDashboard(){const n=(db.orders||[]).filter(o=>o.status!=='Concluída').length;if(n>1)rvtecAttendanceIndex=(rvtecAttendanceIndex+1)%n;rvtecRenderAttendanceDashboard();}
+ function render(){
+ applyRvtecSettings();renderSettings();
+ ['stopMachine','orderMachine','prevMachine','diagMachine'].forEach(machineOptions);
+@@ -908,6 +936,7 @@
+ $('sMachines').textContent=db.machines.length;
+ $('sStoppedMachines').textContent=stoppedMachines;
+ rvtecUpdateDashboardOrderAlert();
++rvtecRenderAttendanceDashboard();
+ $('sTodayStops').textContent=todayStops.length;
+ $('sOrders').textContent=db.orders.filter(o=>o.status!=='Concluída').length;
+ $('sOverduePrev').textContent=overduePrev;
+@@ -1708,7 +1737,7 @@
+  save();rvtecRenderOrders();
+ };
+ 
+-if(!window.rvtecDashboardOrderAlertTimer){window.rvtecDashboardOrderAlertTimer=setInterval(rvtecRotateDashboardOrderAlert,2500);}
++if(!window.rvtecDashboardOrderAlertTimer){window.rvtecDashboardOrderAlertTimer=setInterval(rvtecRotateAttendanceDashboard,15000);setInterval(rvtecRotateDashboardOrderAlert,15000);}
+ </script>
+ 
+ 
+@@ -1811,7 +1840,8 @@
+  function machineName(id){return typeof mname==='function'?mname(id):('Máquina '+id);}
+  function renderApontamentos(){
+    const host=$('rvtecApontamentoList'); if(!host)return;
+-   const orders=(db.orders||[]).filter(o=>o.status!=='Concluída'||o.machineReleased===false);
++   const query=String($('rvtecApSearch')?.value||'').replace(/^\s+|\s+$/g,'').toLowerCase();
++   const orders=(db.orders||[]).filter(o=>o.status!=='Concluída'||o.machineReleased===false).filter(o=>!query||String(o.id).slice(-5).toLowerCase().includes(query)||String(o.machine).toLowerCase().includes(query)||String(machineName(o.machine)).toLowerCase().includes(query));
+    host.innerHTML=orders.length?orders.map(o=>{
+      const id=Number(o.id);
+      if(o.status==='Concluída' && o.machineReleased===false){
+@@ -1825,12 +1855,13 @@
+        <h3>OS #${String(o.id).slice(-5)} — ${safe(machineName(o.machine))}</h3>
+        <div class="rvtec-ap-meta">${safe(o.desc)}<br>Prioridade: ${safe(o.priority||'Normal')} • Especialidade: ${safe(o.area||'Não definida')}<br>Técnico: ${safe(o.assignee||'Aguardando aceite')} • Turno: ${safe(o.shift||'Automático')}</div>
+        ${!o.acknowledgedAt?`<div class="rvtec-ap-actions"><button class="primary" onclick="rvtecAcknowledgeOrder(${id})">Aceitar atendimento</button></div>`:''}
++       ${o.acknowledgedAt&&!o.startedAt?`<div class="rvtec-ap-actions"><button class="secondary" onclick="rvtecStartOrder(${id});renderApontamentos()">Iniciar ordem</button></div>`:''}
+        <div class="rvtec-ap-field rvtec-ap-required"><label><strong>Serviço executado *</strong></label><textarea id="rvwork${id}" rows="3" placeholder="Descreva o serviço realizado"></textarea></div>
+        <details class="rvtec-ap-field"><summary>Diagnóstico (opcional)</summary><textarea id="rvdiag${id}" rows="2" placeholder="Diagnóstico técnico"></textarea></details>
+        <details class="rvtec-ap-field"><summary>Peças utilizadas (opcional)</summary><textarea id="rvparts${id}" rows="2" placeholder="Nome da peça e quantidade. Ex.: Sensor PNP — 1"></textarea></details>
+        <div class="rvtec-ap-actions"><button class="secondary" onclick="rvtecSaveApontamento(${id})">Salvar apontamento</button><button class="primary" onclick="rvtecFinishApontamento(${id})">Concluir OS</button></div>
+      </article>`;
+-   }).join(''):'<div class="empty">Nenhuma OS aguardando apontamento.</div>';
++   }).join(''):'<div class="empty">'+(query?'Nenhuma ordem encontrada para essa OS ou máquina.':'Nenhuma OS aguardando apontamento.')+'</div>';
+    orders.forEach(o=>{
+      const id=Number(o.id);
+      ['rvwork','rvdiag','rvparts'].forEach(prefix=>{
+@@ -1838,6 +1869,7 @@
+      });
+    });
+  }
++ window.renderApontamentos=renderApontamentos;
+  window.rvtecSaveApontamento=function(id){
+    const o=(db.orders||[]).find(x=>Number(x.id)===Number(id));if(!o)return;
+    o.workDone=($('rvwork'+id)?.value||'').trim();
+@@ -1897,17 +1929,7 @@
+  const oldRender=window.rvtecRenderOrders;
+  window.rvtecRenderOrders=function(){
+    const el=$('orderList');if(!el)return;
+-   el.innerHTML=(db.orders||[]).length?db.orders.map(o=>{
+-     const open=o.status!=='Concluída';
+-     const ack=!!o.acknowledgedAt;
+-     const hist=(o.history||[]).slice(0,5).map(x=>`${safe(new Date(x.at).toLocaleString('pt-BR'))} — ${safe(x.event)}`).join('<br>');
+-     return `<div class="item ${open?(ack?'rvtec-os-fixed':'rvtec-os-alert'):''}">
+-       <div style="flex:1"><h3>${open?'<span class="rvtec-alert-dot"></span>':''}OS #${String(o.id).slice(-5)} — ${safe(machineName(o.machine))}</h3>
+-       <div class="muted">${safe(o.desc)}<br>Prioridade: ${safe(o.priority)} • Especialidade: ${safe(o.area||'Não definida')} • Status: ${safe(o.status)}<br>Responsável: ${safe(o.assignee||'Aguardando aceite')}<br>${open?'Aberta':'Encerrada'}: ${safe(new Date(o.created).toLocaleString('pt-BR'))}</div>
+-       <div class="rvtec-os-actions">${open&&!ack?`<button class="primary" onclick="rvtecAcknowledgeOrder(${Number(o.id)})">Aceitar atendimento</button>`:''}<button class="secondary" onclick="tab('apontamento')">Abrir Apontamento</button></div>
+-       <div class="rvtec-os-history">${hist||'Abertura registrada.'}</div></div>
+-       <span class="tag ${open?'open':'done'}">${safe(o.status)}</span></div>`;
+-   }).join(''):'<div class="empty">Nenhuma ordem cadastrada.</div>';
++   el.innerHTML='<div class="empty">As ordens em atendimento são acompanhadas em Apontamentos. Use a pesquisa nessa tela para localizar pelo número da OS ou da máquina.</div>';
+    if(typeof rvtecUpdateOsAlertPanel==='function')rvtecUpdateOsAlertPanel();
+  };
+  const originalFinish=window.rvtecFinishOrder;
