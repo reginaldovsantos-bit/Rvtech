@@ -398,12 +398,19 @@ jobs:
           // Substitui somente o provedor da função original. A rotina original
           // rvtecAskAI continua responsável por interface, histórico e envio único.
           window.rvtecGeminiGenerate = async function(question, context, role) {
+            const cleanField = value => {
+              const text = String(value ?? '').trim();
+              const normalized = text.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+              if (!text || text.length < 4 || /^(nass?|nanan|nada t ate|nao informado|n\\/a|sem dados?)$/.test(normalized)) return '';
+              return text.slice(0,1200);
+            };
             const completed = (db?.orders || []).filter(o => o.status === 'Concluída').slice(0,40).map(o => ({
               machine: typeof mname === 'function' ? mname(o.machine) : o.machine,
-              technician:o.technician, findings:o.findings, cause:o.cause||o.diagnosis,
-              tests:o.tests, solution:o.solution, parts:o.partsNotes, finished:o.finished,
-              downtimeMinutes:o.downtimeMinutes
-            }));
+              technician:cleanField(o.technician), findings:cleanField(o.findings),
+              cause:cleanField(o.cause||o.diagnosis), tests:cleanField(o.tests),
+              solution:cleanField(o.solution), parts:cleanField(o.partsNotes),
+              finished:o.finished, downtimeMinutes:o.downtimeMinutes
+            })).filter(o => o.findings || o.cause || o.tests || o.solution || o.parts);
             const safeContext = {
               machines:Array.isArray(context?.machines)?context.machines.slice(0,30):[],
               stops:Array.isArray(context?.stops)?context.stops.slice(0,30):[],
