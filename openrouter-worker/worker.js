@@ -92,15 +92,30 @@ async function callOpenRouter(model, question, context, env) {
       max_tokens: 350
     })
   });
-  const data = await response.json();
-  if (!response.ok) {
-    const message = data && data.error && data.error.message;
-    throw new Error(message || `OpenRouter retornou HTTP ${response.status}.`);
+  const raw = await response.text();
+  let data;
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new Error("OpenRouter HTTP " + response.status + ": resposta não JSON (" + raw.slice(0, 300) + ").");
   }
-  const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!response.ok) {
+    const detail = data && data.error ? data.error : {};
+    const message = detail.message || detail.code || ("HTTP " + response.status);
+    const code = detail.code ? "; código " + detail.code : "";
+    const type = detail.metadata && detail.metadata.raw ? "; detalhe: " + String(detail.metadata.raw).slice(0, 400) : "";
+    throw new Error("OpenRouter HTTP " + response.status + ": " + message + code + type);
+  }
+  const choice = data.choices && data.choices[0];
+  const content = choice && choice.message && choice.message.content;
   const answer = Array.isArray(content) ? content.map(x => x.text || "").join("\n") : String(content || "");
-  if (!answer.trim()) throw new Error("O modelo não retornou uma resposta.");
-  return { model: data.model || model, answer, usage: data.usage || null };
+  if (!answer.trim()) {
+    const finish = choice && choice.finish_reason ? choice.finish_reason : "não informado";
+    const reason = choice && choice.native_finish_reason ? "; native_finish_reason=" + choice.native_finish_reason : "";
+    const provider = data.provider ? "; provedor: " + data.provider : "";
+    throw new Error("Resposta vazia; finish_reason=" + finish + reason + provider);
+  }
+  return { model: data.model || model, answer, usage: data.usage || null, provider: data.provider || null, finish_reason: choice.finish_reason || null };
 }
 
 export default {
