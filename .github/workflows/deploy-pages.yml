@@ -456,7 +456,7 @@ jobs:
           };
           if(!document.getElementById('rvtec-ai-readable-style')){
             const st=document.createElement('style');st.id='rvtec-ai-readable-style';
-            st.textContent='#aiConversation{display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;padding:10px 2px}#aiConversation .rvtec-chat-row{display:flex;flex-direction:column;max-width:94%;padding:12px 15px;border-radius:16px;line-height:1.6;overflow-wrap:anywhere}#aiConversation .rvtec-chat-user{align-self:flex-end;background:#e8eef8;color:#172033;border-bottom-right-radius:5px}#aiConversation .rvtec-chat-assistant{align-self:flex-start;background:transparent;color:inherit;padding-left:4px}#aiConversation .rvtec-chat-label{font-size:12px;font-weight:800;opacity:.72;margin-bottom:6px}#aiConversation .rvtec-chat-content p{margin:6px 0;white-space:pre-wrap}#aiConversation .rvtec-chat-content h4{font-size:1.02em;font-weight:800;margin:12px 0 5px}#aiConversation .rvtec-chat-list-item{padding-left:4px}#aiConversation .rvtec-chat-content strong{font-weight:800}';
+            st.textContent='#aiConversation{display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth;padding:14px 10px;background:linear-gradient(145deg,#eaf3ff,#dceafe);border-radius:18px}#aiConversation .rvtec-chat-row{display:flex;flex-direction:column;max-width:94%;padding:14px 16px;border-radius:17px;line-height:1.62;overflow-wrap:anywhere;box-shadow:0 4px 14px rgba(15,42,75,.08)}#aiConversation .rvtec-chat-user{align-self:flex-end;background:#368bd8;color:#fff;border-bottom-right-radius:5px}#aiConversation .rvtec-chat-assistant{align-self:flex-start;background:#fff;color:#20334d;border:1px solid #d4e0ee;border-bottom-left-radius:5px}#aiConversation .rvtec-chat-label{font-size:12px;font-weight:850;color:#17385f;margin-bottom:7px;letter-spacing:.03em}#aiConversation .rvtec-chat-user .rvtec-chat-label{color:#fff;opacity:.9}#aiConversation .rvtec-chat-content p{margin:7px 0;white-space:pre-wrap}#aiConversation .rvtec-chat-content h4{font-size:1.04em;font-weight:850;color:#17385f;margin:13px 0 6px}#aiConversation .rvtec-chat-list-item{padding-left:4px}#aiConversation .rvtec-chat-content strong{font-weight:850;color:inherit}#aiConversation .rvtec-chat-assistant .rvtec-chat-content{color:#263b55}#aiConversation .rvtec-chat-user .rvtec-chat-content{color:#fff}';
             document.head.append(st);
           }
           </script>
@@ -465,10 +465,10 @@ jobs:
           cache_buster = r"""<script id="rvtec-cache-refresh">
           (async()=>{try{
             const u=new URL(location.href);
-            if(u.searchParams.get('rvtec_release')!=='chat-ui-20261203'){
+            if(u.searchParams.get('rvtec_release')!=='chat-theme-20261204'){
               if('serviceWorker' in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()));}
               if('caches' in window){const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)));}
-              u.searchParams.set('rvtec_release','chat-ui-20261203');
+              u.searchParams.set('rvtec_release','chat-theme-20261204');
               location.replace(u.toString());
             }
           }catch(e){console.warn('RVTEC cache refresh',e);}})();
