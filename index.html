@@ -117,6 +117,27 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 @media(max-width:650px){nav{padding:9px 10px!important;gap:5px!important}nav button{padding:9px 11px!important;font-size:12px!important}}
 </style>
 
+
+<style id="rvtec-ai-chat-visual-v1">
+/* Chat RVTEC: pergunta à direita, resposta abaixo à esquerda, composer fixo no painel. */
+#iaRvtec .rvtec-ai-shell{border-top:0!important}
+#iaRvtec #aiConversation{display:flex!important;flex-direction:column!important;gap:14px!important;margin:18px 0!important;padding:8px 2px 14px!important;max-height:52vh;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth}
+#iaRvtec #aiConversation .item{display:flex!important;width:100%;max-width:100%;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#iaRvtec #aiConversation .item.rvtec-ai-user{justify-content:flex-end!important}
+#iaRvtec #aiConversation .item.rvtec-ai-assistant{justify-content:flex-start!important}
+#iaRvtec #aiConversation .item>div{max-width:min(88%,680px);padding:12px 15px;border-radius:18px;box-shadow:0 1px 3px rgba(16,40,63,.08)}
+#iaRvtec #aiConversation .rvtec-ai-user>div{background:#dceeff;border:1px solid #c3e1fa;border-bottom-right-radius:5px;color:#173b58}
+#iaRvtec #aiConversation .rvtec-ai-assistant>div{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px;color:var(--text)}
+#iaRvtec #aiConversation h3{font-size:11px!important;letter-spacing:.04em;text-transform:uppercase;margin:0 0 5px!important;color:var(--muted)!important}
+#iaRvtec #aiConversation .muted{font-size:14px!important;line-height:1.65!important;color:inherit!important;white-space:pre-wrap;overflow-wrap:anywhere}
+#iaRvtec #aiQuestion{min-height:54px;max-height:150px;resize:vertical;border-radius:14px;background:var(--card)}
+#iaRvtec .rvtec-ai-composer{position:sticky;bottom:0;z-index:5;padding:12px 0 4px;background:linear-gradient(180deg,transparent,var(--card) 18%)}
+#iaRvtec .rvtec-ai-composer label{margin-top:4px}
+#iaRvtec .rvtec-ai-composer .actions{margin-top:9px}
+#iaRvtec #aiStatus{min-height:18px;margin:8px 2px 0}
+body[data-theme="dark"] #iaRvtec #aiConversation .rvtec-ai-user>div{background:#203e58;border-color:#315b7c;color:#edf6ff}
+@media(max-width:480px){#iaRvtec #aiConversation .item>div{max-width:94%;padding:11px 13px}#iaRvtec #aiConversation{max-height:50vh}}
+</style>
 </head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
@@ -337,7 +358,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 </section>
 <section id="iaRvtec" class="tab hidden">
 <h2>IA RVTEC</h2>
-<div class="panel" style="border-top:3px solid var(--blue)">
+<div class="panel rvtec-ai-shell" style="border-top:3px solid var(--blue)">
 <div class="actions" style="align-items:center;justify-content:space-between">
  <div><h3 style="margin:0">Assistente de manutenção industrial</h3><p class="muted" style="margin:5px 0 0">Controle manual: a IA só funciona quando você ativar.</p></div>
  <button class="primary" type="button" id="aiMasterToggle" onclick="rvtecToggleAI()">Ativar IA</button>
@@ -345,9 +366,9 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <p id="aiMasterStatus" class="muted" role="status" style="margin-top:12px">IA desligada. Ative quando quiser usar o assistente.</p>
 <p class="muted">Faça perguntas por texto ou voz. A resposta pode ser lida em voz alta.</p>
 <div id="aiConversation" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;margin:14px 0"><div class="item"><div><h3>IA RVTEC</h3><div class="muted">Olá! Sou a IA RVTEC. Posso ajudar com falhas, inversores, motores e manutenção. O servidor seguro está preparado e ficará disponível após a publicação da função pelo administrador.</div></div></div></div>
-<label for="aiQuestion">Sua pergunta</label><textarea id="aiQuestion" placeholder="Ex.: O que pode causar falha F074 no inversor WEG?" rows="3"></textarea>
+<div class="rvtec-ai-composer"><label for="aiQuestion">Sua pergunta</label><textarea id="aiQuestion" placeholder="Ex.: O que pode causar falha F074 no inversor WEG?" rows="3"></textarea>
 <div class="actions"><button class="primary" id="aiSendButton" onclick="rvtecAskAI()">Enviar pergunta</button><button class="secondary" onclick="rvtecToggleMic()">🎙 Falar</button><button class="secondary" id="aiVoiceButton" onclick="rvtecToggleVoice()">🔊 Voz: ligada</button></div>
-<p id="aiStatus" class="muted" role="status">Aguardando configuração segura do serviço de IA.</p>
+<p id="aiStatus" class="muted" role="status">Aguardando configuração segura do serviço de IA.</p></div>
 </div>
 <div class="panel"><h3>Segurança</h3><p class="muted">A chave da IA deve ficar no servidor, nunca dentro do APK. O acesso deverá respeitar o perfil do usuário.</p></div>
 </section>
@@ -1787,4 +1808,22 @@ rvtecRenderOrders=function(){
 })();
 </script>
 
+
+<script id="rvtec-ai-chat-render-v1">
+function rvtecAppendMessage(who,message){
+ const box=document.getElementById('aiConversation');if(!box)return;
+ const isUser=String(who).toLowerCase()==='você';
+ const item=document.createElement('div');item.className='item '+(isUser?'rvtec-ai-user':'rvtec-ai-assistant');
+ item.setAttribute('data-role',isUser?'user':'assistant');
+ const inner=document.createElement('div');
+ const title=document.createElement('h3');title.textContent=isUser?'Você':'IA RVTEC';
+ const body=document.createElement('div');body.className='muted';body.textContent=String(message??'');
+ inner.append(title,body);item.append(inner);box.append(item);
+ box.scrollTop=box.scrollHeight;
+}
+(function(){
+ const box=document.getElementById('aiConversation');
+ if(box){const first=box.querySelector('.item');if(first){first.classList.add('rvtec-ai-assistant');first.setAttribute('data-role','assistant');}}
+})();
+</script>
 </body></html>
