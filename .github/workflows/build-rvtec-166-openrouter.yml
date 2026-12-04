@@ -1,4 +1,4 @@
-name: Build RVTEC 1.6.7 Android OpenRouter APK (compact panel fix)
+name: Build RVTEC 1.6.7 Android OpenRouter APK (machine grid inspection)
 on:
   push:
     branches: [ ui/openrouter-chat-visual-165 ]
@@ -40,6 +40,16 @@ jobs:
           patch --batch --forward -p0 < patches/rvtec-167-openrouter-compact.patch
           grep -q 'rvtecDashboardStopBlink 10s' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'Técnico:' RVTEC_Android/app/src/main/assets/index.html
+      - name: Inspect machine screen implementation
+        run: |
+          set -euo pipefail
+          FILE=RVTEC_Android/app/src/main/assets/index.html
+          echo '=== MACHINE-RELATED MARKUP AND FUNCTIONS ==='
+          grep -nEi 'máquinas|maquinas|machine(grid|card|list)?|renderMachines|render.*maquina|machine.*render|máquina.*(card|grid|list)' "$FILE" | head -100 || true
+          echo '=== MACHINE NAV AND SCREEN IDS ==='
+          grep -nEi 'id="[^"]*(machine|maquina)[^"]*"|data-page="[^"]*(machine|maquina)[^"]*"|showPage.*(machine|maquina)|navigate.*(machine|maquina)' "$FILE" | head -100 || true
+          echo '=== SCRIPT FUNCTION NAMES ==='
+          grep -oE 'function [A-Za-z0-9_$]+' "$FILE" | grep -Ei 'machine|maquina|render|screen|page' | head -100 || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
