@@ -1842,4 +1842,16 @@ function rvtecAppendMessage(who,message){
  if(box){const first=box.querySelector('.item');if(first){first.classList.add('rvtec-ai-assistant');first.setAttribute('data-role','assistant');}}
 })();
 </script>
+
+<style id="rvtec-screen-overlap-fix">
+/* Cada módulo ocupa o fluxo normal e somente a aba selecionada fica visível. */
+main{display:block!important;position:relative!important;isolation:isolate}
+main>.tab{display:none!important;position:relative!important;inset:auto!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;transform:none!important}
+main>.tab:not(.hidden){display:block!important}
+main>.tab>.panel,main>.tab>.grid,main>.tab>.item{position:relative;float:none;clear:both;max-width:100%}
+#configuracoes #adminUsers{position:relative!important;display:none;margin:16px 0!important}
+#configuracoes #adminUsers[style*="display: block"]{display:block!important}
+#iaRvtec #adminUsers{display:none!important}
+main>.tab *{box-sizing:border-box}
+</style>
 </body></html>
