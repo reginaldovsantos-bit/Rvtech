@@ -7,6 +7,7 @@ on:
       - 'patches/rvtec-166-visual.patch.gz.b64'
       - 'patches/rvtec-166-fix-orders.patch'
       - 'patches/rvtec-167-dashboard.patch'
+      - 'patches/rvtec-167-openrouter-compact.patch'
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +37,7 @@ jobs:
           patch --batch --forward -p0 < patches/rvtec-166-fix-orders.patch
           grep -q 'rvtecApSearch' RVTEC_Android/app/src/main/assets/index.html
           patch --batch --forward -p0 < patches/rvtec-167-dashboard.patch
+          patch --batch --forward -p0 < patches/rvtec-167-openrouter-compact.patch
           grep -q 'rvtecDashboardStopBlink 10s' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'Técnico:' RVTEC_Android/app/src/main/assets/index.html
       - uses: actions/setup-java@v4
