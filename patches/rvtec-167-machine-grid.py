@@ -69,7 +69,7 @@ lines=s.splitlines()
 matches=[i for i,line in enumerate(lines) if "$('machineList').innerHTML=" in line]
 if len(matches)!=1: raise SystemExit("Esperava uma única linha de renderização de machineList; encontrei "+str(len(matches)))
 i=matches[0]
-if "editingMachineId===m.id" not in lines[i] or "deleteMachine(id)" not in lines[i]:
+if "editingMachineId===m.id" not in lines[i] or "deleteMachine(" not in lines[i]:
     raise SystemExit("Linha original de máquinas não corresponde ao código esperado; patch cancelado.")
 lines[i] = """$('machineList').innerHTML=editingMachineId!==null?(()=>{const m=db.machines.find(x=>x.id===editingMachineId);if(!m)return rvtecRenderMachineList();return '<div class="item"><div style="flex:1"><h3>Editar máquina</h3><label>Nome / identificação *</label><input id="editMName" value="'+esc(m.name)+'"><label>Setor</label><input id="editMSector" value="'+esc(m.sector||'')+'"><label>Patrimônio / código</label><input id="editMCode" value="'+esc(m.code||'')+'"><label>Responsável</label><input id="editMOwner" value="'+esc(m.owner||'')+'"><label>Produção / peso (kg/h)</label><input id="editMKgH" type="number" min="0" step="0.1" value="'+(Number(m.kgH||0)||'')+'"><label>Horas programadas por dia *</label><input id="editMHours" type="number" min="1" max="24" step="0.5" value="'+Number(m.hoursDay||24)+'"><div class="actions"><button class="primary" onclick="saveMachineEdit('+m.id+')">Salvar alterações</button><button class="secondary" onclick="cancelMachineEdit()">Cancelar</button></div></div></div>'})():rvtecRenderMachineList();"""
 s="\n".join(lines)+"\n"
