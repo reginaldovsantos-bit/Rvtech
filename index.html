@@ -1765,9 +1765,9 @@ rvtecRenderOrders=function(){
       if(!items.length){el.textContent=empty;return;}
       const index=rotation[rotationKey]%items.length;
       const x=items[index],src=x.source||{},machine=esc(mname(x.machine));
-      const spec=esc(src.specialty||src.area||'Especialidade não definida');
       const tech=esc(src.acceptedBy||src.startedBy||src.assignee||src.assignedTechnicianName||src.owner||'Não identificado');
-      el.innerHTML='<div class="rvtec-home-machine">'+machine+' • '+spec+(withTech?'<br>Técnico: '+tech:'')+
+      // Paradas: somente identificação da máquina. Atendimento: máquina e apenas o nome do técnico.
+      el.innerHTML='<div class="rvtec-home-machine">'+machine+(withTech?'<br>'+tech:'')+
         (items.length>1?'<div class="muted" style="font-size:11px;margin-top:4px">'+(index+1)+' de '+items.length+'</div>':'')+'</div>';
     };
     count('sStoppedMachines',waiting.length);count('sServiceMachines',service.length);count('sProductionMachines',production.length);
