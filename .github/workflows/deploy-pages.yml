@@ -474,7 +474,7 @@ jobs:
           }catch(e){console.warn('RVTEC cache refresh',e);}})();
           </script>"""
           if 'rvtec-cache-refresh' not in html:
-              html=html.replace('</head>',cache_buster+'\\n</head>',1)
+              html=html.replace('</head>',cache_buster+'\n</head>',1)
           # Preservar o handler original do botão; ele chama rvtecAskAI uma única vez.
           # Apenas o provedor rvtecGeminiGenerate é substituído pelo OpenRouter.
           # Sempre substituir qualquer cliente OpenRouter antigo vindo do ZIP.
