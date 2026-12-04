@@ -89,7 +89,7 @@ async function callOpenRouter(model, question, context, env) {
         { role: "user", content: user }
       ],
       temperature: 0.2,
-      max_tokens: 200
+      max_tokens: 350
     })
   });
   const data = await response.json();
