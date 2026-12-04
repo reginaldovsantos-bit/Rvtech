@@ -414,7 +414,7 @@ jobs:
             const safeContext = {
               machines:Array.isArray(context?.machines)?context.machines.slice(0,30):[],
               stops:Array.isArray(context?.stops)?context.stops.slice(0,30):[],
-              orders:Array.isArray(context?.orders)?context.orders.slice(0,30):[],
+              orders:Array.isArray(context?.orders)?context.orders.filter(o=>o.status!=='Concluída'||cleanField(o.findings)||cleanField(o.cause||o.diagnosis)||cleanField(o.tests)||cleanField(o.solution)).slice(0,30):[],
               diagnostics:Array.isArray(context?.diagnostics)?context.diagnostics.slice(0,30):[],
               technicalMemory:Array.isArray(context?.technicalMemory)?context.technicalMemory.slice(0,30):[],
               preventives:Array.isArray(context?.preventives)?context.preventives.slice(0,30):[],
