@@ -1,0 +1,58 @@
+name: Build RVTEC 1.6.6 Android OpenRouter APK
+on:
+  push:
+    branches: [ ui/openrouter-chat-visual-165 ]
+    paths:
+      - '.github/workflows/build-rvtec-166-openrouter.yml'
+      - 'patches/rvtec-166-visual.patch.gz.b64'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract preserved Android 1.6.2 base
+        run: |
+          set -euo pipefail
+          unzip -q 'RVTEC_1.6.2_ALERTA_OS_FONTE.zip' -d .
+          test -s RVTEC_Android/app/src/main/assets/index.html
+          test -s RVTEC_Android/app/build.gradle
+      - name: Apply complete 1.6.6 OpenRouter, Apontamento and visual patch
+        run: |
+          set -euo pipefail
+          base64 -d patches/rvtec-166-visual.patch.gz.b64 | gzip -d > /tmp/rvtec-166-visual.patch
+          patch --batch --forward -p0 < /tmp/rvtec-166-visual.patch
+          sed -i "s/versionCode 161/versionCode 166/; s/versionName '1.6.2'/versionName '1.6.6'/" RVTEC_Android/app/build.gradle
+          grep -q "versionName '1.6.6'" RVTEC_Android/app/build.gradle
+          grep -q 'rvtec-openrouter-native-165' RVTEC_Android/app/src/main/assets/index.html
+          grep -q 'rvtec-apontamento-style' RVTEC_Android/app/src/main/assets/index.html
+          grep -q 'rvtec-models-toggle' RVTEC_Android/app/src/main/assets/index.html
+          grep -q 'rvtec-visual-166' RVTEC_Android/app/src/main/assets/index.html
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile Android APK
+        working-directory: RVTEC_Android
+        run: gradle assembleDebug --stacktrace
+      - name: Validate APK
+        working-directory: RVTEC_Android
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -t "$APK"
+          sha256sum "$APK"
+          ls -lh "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.6.6-OPENROUTER-APK-TESTE
+          path: RVTEC_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
