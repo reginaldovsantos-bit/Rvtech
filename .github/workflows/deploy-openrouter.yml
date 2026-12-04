@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL="https://rvtec-ia.reginaldovsantos.workers.dev"
+          URL="https://rvtec-openrouter.reginaldovsantos.workers.dev"
           CODE="$(curl -sS -o /tmp/health.json -w '%{http_code}' "$URL/health")"
           cat /tmp/health.json
           test "$CODE" = "200"
