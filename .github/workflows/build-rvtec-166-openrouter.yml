@@ -1,4 +1,4 @@
-name: Build RVTEC 1.6.7 Android OpenRouter APK
+name: Build RVTEC 1.6.7 Android OpenRouter APK (compact panel fix)
 on:
   push:
     branches: [ ui/openrouter-chat-visual-165 ]
