@@ -5,7 +5,7 @@ on:
     paths:
       - '.github/workflows/build-rvtec-166-openrouter.yml'
       - 'patches/rvtec-166-visual.patch.gz.b64'
-      - 'patches/rvtec-166-fix-orders.patch.gz.b64'
+      - 'patches/rvtec-166-fix-orders.patch'
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,8 +32,7 @@ jobs:
           grep -q 'rvtec-apontamento-style' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'rvtec-models-toggle' RVTEC_Android/app/src/main/assets/index.html
           grep -q 'rvtec-visual-166' RVTEC_Android/app/src/main/assets/index.html
-          base64 -d patches/rvtec-166-fix-orders.patch.gz.b64 | gzip -d > /tmp/rvtec-166-fix-orders.patch
-          patch --batch --forward -p0 < /tmp/rvtec-166-fix-orders.patch
+          patch --batch --forward -p0 < patches/rvtec-166-fix-orders.patch
           grep -q 'rvtecApSearch' RVTEC_Android/app/src/main/assets/index.html
       - uses: actions/setup-java@v4
         with:
