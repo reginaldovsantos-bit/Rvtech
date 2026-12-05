@@ -1,11 +1,26 @@
 const APP_ORIGIN = "https://reginaldovsantos-bit.github.io";
 
-// Modelos OpenRouter autorizados para diagnóstico e análise técnica.
-const RVTEC_MODELS = [
-  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "NVIDIA Nemotron 3 Ultra (gratuito, principal)" },
-  { id: "nvidia/nemotron-3.5-super-vl:free", name: "NVIDIA Nemotron 3.5 Super VL (gratuito, visão)" }
-];
-const RVTEC_MODEL_IDS = new Set(RVTEC_MODELS.map(model => model.id));
+// Catálogo dinâmico: até 50 modelos gratuitos publicados no OpenRouter.
+const MODEL_LIMIT = 50;
+async function getRvtecModels(env) {
+  const response = await fetch("https://openrouter.ai/api/v1/models", {
+    headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "HTTP-Referer": APP_ORIGIN, "X-OpenRouter-Title": "RVTEC" }
+  });
+  if (!response.ok) throw new Error("Não foi possível carregar o catálogo OpenRouter (HTTP " + response.status + ").");
+  const payload = await response.json();
+  const models = Array.isArray(payload.data) ? payload.data : [];
+  const free = models.filter(model => {
+    const p = model.pricing || {};
+    return typeof model.id === "string" && model.id.length > 0 &&
+      Number(p.prompt) === 0 && Number(p.completion) === 0;
+  });
+  free.sort((a, b) => {
+    const an = /^nvidia\//i.test(a.id) ? 0 : 1;
+    const bn = /^nvidia\//i.test(b.id) ? 0 : 1;
+    return an - bn || String(a.name || a.id).localeCompare(String(b.name || b.id));
+  });
+  return free.slice(0, MODEL_LIMIT).map(model => ({ id: model.id, name: model.name || model.id, context_length: model.context_length || null }));
+}
 
 function json(data, status, cors) {
   return new Response(JSON.stringify(data), {
@@ -137,13 +152,8 @@ export default {
       await verifyRvtecUser(request, env);
 
       if (url.pathname === "/models" && request.method === "GET") {
-        // Lista local: evita consultar o catálogo inteiro do OpenRouter a cada abertura.
-        // Os IDs são os mesmos permitidos pelo endpoint /chat.
-        const models = RVTEC_MODELS.map(model => ({
-          id: model.id,
-          name: model.name
-        }));
-        return json({ data: models }, 200, cors);
+        const models = await getRvtecModels(env);
+        return json({ data: models, count: models.length, limit: MODEL_LIMIT, source: "OpenRouter API" }, 200, cors);
       }
 
       if (url.pathname === "/chat" && request.method === "POST") {
@@ -159,8 +169,10 @@ export default {
         } else {
           models = [String(body.model || "nvidia/nemotron-3-ultra-550b-a55b:free").trim()];
         }
-        if (models.some(m => typeof m !== "string" || !RVTEC_MODEL_IDS.has(m))) {
-          return json({ error: "Modelo não autorizado. Atualize a lista de modelos do RVTEC." }, 400, cors);
+        const availableModels = await getRvtecModels(env);
+        const allowedIds = new Set(availableModels.map(model => model.id));
+        if (models.some(m => typeof m !== "string" || !allowedIds.has(m))) {
+          return json({ error: "Modelo não disponível no catálogo gratuito atual do OpenRouter. Atualize a lista de modelos." }, 400, cors);
         }
         // Execução sequencial para evitar excesso de requisições simultâneas no plano gratuito.
         const results = [];
