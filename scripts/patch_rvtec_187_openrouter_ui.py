@@ -71,6 +71,14 @@ def patch(path: Path) -> None:
         raise SystemExit("ERRO: alias Gemini Hydrogen antigo ainda existe.")
     if "model:'openrouter/auto'" in html or 'model:"openrouter/auto"' in html:
         raise SystemExit("ERRO: modelo automático genérico ainda existe.")
+    # Keep the stopped-machine dashboard alert visible for 10 seconds per machine.
+    old_rotation = "setInterval(rvtecRotateDashboardOrderAlert,2500)"
+    new_rotation = "setInterval(rvtecRotateDashboardOrderAlert,10000)"
+    if old_rotation in html:
+        html = html.replace(old_rotation, new_rotation, 1)
+    elif new_rotation not in html:
+        raise SystemExit("ERRO: temporizador de alternância das máquinas paradas não encontrado.")
+
     if html == original:
         raise SystemExit("ERRO: nenhuma alteração aplicada.")
     if "<title>RVTEC 1.8.7</title>" not in html:
