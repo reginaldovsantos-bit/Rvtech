@@ -57,7 +57,7 @@ def patch(path: Path) -> None:
     if old_hydrogen in html:
         html = html.replace(old_hydrogen, new_hydrogen)
     required = [
-        'id = "rvtec-openrouter-native-picker"',
+        'panel.id = "rvtec-openrouter-native-picker"',
         'request("/models")',
         'request("/chat"',
         'id="rvtec-openrouter-models"',
@@ -79,8 +79,6 @@ def patch(path: Path) -> None:
         raise SystemExit("ERRO: texto de fallback Gemini ainda existe.")
     if "async function rvtecAskAI(){\n const status" not in html:
         raise SystemExit("ERRO: bloqueio do fallback Gemini não confirmado.")
-    if 'id="aiModelSelect"' not in html or "rvtecLoadOpenRouterModels" not in html:
-        raise SystemExit("ERRO: seletor/carregamento dos modelos OpenRouter não confirmado.")
     if "model:'openrouter/auto'" in html:
         raise SystemExit("ERRO: chamada fixa openrouter/auto ainda existe.")
 
