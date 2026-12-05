@@ -195,6 +195,13 @@ function rvtecSaveProductionRecord(){
 .rvtec-os-ai-diagnosis{display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-height:30px!important;padding:5px 9px!important;margin:4px 0!important;font-size:11px!important;font-weight:600!important;line-height:1.1!important;border:1px solid var(--primary,#1877b9)!important;border-radius:8px!important;background:transparent!important;color:var(--primary,#1877b9)!important}
 </style>
 <script id="rvtec-os-ai-diagnosis">
+const rvtecOriginalAcknowledgeOrder=window.rvtecAcknowledgeOrder;
+if(typeof rvtecOriginalAcknowledgeOrder==='function'){
+ window.rvtecAcknowledgeOrder=function(id){
+  rvtecOriginalAcknowledgeOrder(id);
+  if(typeof rvtecRenderOrders==='function')rvtecRenderOrders();
+ };
+}
 async function rvtecRequestOrderDiagnosis(id){
  const o=(db.orders||[]).find(x=>String(x.id)===String(id));
  if(!o||o.status!=='Em atendimento'||!o.acknowledgedAt)return alert('O diagnóstico IA fica disponível após aceitar a OS.');
