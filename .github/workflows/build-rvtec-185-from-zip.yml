@@ -7,6 +7,7 @@ on:
       - 'RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip'
       - '.github/workflows/build-rvtec-185-from-zip.yml'
       - 'scripts/patch_rvtec_187_openrouter_ui.py'
+      - 'scripts/remove_hydrogen_firebase_ai.py'
       - 'scripts/patch_machine122_qr_attendance.py'
       - 'scripts/patch_machine122_no_qr_label.py'
       - 'scripts/patch_machine122_no_qr_exception.py'
@@ -105,6 +106,13 @@ jobs:
       - name: Correct RVTEC 1.8.7 OpenRouter chat labels and fallback
         working-directory: ${{ runner.temp }}/rvtec-src
         run: python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_openrouter_ui.py"
+
+      - name: Remove Google Gemini Hydrogen and Firebase AI Logic
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/remove_hydrogen_firebase_ai.py"
+          ! grep -qi 'google/gemini-hydrogen-latest' app/src/main/assets/index.html
+          ! grep -qi 'firebase-ai' app/build.gradle
 
       - name: Require QR scan for Machine 122 attendance
         working-directory: ${{ runner.temp }}/rvtec-src
