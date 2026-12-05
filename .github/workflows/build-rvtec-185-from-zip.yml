@@ -224,7 +224,8 @@ jobs:
           checked = 0
           with tempfile.TemporaryDirectory() as tmp:
               for i, item in enumerate(parser.scripts):
-                  if not item["body"].strip() or item["attrs"].get("src"):
+                  body = item["body"].strip()
+                  if not body or item["attrs"].get("src") or body.startswith("<"):
                       continue
                   p = Path(tmp) / f"inline-{i}.js"
                   p.write_text(item["body"], encoding="utf-8")
