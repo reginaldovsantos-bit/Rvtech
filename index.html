@@ -1365,8 +1365,19 @@ rvtecRenderOrders=function(){
   const priorRender=window.render;
   if(typeof priorRender==='function')window.render=function(){priorRender();applyStopOrderColors();};
   window.rvtecApplyStopOrderColors=applyStopOrderColors;
-  document.addEventListener('DOMContentLoaded',applyStopOrderColors);
-  setInterval(applyStopOrderColors,2000);
+  let waitingStopIndex=0;
+  function rotateWaitingStopCards(){
+    const cards=[...document.querySelectorAll('#stopList .item.rvtec-stop-waiting')];
+    document.querySelectorAll('#stopList .item').forEach(card=>{card.style.display='';});
+    if(cards.length<2){waitingStopIndex=0;return;}
+    waitingStopIndex=waitingStopIndex%cards.length;
+    cards.forEach((card,index)=>{card.style.display=index===waitingStopIndex?'':'none';});
+    waitingStopIndex=(waitingStopIndex+1)%cards.length;
+  }
+  document.addEventListener('DOMContentLoaded',()=>{applyStopOrderColors();rotateWaitingStopCards();});
+  setInterval(()=>{applyStopOrderColors();rotateWaitingStopCards();},10000);
+  const stopList=document.getElementById('stopList');
+  if(stopList)new MutationObserver(()=>rotateWaitingStopCards()).observe(stopList,{childList:true,subtree:true});
 })();
 </script>
 
