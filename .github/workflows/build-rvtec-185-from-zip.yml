@@ -116,6 +116,27 @@ jobs:
           grep -q 'ATENDIMENTO SEM QR CODE' app/src/main/assets/index.html
           python3 "$GITHUB_WORKSPACE/scripts/patch_machine122_no_qr_exception.py" app/src/main/assets/index.html
           grep -q 'rvtec-machine122-no-qr-exception' app/src/main/assets/index.html
+      - name: Audit remaining Firebase and retired AI dependencies
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 - <<'PY' | tee /tmp/rvtec-dependency-audit.txt
+          from pathlib import Path
+          import re
+          roots=[Path('app/src/main'),Path('app/build.gradle'),Path('build.gradle'),Path('settings.gradle')]
+          patterns=re.compile(r'gemini|Firebase AI Logic|firebase-ai|app.?check|firestore|FirebaseFirestore|rvtecGemini',re.I)
+          for root in roots:
+              files=[root] if root.is_file() else list(root.rglob('*')) if root.exists() else []
+              for p in files:
+                  if not p.is_file() or p.suffix.lower() not in {'.java','.kt','.gradle','.kts','.xml','.html','.js','.json'}: continue
+                  try: lines=p.read_text(encoding='utf-8',errors='ignore').splitlines()
+                  except Exception: continue
+                  hits=[(i+1,line.strip()[:260]) for i,line in enumerate(lines) if patterns.search(line)]
+                  if hits:
+                      print(f'\\n### {p}')
+                      for n,line in hits[:100]: print(f'{n}: {line}')
+          PY
+          cat /tmp/rvtec-dependency-audit.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Validate RVTEC 1.8.7 OpenRouter source
         working-directory: ${{ runner.temp }}/rvtec-src
         run: python3 scripts/validate_rvtec.py
