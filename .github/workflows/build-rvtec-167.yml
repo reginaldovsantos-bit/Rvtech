@@ -3,7 +3,7 @@ name: RVTEC 1.6.7 Android APK
 on:
   push:
     paths:
-      - 'RVTEC_1.6.7_FONTE_OPENROUTER_QR_ABCPRIORIDADE.zip'
+      - 'RVTEC_1.6.7_FONTE_CORRIGIDA_PARA_BUILD.zip'
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
       - name: Extract source
         run: |
           mkdir -p "$RUNNER_TEMP/rvtec-src"
-          unzip -q RVTEC_1.6.7_FONTE_OPENROUTER_QR_ABCPRIORIDADE.zip -d "$RUNNER_TEMP/rvtec-src"
+          unzip -q RVTEC_1.6.7_FONTE_CORRIGIDA_PARA_BUILD.zip -d "$RUNNER_TEMP/rvtec-src"
           ROOT="$(find "$RUNNER_TEMP/rvtec-src" -name settings.gradle -printf '%h\n' | head -1)"
           test -n "$ROOT"
           test -f "$ROOT/app/build.gradle"
