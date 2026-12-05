@@ -13,7 +13,7 @@ def patch(path: Path) -> None:
         "Selecione um modelo para usar OpenRouter. Sem seleção, o envio usa Gemini nativo.":
             "A conversa técnica usa exclusivamente OpenRouter. Selecione um dos modelos disponíveis.",
         "// Assistente IA RVTEC: chamada direta via Firebase AI Logic + Gemini Developer API.":
-            "// Conversa técnica RVTEC via OpenRouter. Gemini nativo permanece apenas nos recursos específicos de imagem.",
+            "// Conversa técnica RVTEC exclusivamente via OpenRouter.",
         "$('aiStatus').textContent='Consultando Gemini…';":
             "$('aiStatus').textContent='Preparando consulta OpenRouter…';",
         "throw new Error('O Gemini não retornou resposta.');":
