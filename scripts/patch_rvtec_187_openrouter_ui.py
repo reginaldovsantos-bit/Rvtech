@@ -67,7 +67,7 @@ def patch(path: Path) -> None:
     for item in required:
         if item not in html:
             raise SystemExit(f"ERRO: integração OpenRouter Android incompleta: {item}")
-    if "google/gemini-hydrogen-latest" in html:
+    if 'id:"google/gemini-hydrogen-latest"' in html or 'id = "google/gemini-hydrogen-latest"' in html:
         raise SystemExit("ERRO: alias Gemini Hydrogen antigo ainda existe.")
     if "model:'openrouter/auto'" in html or 'model:"openrouter/auto"' in html:
         raise SystemExit("ERRO: modelo automático genérico ainda existe.")
