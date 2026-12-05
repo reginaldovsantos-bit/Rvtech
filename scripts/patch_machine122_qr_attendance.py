@@ -46,7 +46,7 @@ JS = r"""
       const o=(db.orders||[]).find(x=>String(x.id)===String(id));
       const m=o&&machineById(o.machine);
       if(m&&isPilot(m)){
-        if(!requirePresence(m))return;
+        if(o.qrAttendanceMode!=='without_qr'&&!requirePresence(m))return;
         o.qrPresenceAt=sessionStorage.getItem('rvtecQrPresenceAt:'+String(m.id))||new Date().toISOString();
         o.qrPresenceConfirmed=true;
       }
@@ -60,8 +60,8 @@ JS = r"""
     window.rvtecStartFromApontamento=function(id){
       const o=(db.orders||[]).find(x=>String(x.id)===String(id));
       const m=o&&machineById(o.machine);
-      if(m&&isPilot(m)&&!requirePresence(m))return;
-      if(m&&isPilot(m)){o.qrPresenceConfirmed=true;o.qrPresenceAt=sessionStorage.getItem('rvtecQrPresenceAt:'+String(m.id))||new Date().toISOString();}
+      if(m&&isPilot(m)&&o.qrAttendanceMode!=='without_qr'&&!requirePresence(m))return;
+      if(m&&isPilot(m)&&o.qrAttendanceMode!=='without_qr'){o.qrPresenceConfirmed=true;o.qrPresenceAt=sessionStorage.getItem('rvtecQrPresenceAt:'+String(m.id))||new Date().toISOString();}
       return originalStart.apply(this,arguments);
     };
   }
