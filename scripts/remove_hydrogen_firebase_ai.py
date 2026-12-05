@@ -58,11 +58,25 @@ for line in [
 java = java.replace("    private GenerativeModelFutures gemini;\n", "")
 java = java.replace('            GenerativeModel model = FirebaseAI.getInstance(app, GenerativeBackend.googleAI())\n                    .generativeModel("gemini-4-hydrogen");\n            gemini = GenerativeModelFutures.from(model);\n', "")
 java = java.replace('new GeminiBridge()', 'new NativeBridge()')
-java = java.replace('private class GeminiBridge {', 'private class NativeBridge {')
-java = remove_method(java, "    private void sendPartResult(")
-java = remove_method(java, "        public void identifyPhoto(")
-java = remove_method(java, "        public void ask(")
-java = remove_method(java, "    private void sendResult(")
+# Retain only the native photo picker and App Check token bridge methods.
+class_start = java.find("    private class GeminiBridge {")
+class_end = java.find("\n    }\n\n    private void sendAppCheckTokenResult", class_start)
+if class_start < 0 or class_end < 0:
+    raise SystemExit("Não foi possível localizar a ponte nativa antiga.")
+old_class = java[class_start:class_end + len("\n    }")]
+choose_start = old_class.find("        @JavascriptInterface\n        public void choosePhoto(")
+choose_end = old_class.find("\n\n        @JavascriptInterface\n        public void identifyPhoto(", choose_start)
+check_start = old_class.find("        @JavascriptInterface\n        public void getAppCheckToken(")
+check_end = old_class.find("\n\n        @JavascriptInterface\n        public void ask(", check_start)
+if min(choose_start, choose_end, check_start, check_end) < 0:
+    raise SystemExit("Não foi possível preservar câmera/galeria e App Check.")
+choose_method = old_class[choose_start:choose_end]
+check_method = old_class[check_start:check_end]
+new_class = "    private class NativeBridge {\n" + choose_method + "\n\n" + check_method + "\n    }"
+java = java[:class_start] + new_class + java[class_end + len("\n    }"):]
+# Delete obsolete callbacks to Firebase Gemini; no AI methods remain in the Android bridge.
+java = re.sub(r"    private void sendPartResult\(.*?\n    }\n\n", "", java, count=1, flags=re.S)
+java = re.sub(r"    private void sendResult\(.*?\n    }\n\n", "", java, count=1, flags=re.S)
 if "gemini" in java.lower() or "FirebaseAI" in java or "GenerativeModel" in java:
     raise SystemExit("Ainda existe referência nativa ao Gemini/Firebase AI Logic.")
 if "getAppCheckToken" not in java or "choosePhoto" not in java:
