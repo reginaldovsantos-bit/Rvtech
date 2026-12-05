@@ -10,7 +10,7 @@ def patch(path: Path) -> None:
     replacements = {
         "<title>RVTEC 1.8.5</title>": "<title>RVTEC 1.8.7</title>",
         "Selecione um modelo para usar OpenRouter. Sem seleção, o envio usa Gemini nativo.":
-            "A conversa técnica usa OpenRouter. Selecione um dos modelos disponíveis; a identificação de peças por foto continua usando Gemini.",
+            "A conversa técnica usa exclusivamente OpenRouter. Selecione um dos modelos disponíveis.",
         "// Assistente IA RVTEC: chamada direta via Firebase AI Logic + Gemini Developer API.":
             "// Conversa técnica RVTEC via OpenRouter. Gemini nativo permanece apenas nos recursos específicos de imagem.",
         "$('aiStatus').textContent='Consultando Gemini…';":
@@ -46,16 +46,10 @@ def patch(path: Path) -> None:
         raise SystemExit("ERRO: campo de pergunta da IA não encontrado para inserir seletor.")
     html = html.replace(label, selector, 1)
 
-    # The Android source already contains the native OpenRouter picker
-    # (rvtec-openrouter-native-185). Keep that implementation and align the
-    # Gemini Hydrogen ID with the Worker allow-list alias.
+    # The Android source contains the native OpenRouter picker. Gemini is not an allowed provider or fallback.
     worker = 'const WORKER = "https://rvtec-openrouter.reginaldovsantos.workers.dev";'
     if worker not in html:
         raise SystemExit("ERRO: bloco nativo OpenRouter/URL do Worker não encontrado no HTML Android.")
-    old_hydrogen = "google/gemini-hydrogen-latest"
-    new_hydrogen = "~google/gemini-hydrogen-latest"
-    if old_hydrogen in html:
-        html = html.replace(old_hydrogen, new_hydrogen)
     required = [
         'panel.id = "rvtec-openrouter-native-picker"',
         'request("/models")',
@@ -67,8 +61,6 @@ def patch(path: Path) -> None:
     for item in required:
         if item not in html:
             raise SystemExit(f"ERRO: integração OpenRouter Android incompleta: {item}")
-    if 'id:"google/gemini-hydrogen-latest"' in html or 'id = "google/gemini-hydrogen-latest"' in html:
-        raise SystemExit("ERRO: alias Gemini Hydrogen antigo ainda existe.")
     if "model:'openrouter/auto'" in html or 'model:"openrouter/auto"' in html:
         raise SystemExit("ERRO: modelo automático genérico ainda existe.")
     # Keep the stopped-machine dashboard alert visible for 10 seconds per machine.
