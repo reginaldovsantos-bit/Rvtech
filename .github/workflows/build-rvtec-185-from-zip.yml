@@ -85,8 +85,10 @@ jobs:
           NEW="app/build/outputs/apk/debug/app-debug.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD" > "$RUNNER_TEMP/old-cert.txt"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$NEW" > "$RUNNER_TEMP/new-cert.txt"
-          OLD_CERT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/old-cert.txt" | head -1 | awk '{print $4}')
+          OLD_CERT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/old-cert.txt" | head -1 | awk '{print $6}')
           NEW_CERT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/new-cert.txt" | head -1 | awk '{print $4}')
+          test -n "$OLD_CERT"
+          test -n "$NEW_CERT"
           printf 'Previous certificate SHA-256: %s\nNew certificate SHA-256: %s\n' "$OLD_CERT" "$NEW_CERT" | tee "$RUNNER_TEMP/signing-comparison.txt"
           if [ "$OLD_CERT" = "$NEW_CERT" ]; then
             echo 'UPDATE_SIGNATURE_COMPATIBLE=true' | tee -a "$RUNNER_TEMP/signing-comparison.txt"
