@@ -32,6 +32,7 @@ def patch(path: Path) -> None:
         legacy_end = html.find("</script>", legacy_start)
         if legacy_end < 0: raise SystemExit("ERRO: bloco legado de IA nativa sem fechamento.")
         html = html[:legacy_start] + "/* Integração antiga removida: OpenRouter é o único provedor. */\n" + html[legacy_end + len("</script>"): ]
+    html = html.replace("// Assistente IA RVTEC: chamada direta via Firebase AI Logic + Gemini Developer API.", "// Assistente IA RVTEC: provedor exclusivo OpenRouter.")
     html = html.replace("const RVTEC_AI_MODEL = 'gemini-2.5-flash';", "const RVTEC_AI_PROVIDER = 'openrouter';")
     # Disable photo identification until a tested OpenRouter vision implementation is available.
     photo_start = "async function rvtecAnalyzePart(){"
@@ -50,9 +51,7 @@ def patch(path: Path) -> None:
     html = html.replace('if(state.models.length!==3) throw new Error("O Worker não retornou os três modelos configurados.");', 'if(state.models.length!==2) throw new Error("O Worker não retornou os dois modelos configurados.");')
     html = html.replace('status.textContent="3 modelos OpenRouter carregados. Modelo principal selecionado automaticamente.";', 'status.textContent="2 modelos OpenRouter carregados. Modelo principal selecionado automaticamente.";')
 
-    # The capture-phase OpenRouter handler owns the chat send button. This guard
-    # prevents the legacy Gemini chat function from becoming a silent fallback
-    # if the OpenRouter handler is not installed. Photo identification is untouched.
+    # The OpenRouter handler exclusively owns the technical chat send action.
     start = "async function rvtecAskAI(){"
     end = "\n\nlet rvtecSelectedPhoto="
     a = html.find(start)
