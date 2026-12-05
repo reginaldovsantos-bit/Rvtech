@@ -4,7 +4,7 @@ p = Path("app/src/main/assets/index.html")
 html = p.read_text(encoding="utf-8")
 
 css = """
-/* RVTEC 1.8.7 — cores padronizadas em painel, máquinas e paradas */
+/* RVTEC 1.8.7 — cores de estado das paradas */
 .rvtec-stop-card{border:2px solid transparent;border-radius:14px;padding:12px;transition:background-color .2s,border-color .2s}
 .rvtec-stop-state{display:inline-flex;align-items:center;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:900;letter-spacing:.03em;margin:0 0 9px}
 .rvtec-stop-card.rvtec-stop-red{background:#fff0f0;border-color:#c62828}
