@@ -1,0 +1,95 @@
+name: RVTEC 1.8.5 OpenRouter — APK com paradas por cores
+
+on:
+  push:
+    branches: [ "build/rvtec-185-openrouter-paradas-cores" ]
+    paths:
+      - ".github/workflows/build-rvtec-185-openrouter-cores.yml"
+      - "scripts/patch_rvtec_185_stop_colors.py"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extrair fonte Android 1.8.5 OpenRouter
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rvtec"
+          unzip -q RVTEC_1.8.5_ANDROID_OPENROUTER_CI.zip -d "$RUNNER_TEMP/rvtec"
+          test -f "$RUNNER_TEMP/rvtec/settings.gradle"
+          test -f "$RUNNER_TEMP/rvtec/app/src/main/assets/index.html"
+          test -f "$RUNNER_TEMP/rvtec/app/src/main/AndroidManifest.xml"
+
+      - name: Aplicar cores às paradas sem alterar IA
+        run: |
+          set -euo pipefail
+          cp scripts/patch_rvtec_185_stop_colors.py "$RUNNER_TEMP/rvtec/patch.py"
+          cd "$RUNNER_TEMP/rvtec"
+          python3 patch.py
+
+      - name: Validar versão, pacote e OpenRouter
+        working-directory: ${{ runner.temp }}/rvtec
+        run: |
+          set -euo pipefail
+          grep -q "versionCode 185" app/build.gradle
+          grep -q "versionName '1.8.5'" app/build.gradle
+          grep -q "applicationId 'com.rvtec.manutencao'" app/build.gradle
+          grep -q "rvtec-openrouter.reginaldovsantos.workers.dev" app/src/main/assets/index.html
+          grep -q 'request("/models")' app/src/main/assets/index.html
+          grep -q 'request("/chat"' app/src/main/assets/index.html
+          grep -q 'nvidia/nemotron-3-ultra-550b-a55b:free' app/src/main/assets/index.html
+          grep -q 'rvtec-stop-card rvtec-stop-' app/src/main/assets/index.html
+          ! grep -q 'RVTEC_HTML_PREVIEW=true' app/src/main/assets/index.html
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
+      - name: Compilar APK
+        working-directory: ${{ runner.temp }}/rvtec
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace assembleDebug
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/rvtec-badging.txt"
+          grep -q "package: name='com.rvtec.manutencao'" "$RUNNER_TEMP/rvtec-badging.txt"
+          grep -q "versionName='1.8.5'" "$RUNNER_TEMP/rvtec-badging.txt"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/rvtec-sha256.txt"
+
+      - name: Publicar APK para instalação de teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.8.5-OpenRouter-Paradas-Cores-APK
+          path: ${{ runner.temp }}/rvtec/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publicar resumo da compilação
+        if: always()
+        run: |
+          {
+            echo "## RVTEC 1.8.5 — OpenRouter + paradas por cores"
+            echo "- Fonte: RVTEC_1.8.5_ANDROID_OPENROUTER_CI.zip"
+            echo "- Versão esperada: 1.8.5 (versionCode 185)"
+            echo "- Assinatura: debug; atualização por cima de outra instalação não garantida."
+            if [ -f "$RUNNER_TEMP/rvtec-sha256.txt" ]; then
+              echo "- SHA-256:"
+              cat "$RUNNER_TEMP/rvtec-sha256.txt"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
