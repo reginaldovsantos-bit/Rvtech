@@ -46,7 +46,7 @@ $('rvtecStoppedMachinesCard').classList.toggle('rvtec-has-stopped',stoppedMachin
 $('sOperatingMachines').textContent=db.machines.filter(m=>rvtecMachineState(m.id).key==='green').length;"""
 if dashboard_old in html and "sOperatingMachines" in html:
     html = html.replace(dashboard_old, dashboard_new, 1)
-elif "rvtec-has-stopped" not in html:
+elif "rvtec-has-stopped" not in html or "sOperatingMachines" not in html:
     raise SystemExit("Trecho do painel geral não encontrado; patch cancelado.")
 
 
