@@ -90,11 +90,12 @@ jobs:
           test -n "$OLD_CERT"
           test -n "$NEW_CERT"
           printf 'Previous certificate SHA-256: %s\nNew certificate SHA-256: %s\n' "$OLD_CERT" "$NEW_CERT" | tee "$RUNNER_TEMP/signing-comparison.txt"
-          if [ "$OLD_CERT" = "$NEW_CERT" ]; then
-            echo 'UPDATE_SIGNATURE_COMPATIBLE=true' | tee -a "$RUNNER_TEMP/signing-comparison.txt"
-          else
-            echo 'UPDATE_SIGNATURE_COMPATIBLE=false' | tee -a "$RUNNER_TEMP/signing-comparison.txt"
+          if [ "$OLD_CERT" != "$NEW_CERT" ]; then
+            echo 'UPDATE_SIGNATURE_COMPATIBLE=false — não pode atualizar por cima do APK anterior.' | tee -a "$RUNNER_TEMP/signing-comparison.txt"
+            cat "$RUNNER_TEMP/signing-comparison.txt" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
+          echo 'UPDATE_SIGNATURE_COMPATIBLE=true' | tee -a "$RUNNER_TEMP/signing-comparison.txt"
           cat "$RUNNER_TEMP/signing-comparison.txt" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload RVTEC 1.8.7 debug APK
