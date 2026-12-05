@@ -23,7 +23,7 @@ source = source.replace(
 )
 source = source.replace(
     '"Nemotron Super VL": "nvidia/nemotron-3.5-super-vl:free" in html,',
-    '"Nemotron Super VL autorizado no Worker": "nvidia/nemotron-3.5-super-vl:free" in worker,'
+    '"Catálogo não preso a Nemotron": "const MODEL_LIMIT = 50" in worker and "nvidia/nemotron-3.5-super-vl:free" not in worker,',
 )
 source = source.replace(
     '"Somente dois modelos NVIDIA": html.count("nvidia/nemotron-") >= 2 and "google/gemini-" not in html,',
