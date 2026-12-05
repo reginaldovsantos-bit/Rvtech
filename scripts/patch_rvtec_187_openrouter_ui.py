@@ -79,6 +79,23 @@ def patch(path: Path) -> None:
     elif new_rotation not in html:
         raise SystemExit("ERRO: temporizador de alternância das máquinas paradas não encontrado.")
 
+    # Replace the legacy large machine cards with the compact colored number grid.
+    if '<div id="machineList"></div>' not in html:
+        raise SystemExit("ERRO: lista antiga de cartões de máquinas não encontrada.")
+    html = html.replace('<div id="machineList"></div>', '<div id="machineList" class="hidden" aria-hidden="true"></div>', 1)
+    compact_css = '''
+/* RVTEC compact machine selector: colored tiles, number only */
+#rvtecMachineGrid,.rvtec-machine-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:7px!important}
+#machineList{display:none!important}
+#rvtecMachineGrid .rvtec-machine-tile small,.rvtec-machine-grid .rvtec-machine-tile small{display:none!important}
+#rvtecMachineGrid .rvtec-machine-tile,.rvtec-machine-grid .rvtec-machine-tile{min-height:58px!important;padding:6px 2px!important;border-radius:10px!important}
+#rvtecMachineGrid .rvtec-machine-tile strong,.rvtec-machine-grid .rvtec-machine-tile strong{font-size:clamp(15px,4vw,21px)!important}
+'''
+    if '/* RVTEC compact machine selector: colored tiles, number only */' not in html:
+        html = html.replace('</style>', compact_css + '\\n</style>', 1)
+    old_small = "<small>${st.key==='green'?'OPERAÇÃO':st.label}</small>"
+    if old_small in html:
+        html = html.replace(old_small, '', 1)
     if html == original:
         raise SystemExit("ERRO: nenhuma alteração aplicada.")
     if "<title>RVTEC 1.8.7</title>" not in html:
