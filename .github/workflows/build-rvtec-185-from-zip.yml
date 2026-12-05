@@ -177,6 +177,47 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_validate_openrouter.py"
           python3 scripts/validate_rvtec.py
 
+      - name: Validar HTML, JavaScript e exclusividade OpenRouter
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          set -euo pipefail
+          HTML=app/src/main/assets/index.html
+          test -s "$HTML"
+          ! grep -Eiq 'gemini|Firebase AI Logic|firebase-ai|rvtecGemini' "$HTML"
+          grep -q 'id="rvtec-openrouter-165-runtime"' "$HTML"
+          grep -q 'request("/models")' "$HTML"
+          grep -q 'request("/chat"' "$HTML"
+          grep -q 'onAuthStateChanged' "$HTML"
+          ! grep -q 'rvtec-openrouter-native-185' "$HTML"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          html=Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          scripts=re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.I)
+          checked=0
+          with tempfile.TemporaryDirectory() as tmp:
+              for i, source in enumerate(scripts):
+                  if not source.strip():
+                      continue
+                  p=Path(tmp)/f"inline-{i}.js"
+                  p.write_text(source, encoding="utf-8")
+                  subprocess.run(["node","--check",str(p)],check=True,capture_output=True,text=True)
+                  checked+=1
+          if checked < 5:
+              raise SystemExit(f"Poucos scripts inline verificados: {checked}")
+          print(f"OK: sintaxe validada em {checked} scripts inline.")
+          PY
+          mkdir -p "$RUNNER_TEMP/rvtec-final-source"
+          cp "$HTML" "$RUNNER_TEMP/rvtec-final-source/index.html"
+
+      - name: Publicar HTML final pós-correções
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.8.7-HTML-FINAL-OPENROUTER
+          path: ${{ runner.temp }}/rvtec-final-source/index.html
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build debug APK with Gradle 8.9
         uses: gradle/gradle-build-action@v3
         with:
