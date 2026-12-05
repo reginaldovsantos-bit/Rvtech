@@ -29,7 +29,7 @@ jobs:
       - name: Inspectar fluxo Máquina Parada e Atendimento
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
-          python3 - <<'PY'
+          python3 - <<'PY' | tee /tmp/rvtec-flow-inspection.txt
           from pathlib import Path
           import re
           files = list(Path('app/src/main').rglob('*.html')) + list(Path('app/src/main').rglob('*.js'))
@@ -49,6 +49,26 @@ jobs:
                           print('... limite de diagnóstico atingido ...')
                           break
           PY
+
+      - name: Publicar relatório da inspeção do fluxo
+        if: always()
+        run: |
+          if [ -f /tmp/rvtec-flow-inspection.txt ]; then
+            cat /tmp/rvtec-flow-inspection.txt >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Inspeção não gerou relatório." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          mkdir -p "$RUNNER_TEMP/rvtec-inspection"
+          cp /tmp/rvtec-flow-inspection.txt "$RUNNER_TEMP/rvtec-inspection/" 2>/dev/null || true
+
+      - name: Upload relatório da inspeção
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-inspecao-maquina-parada-atendimento
+          path: ${{ runner.temp }}/rvtec-inspection/*
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
