@@ -253,17 +253,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Configurar GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Preparar artefato do site RVTEC 1.8.7
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - name: Publicar RVTEC 1.8.7 online
-        id: deployment
-        uses: actions/deploy-pages@v4
+      # Publicação Pages desativada neste build de teste; o objetivo é gerar somente o APK.
 
       - name: Build debug APK with Gradle 8.9
         uses: gradle/gradle-build-action@v3
