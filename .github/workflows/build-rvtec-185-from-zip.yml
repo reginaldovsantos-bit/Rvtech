@@ -14,6 +14,7 @@ on:
       - 'scripts/patch_machine122_qr_attendance.py'
       - 'scripts/patch_machine122_no_qr_label.py'
       - 'scripts/patch_machine122_no_qr_exception.py'
+      - 'scripts/patch_rvtec_187_stop_colors.py'
 
 permissions:
   contents: read
@@ -133,6 +134,14 @@ jobs:
           grep -q 'ATENDIMENTO SEM QR CODE' app/src/main/assets/index.html
           python3 "$GITHUB_WORKSPACE/scripts/patch_machine122_no_qr_exception.py" app/src/main/assets/index.html
           grep -q 'rvtec-machine122-no-qr-exception' app/src/main/assets/index.html
+
+      - name: Aplicar estados coloridos às paradas 1.8.7
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_stop_colors.py"
+          grep -q 'RVTEC 1.8.7 — cores de estado das paradas' app/src/main/assets/index.html
+          grep -q 'rvtec-stop-card rvtec-stop-' app/src/main/assets/index.html
+          grep -q 'AGUARDANDO TÉCNICO' app/src/main/assets/index.html
       - name: Audit remaining Firebase and retired AI dependencies
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
