@@ -17,7 +17,7 @@ function json(data, status, cors) {
 
 function corsHeaders(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || APP_ORIGIN).split(",").map(x => x.trim());
-  // Android WebView carregando assets locais envia Origin: null; o Worker ainda exige Firebase ID token e perfil ativo.
+  // Android WebView carregando assets locais envia Origin: null; o Worker exige Firebase ID token.
   if (origin === "null") allowed.push("null");
   if (!allowed.includes(origin)) return null;
   return {
@@ -31,9 +31,10 @@ function corsHeaders(origin, env) {
 
 async function verifyRvtecUser(request, env) {
   const auth = request.headers.get("Authorization") || "";
-  const match = auth.match(/^Bearer\s+(.+)$/i);
+  const match = auth.match(/^Bearer\\s+(.+)$/i);
   if (!match) throw new Error("Faça login no RVTEC para usar a IA.");
 
+  // Firebase é usado somente para autenticar a identidade. Não consultar Firestore.
   const idToken = match[1];
   const lookupUrl = `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_WEB_API_KEY}`;
   const lookup = await fetch(lookupUrl, {
@@ -45,20 +46,7 @@ async function verifyRvtecUser(request, env) {
   const account = await lookup.json();
   const user = account.users && account.users[0];
   if (!user || user.disabled) throw new Error("Usuário RVTEC não autorizado.");
-
-  const profileUrl = `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/rvtec_users/${encodeURIComponent(user.localId)}`;
-  const profileResponse = await fetch(profileUrl, {
-    headers: { Authorization: `Bearer ${idToken}` }
-  });
-  if (!profileResponse.ok) throw new Error("Não foi possível validar o perfil no RVTEC.");
-  const profileDoc = await profileResponse.json();
-  const fields = profileDoc.fields || {};
-  const role = fields.role && fields.role.stringValue;
-  const active = fields.active && fields.active.booleanValue;
-  if (active !== true || !["admin", "supervisor", "electrician"].includes(role)) {
-    throw new Error("Seu perfil não tem permissão para usar a IA RVTEC.");
-  }
-  return { uid: user.localId, role };
+  return { uid: user.localId };
 }
 
 function safeContext(context) {
@@ -72,7 +60,7 @@ function safeContext(context) {
 }
 
 async function callOpenRouter(model, question, context, env) {
-  const system = "Você é a RVTEC IA, especialista em manutenção elétrica, eletromecânica e automação industrial, com foco em extrusão de filme plástico. Responda em português brasileiro, de forma direta e técnica, normalmente em 3 a 6 frases e no máximo 120 palavras. Comece pela conclusão ou ação mais importante. Use no máximo 3 tópicos curtos; evite introduções, repetições, tabelas e explicações longas. Só detalhe etapas quando forem necessárias para executar o diagnóstico com segurança. Diferencie fato confirmado de hipótese. Se faltarem dados, peça apenas a medição ou informação essencial; nunca invente valores, códigos, parâmetros ou resultados. Não trate registros vagos/incompletos como soluções comprovadas. Em intervenções elétricas, exija bloqueio, etiquetagem e confirmação de ausência de tensão; nunca recomende trabalho energizado.";
+  const system = "Você é a RVTEC OpenRouter Nativo, especialista em manutenção elétrica, eletromecânica e automação industrial, com foco em extrusão de filme plástico. Responda em português brasileiro, de forma direta e técnica, normalmente em 3 a 6 frases e no máximo 120 palavras. Comece pela conclusão ou ação mais importante. Use no máximo 3 tópicos curtos; evite introduções, repetições, tabelas e explicações longas. Só detalhe etapas quando forem necessárias para executar o diagnóstico com segurança. Diferencie fato confirmado de hipótese. Se faltarem dados, peça apenas a medição ou informação essencial; nunca invente valores, códigos, parâmetros ou resultados. Não trate registros vagos/incompletos como soluções comprovadas. Em intervenções elétricas, exija bloqueio, etiquetagem e confirmação de ausência de tensão; nunca recomende trabalho energizado.";
   const user = "Pergunta do técnico:\n" + question + "\n\nContexto operacional autorizado do RVTEC:\n" + JSON.stringify(context);
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -132,16 +120,16 @@ export default {
       const configured = {
         openRouter: Boolean(env.OPENROUTER_API_KEY),
         firebaseWebApiKey: Boolean(env.FIREBASE_WEB_API_KEY),
-        firebaseProjectId: Boolean(env.FIREBASE_PROJECT_ID)
+        firebaseProjectId: false
       };
-      const ready = Object.values(configured).every(Boolean);
+      const ready = configured.openRouter && configured.firebaseWebApiKey;
       return json({ ok: true, ready, configured, service: "RVTEC OpenRouter" }, ready ? 200 : 503, healthCors);
     }
 
     const cors = corsHeaders(origin, env);
     if (!cors) return json({ error: "Origem não autorizada." }, 403, {});
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (!env.OPENROUTER_API_KEY || !env.FIREBASE_WEB_API_KEY || !env.FIREBASE_PROJECT_ID) {
+    if (!env.OPENROUTER_API_KEY || !env.FIREBASE_WEB_API_KEY) {
       return json({ error: "Configure os secrets e variáveis do Worker antes de usar." }, 503, cors);
     }
 
@@ -177,7 +165,7 @@ export default {
           models = Array.isArray(body.models) ? body.models.slice(0, 3) : [];
           if (models.length < 2) return json({ error: "Selecione pelo menos duas IAs para a análise em equipe." }, 400, cors);
         } else {
-          models = [body.model === "openrouter/auto" ? "openrouter/auto" : String(body.model || "").trim()];
+          models = [String(body.model || "nvidia/nemotron-3-ultra-550b-a55b:free").trim()];
         }
         if (models.some(m => typeof m !== "string" || !RVTEC_MODEL_IDS.has(m))) {
           return json({ error: "Modelo não autorizado. Atualize a lista de modelos do RVTEC." }, 400, cors);
