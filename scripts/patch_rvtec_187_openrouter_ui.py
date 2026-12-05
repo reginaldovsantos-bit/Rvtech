@@ -46,58 +46,31 @@ def patch(path: Path) -> None:
         raise SystemExit("ERRO: campo de pergunta da IA não encontrado para inserir seletor.")
     html = html.replace(label, selector, 1)
 
-    # Replace the fixed openrouter/auto request with authenticated model loading
-    # and the exact selected model. Keep the API key exclusively in Cloudflare.
-    marker = "const RVTEC_OPENROUTER_URL='https://rvtec-openrouter.reginaldovsantos.workers.dev';"
-    start = html.find(marker)
-    if start < 0:
-        raise SystemExit("ERRO: URL do Worker OpenRouter não encontrada.")
-    fn_start = html.find("async function rvtecOpenRouterGenerate", start)
-    if fn_start < 0:
-        raise SystemExit("ERRO: função de chamada OpenRouter não encontrada.")
-    fn_end = html.find("\n}", fn_start)
-    if fn_end < 0:
-        raise SystemExit("ERRO: fim da função OpenRouter não encontrado.")
-    fn_end += 2
-    replacement = """const RVTEC_MODEL_FALLBACK=[
- {id:'nvidia/nemotron-3-ultra-550b-a55b:free',name:'NVIDIA Nemotron 3 Ultra — principal gratuito'},
- {id:'~google/gemini-hydrogen-latest',name:'Gemini Hydrogen — pago por uso'},
- {id:'nvidia/nemotron-3.5-super-vl:free',name:'NVIDIA Nemotron 3.5 Super VL — visão gratuita'}
-];
-async function rvtecOpenRouterHeaders(){
- if(!cloudUser||typeof cloudUser.getIdToken!=='function')throw new Error('Sessão Firebase não disponível. Entre novamente no aplicativo.');
- return {'Content-Type':'application/json','Authorization':'Bearer '+await cloudUser.getIdToken()};
-}
-async function rvtecLoadOpenRouterModels(){
- const select=$('aiModelSelect'),status=$('aiModelStatus');if(!select)return;
- try{
-  const response=await fetch(RVTEC_OPENROUTER_URL+'/models',{method:'GET',headers:await rvtecOpenRouterHeaders()});
-  let data={};try{data=await response.json();}catch(_){}
-  if(!response.ok)throw new Error(data.error||('Worker respondeu HTTP '+response.status+'.'));
-  const models=Array.isArray(data.data)?data.data.filter(m=>m&&m.id):[];
-  if(!models.length)throw new Error('Servidor sem modelos disponíveis.');
-  select.innerHTML='';
-  models.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name||m.id;select.appendChild(o);});
-  if(status)status.textContent=models.length+' modelos carregados do OpenRouter.';
- }catch(e){
-  select.innerHTML='';
-  RVTEC_MODEL_FALLBACK.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;select.appendChild(o);});
-  if(status)status.textContent='Catálogo indisponível; modelos configurados exibidos. '+(e.message||e);
- }
-}
-async function rvtecOpenRouterGenerate(question, context){
- const model=$('aiModelSelect')?.value||RVTEC_MODEL_FALLBACK[0].id;
- const response=await fetch(RVTEC_OPENROUTER_URL+'/chat',{
-  method:'POST',headers:await rvtecOpenRouterHeaders(),
-  body:JSON.stringify({question,context,mode:'single',model})
- });
- let data={};try{data=await response.json();}catch(_){}
- if(!response.ok)throw new Error(data.error||('Worker respondeu HTTP '+response.status+'.'));
- if(!data.answer)throw new Error('O Worker não retornou uma resposta válida.');
- return data.answer;
-}
-document.addEventListener('DOMContentLoaded',rvtecLoadOpenRouterModels);"""
-    html = html[:start] + marker + "\n" + replacement + html[fn_end:]
+    # The Android source already contains the native OpenRouter picker
+    # (rvtec-openrouter-native-185). Keep that implementation and align the
+    # Gemini Hydrogen ID with the Worker allow-list alias.
+    worker = 'const WORKER = "https://rvtec-openrouter.reginaldovsantos.workers.dev";'
+    if worker not in html:
+        raise SystemExit("ERRO: bloco nativo OpenRouter/URL do Worker não encontrado no HTML Android.")
+    old_hydrogen = "google/gemini-hydrogen-latest"
+    new_hydrogen = "~google/gemini-hydrogen-latest"
+    if old_hydrogen in html:
+        html = html.replace(old_hydrogen, new_hydrogen)
+    required = [
+        'id = "rvtec-openrouter-native-picker"',
+        'request("/models")',
+        'request("/chat"',
+        'id="rvtec-openrouter-models"',
+        'document.addEventListener("DOMContentLoaded",install',
+        'new MutationObserver(install)'
+    ]
+    for item in required:
+        if item not in html:
+            raise SystemExit(f"ERRO: integração OpenRouter Android incompleta: {item}")
+    if "google/gemini-hydrogen-latest" in html:
+        raise SystemExit("ERRO: alias Gemini Hydrogen antigo ainda existe.")
+    if "model:'openrouter/auto'" in html or 'model:"openrouter/auto"' in html:
+        raise SystemExit("ERRO: modelo automático genérico ainda existe.")
     if html == original:
         raise SystemExit("ERRO: nenhuma alteração aplicada.")
     if "<title>RVTEC 1.8.7</title>" not in html:
