@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the RVTEC 1.8.7 OpenRouter-only conversation UI corrections."""
+"""Apply the RVTEC 1.8.7 OpenRouter-only conversation UI corrections. Fail closed on drift."""
 from pathlib import Path
 import sys
 
