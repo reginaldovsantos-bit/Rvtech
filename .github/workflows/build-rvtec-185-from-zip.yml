@@ -70,6 +70,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Exportar fonte Android para análise
+        run: |
+          mkdir -p "$RUNNER_TEMP/rvtec-source-inspection"
+          cp "$RUNNER_TEMP/rvtec-src/app/src/main/assets/index.html" "$RUNNER_TEMP/rvtec-source-inspection/index.html"
+
+      - name: Upload fonte Android para análise
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-fonte-index-para-correcao
+          path: ${{ runner.temp }}/rvtec-source-inspection/index.html
+          retention-days: 7
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
