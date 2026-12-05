@@ -70,38 +70,19 @@ jobs:
           grep -q "versionCode='187'" "$RUNNER_TEMP/rvtec-badging.txt"
           sha256sum "$APK"
 
-      - name: Compare signing certificate with previous 1.8.7 APK
-        working-directory: ${{ runner.temp }}/rvtec-src
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Registrar aviso sobre assinatura de teste
         run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/previous-apk"
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15911205239/zip" \
-            -o "$RUNNER_TEMP/previous-apk/previous.zip"
-          unzip -oq "$RUNNER_TEMP/previous-apk/previous.zip" -d "$RUNNER_TEMP/previous-apk"
-          OLD="$RUNNER_TEMP/previous-apk/app-debug.apk"
-          NEW="app/build/outputs/apk/debug/app-debug.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD" > "$RUNNER_TEMP/old-cert.txt"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$NEW" > "$RUNNER_TEMP/new-cert.txt"
-          OLD_CERT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/old-cert.txt" | head -1 | awk '{print $6}')
-          NEW_CERT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/new-cert.txt" | head -1 | awk '{print $6}')
-          test -n "$OLD_CERT"
-          test -n "$NEW_CERT"
-          printf 'Previous certificate SHA-256: %s\nNew certificate SHA-256: %s\n' "$OLD_CERT" "$NEW_CERT" | tee "$RUNNER_TEMP/signing-comparison.txt"
-          if [ "$OLD_CERT" != "$NEW_CERT" ]; then
-            echo 'UPDATE_SIGNATURE_COMPATIBLE=false — não pode atualizar por cima do APK anterior.' | tee -a "$RUNNER_TEMP/signing-comparison.txt"
-            cat "$RUNNER_TEMP/signing-comparison.txt" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          echo 'UPDATE_SIGNATURE_COMPATIBLE=true' | tee -a "$RUNNER_TEMP/signing-comparison.txt"
-          cat "$RUNNER_TEMP/signing-comparison.txt" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Assinatura do APK"
+            echo "Este APK foi compilado em modo debug."
+            echo "A chave original de distribuição ainda não foi recuperada."
+            echo "Não instalar por cima de uma versão existente; a compatibilidade de assinatura não está garantida."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload RVTEC 1.8.7 debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.8.7-android-openrouter
+          name: RVTEC-1.8.7-APK-TESTE-OpenRouter
           path: ${{ runner.temp }}/rvtec-src/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
