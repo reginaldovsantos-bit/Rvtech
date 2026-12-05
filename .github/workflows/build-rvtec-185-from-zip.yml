@@ -240,8 +240,8 @@ jobs:
               raise SystemExit(f"Poucos scripts inline verificados: {checked}")
           print(f"OK: sintaxe validada em {checked} scripts inline reais.")
           PY
-          mkdir -p "$RUNNER_TEMP/rvtec-final-source" site
-          cp -a app/src/main/assets/. site/
+          mkdir -p "$RUNNER_TEMP/rvtec-final-source" "$GITHUB_WORKSPACE/site"
+          cp -a app/src/main/assets/. "$GITHUB_WORKSPACE/site/"
           cp "$HTML" "$RUNNER_TEMP/rvtec-final-source/index.html"
           test -s site/index.html
 
