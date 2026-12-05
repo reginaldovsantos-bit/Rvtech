@@ -26,6 +26,30 @@ jobs:
           test -f "$RUNNER_TEMP/rvtec-src/app/build.gradle"
           test -f "$RUNNER_TEMP/rvtec-src/scripts/validate_rvtec.py"
 
+      - name: Inspectar fluxo Máquina Parada e Atendimento
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = list(Path('app/src/main').rglob('*.html')) + list(Path('app/src/main').rglob('*.js'))
+          terms = re.compile(r'm[aá]quina.?parada|atendimento|atender|parada|stop|ordem.?servi[cç]o|apontamento', re.I)
+          for p in files:
+              lines = p.read_text(encoding='utf-8', errors='ignore').splitlines()
+              hits = [i for i, line in enumerate(lines) if terms.search(line)]
+              if hits:
+                  print(f'\\n===== {p} ({len(hits)} ocorrências) =====')
+                  shown = set()
+                  for i in hits:
+                      for j in range(max(0, i-2), min(len(lines), i+3)):
+                          if j not in shown:
+                              print(f'{j+1}: {lines[j][:350]}')
+                              shown.add(j)
+                      if len(shown) > 500:
+                          print('... limite de diagnóstico atingido ...')
+                          break
+          PY
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
