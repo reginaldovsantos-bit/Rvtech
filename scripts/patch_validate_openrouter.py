@@ -27,7 +27,7 @@ source = source.replace(
 )
 source = source.replace(
     '"Somente dois modelos NVIDIA": html.count("nvidia/nemotron-") >= 2 and "google/gemini-" not in html,',
-    '"Somente dois modelos NVIDIA no Worker": len(re.findall(r\'nvidia/nemotron-[^"\\s]+\', worker)) == 2 and "google/gemini-" not in html.lower(),'
+    '"Catálogo dinâmico de até 50 modelos": "const MODEL_LIMIT = 50" in worker and "getRvtecModels" in worker and "RVTEC_MODEL_IDS" not in worker and "google/gemini-" not in worker.lower(),'
 )
 if source == path.read_text(encoding="utf-8") or "RVTEC_WORKER_FILE" not in source:
     raise SystemExit("ERRO: patch do validador não foi aplicado.")
