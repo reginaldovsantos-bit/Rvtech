@@ -167,6 +167,63 @@ function rvtecSaveProductionRecord(){
         html = html.replace("if(id==='graficos')renderCharts();", "if(id==='graficos'){renderCharts();rvtecRenderProductionIndicators();}", 1)
     if 'rvtecProductionStore' not in html:
         raise SystemExit("ERRO: funções de produção não foram inseridas.")
+
+    # Offer a compact, technician-triggered AI diagnosis only after OS acceptance.
+    os_anchor = '<div class="rvtec-os-actions">${open?`<button class="primary" onclick="tab(\'apontamentos\');setTimeout(()=>document.getElementById(\'rvtec-ap-${o.id}\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'}),80)">Abrir apontamento técnico</button>`:\'\'}</div>'
+    os_replacement = '<div class="rvtec-os-actions">${open?`<button class="primary" onclick="tab(\'apontamentos\');setTimeout(()=>document.getElementById(\'rvtec-ap-${o.id}\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'}),80)">Abrir apontamento técnico</button>`:\'\'}${open&&ack&&o.status===\'Em atendimento\'?\'<button type="button" class="rvtec-os-ai-diagnosis" onclick="rvtecRequestOrderDiagnosis(\'+o.id+\')">Diagnóstico IA</button>\':\'\'}</div>'
+    if os_anchor not in html:
+        raise SystemExit("ERRO: área de ações da OS não encontrada para o botão de diagnóstico.")
+    html = html.replace(os_anchor, os_replacement, 1)
+    diagnosis_js = """
+<style id="rvtec-os-ai-diagnosis-style">
+.rvtec-os-ai-diagnosis{display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-height:30px!important;padding:5px 9px!important;margin:4px 0!important;font-size:11px!important;font-weight:600!important;line-height:1.1!important;border:1px solid var(--primary,#1877b9)!important;border-radius:8px!important;background:transparent!important;color:var(--primary,#1877b9)!important}
+</style>
+<script id="rvtec-os-ai-diagnosis">
+async function rvtecRequestOrderDiagnosis(id){
+ const o=(db.orders||[]).find(x=>String(x.id)===String(id));
+ if(!o||o.status!=='Em atendimento'||!o.acknowledgedAt)return alert('O diagnóstico IA fica disponível após aceitar a OS.');
+ const currentName=(userProfile&&userProfile.name)||(cloudUser&&cloudUser.email)||'';
+ if(o.assignee&&currentName&&String(o.assignee).toLowerCase()!==String(currentName).toLowerCase())return alert('Somente o técnico responsável por esta OS pode solicitar o diagnóstico.');
+ const machine=(db.machines||[]).find(m=>String(m.id)===String(o.machine));
+ const relatedStops=(db.stops||[]).filter(s=>String(s.machine)===String(o.machine)).slice(0,10);
+ const relatedOrders=(db.orders||[]).filter(x=>String(x.machine)===String(o.machine)&&String(x.id)!==String(o.id)).slice(0,10);
+ const history=(o.history||[]).slice(-12).map(x=>(x.event||'')+(x.detail?': '+x.detail:'')).join(' | ');
+ const prompt=[
+ 'Faça um diagnóstico técnico orientativo desta ordem de serviço. Não invente medições nem declare causa confirmada sem evidência. Separe hipóteses, verificações seguras, medições necessárias e critérios para confirmar a causa. Respeite procedimentos de segurança e bloqueio/etiquetagem.',
+ 'OS: #'+String(o.id).slice(-5),
+ 'Máquina: '+(machine&&machine.name||o.machine),
+ 'Setor: '+(machine&&machine.sector||o.area||'Não informado'),
+ 'Capacidade: '+(machine&&machine.kgH?machine.kgH+' kg/h':'Não informada'),
+ 'Especialidade: '+(o.specialtyAtAcceptance||o.area||'Não informada'),
+ 'Defeito relatado: '+(o.desc||'Não informado'),
+ 'Diagnóstico já registrado: '+(o.diagnosis||'Nenhum'),
+ 'Histórico desta OS: '+(history||'Sem eventos adicionais'),
+ 'Paradas recentes da máquina: '+JSON.stringify(relatedStops.map(s=>({cause:s.cause,start:s.start,end:s.end,solution:s.solution,notes:s.notes}))),
+ 'OS anteriores da máquina: '+JSON.stringify(relatedOrders.map(x=>({desc:x.desc,diagnosis:x.diagnosis,solution:x.solution,status:x.status})))
+ ].join('\n');
+ const field=document.getElementById('aiQuestion');
+ if(!field)return alert('Campo da IA RVTEC não encontrado.');
+ if(typeof tab==='function')tab('iaRvtec');
+ field.value=prompt;
+ field.focus();
+ const send=document.getElementById('aiSendButton');
+ if(!send)return alert('Botão de envio da IA não encontrado. A pergunta foi preenchida para envio manual.');
+ if(typeof window.rvtecOpenRouterAskWithPrompt==='function'){
+   await window.rvtecOpenRouterAskWithPrompt(prompt);
+ }else{
+   const status=document.getElementById('aiStatus');
+   if(status)status.textContent='Pergunta da OS preparada. Selecione um modelo OpenRouter e toque em Enviar pergunta.';
+ }
+}
+</script>
+"""
+    if 'id="rvtec-os-ai-diagnosis"' not in html:
+        insert_at = html.rfind('</body>')
+        if insert_at < 0:
+            raise SystemExit("ERRO: fechamento body não encontrado para diagnóstico IA.")
+        html = html[:insert_at] + diagnosis_js + '\n' + html[insert_at:]
+    if 'rvtecRequestOrderDiagnosis' not in html or 'rvtec-os-ai-diagnosis' not in html:
+        raise SystemExit("ERRO: botão/ação de diagnóstico IA não inseridos.")
     if html == original:
         raise SystemExit("ERRO: nenhuma alteração aplicada.")
     if "<title>RVTEC 1.8.7</title>" not in html:
