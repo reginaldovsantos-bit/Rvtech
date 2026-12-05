@@ -96,6 +96,77 @@ def patch(path: Path) -> None:
     old_small = "<small>${st.key==='green'?'OPERAÇÃO':st.label}</small>"
     if old_small in html:
         html = html.replace(old_small, '', 1)
+    # Add actual production capture and production-loss indicators, using existing machine and stop records.
+    if '<h2>Gráficos de manutenção</h2>' not in html:
+        raise SystemExit("ERRO: tela de gráficos não encontrada.")
+    html = html.replace('<h2>Gráficos de manutenção</h2>', '<h2>Indicadores</h2>', 1)
+    production_panel = """
+<div class="panel" id="rvtecProductionIndicators">
+ <h3>Produção realizada e produção perdida</h3>
+ <p class="muted">Registre os quilos efetivamente produzidos. A perda é estimada pela capacidade cadastrada (kg/h) durante as paradas registradas.</p>
+ <div class="formgrid">
+  <div><label for="rvtecProdMachine">Máquina</label><select id="rvtecProdMachine"></select></div>
+  <div><label for="rvtecProdDate">Data</label><input id="rvtecProdDate" type="date"></div>
+  <div><label for="rvtecProdShift">Turno</label><select id="rvtecProdShift"><option>1º turno</option><option>2º turno</option><option>3º turno</option><option>Administrativo</option></select></div>
+  <div><label for="rvtecProdKg">Produção realizada (kg)</label><input id="rvtecProdKg" type="number" min="0" step="0.1" placeholder="Quilos produzidos"></div>
+ </div>
+ <div class="actions"><button class="primary" type="button" onclick="rvtecSaveProductionRecord()">Registrar produção</button></div>
+ <div class="grid">
+  <div class="stat"><span>Produção realizada</span><strong id="rvtecProducedTotal">0 kg</strong></div>
+  <div class="stat"><span>Produção perdida estimada</span><strong id="rvtecLostTotal">0 kg</strong></div>
+ </div>
+ <div id="rvtecProductionByMachine" class="muted">Sem registros de produção.</div>
+</div>
+"""
+    if 'id="rvtecProductionIndicators"' not in html:
+        chart_anchor = '<div class="panel">\n <div class="formgrid">\n  <div><label for="chartType">'
+        if chart_anchor not in html:
+            raise SystemExit("ERRO: painel de filtros de gráficos não encontrado.")
+        html = html.replace(chart_anchor, production_panel + chart_anchor, 1)
+    production_js = """
+<script id="rvtec-production-indicators">
+function rvtecProductionStore(){db.productionRecords=Array.isArray(db.productionRecords)?db.productionRecords:[];return db.productionRecords;}
+function rvtecRenderProductionIndicators(){
+ const machine=$('rvtecProdMachine');if(!machine)return;
+ const current=machine.value;
+ machine.innerHTML=(db.machines||[]).map(m=>'<option value="'+String(m.id)+'">'+esc(m.name)+'</option>').join('')||'<option value="">Cadastre uma máquina</option>';
+ if(current&&[...machine.options].some(o=>o.value===current))machine.value=current;
+ if(!$('rvtecProdDate').value)$('rvtecProdDate').value=new Date().toISOString().slice(0,10);
+ const records=rvtecProductionStore(),total=records.reduce((s,r)=>s+Math.max(0,Number(r.kg)||0),0);
+ const losses=(db.stops||[]).reduce((sum,s)=>{
+  const m=(db.machines||[]).find(x=>String(x.id)===String(s.machine)),rate=Number(m&&m.kgH)||0;
+  if(!rate||!s.start)return sum;
+  const a=new Date(s.start).getTime(),b=s.end?new Date(s.end).getTime():Date.now();
+  return sum+rate*Math.max(0,b-a)/3600000;
+ },0);
+ $('rvtecProducedTotal').textContent=total.toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg';
+ $('rvtecLostTotal').textContent=losses.toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg';
+ const ids=[...new Set([...records.map(r=>String(r.machine)),...(db.machines||[]).map(m=>String(m.id))])];
+ $('rvtecProductionByMachine').innerHTML=ids.length?'<table><tr><th>Máquina</th><th>Produzido</th><th>Perdido estimado</th></tr>'+ids.map(id=>{
+  const m=(db.machines||[]).find(x=>String(x.id)===id),produced=records.filter(r=>String(r.machine)===id).reduce((s,r)=>s+Math.max(0,Number(r.kg)||0),0);
+  const lost=(db.stops||[]).filter(s=>String(s.machine)===id&&s.start).reduce((s,x)=>s+(Number(m&&m.kgH)||0)*Math.max(0,((x.end?new Date(x.end):new Date())-new Date(x.start))/3600000),0);
+  return '<tr><td>'+esc(m&&m.name||'Máquina removida')+'</td><td>'+produced.toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg</td><td>'+lost.toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg</td></tr>';
+ }).join('')+'</table>':'Sem máquinas cadastradas.';
+}
+function rvtecSaveProductionRecord(){
+ const machine=$('rvtecProdMachine').value,date=$('rvtecProdDate').value,kg=Number($('rvtecProdKg').value),shift=$('rvtecProdShift').value;
+ if(!machine)return alert('Selecione uma máquina.');
+ if(!date)return alert('Informe a data da produção.');
+ if(!Number.isFinite(kg)||kg<0)return alert('Informe uma quantidade válida em kg.');
+ const records=rvtecProductionStore();records.push({id:'prod-'+Date.now(),machine:machine,date:date,shift:shift,kg:kg,createdAt:new Date().toISOString(),createdBy:(userProfile&&userProfile.name)||(cloudUser&&cloudUser.email)||''});
+ save();$('rvtecProdKg').value='';rvtecRenderProductionIndicators();alert('Produção registrada.');
+}
+</script>
+"""
+    if 'id="rvtec-production-indicators"' not in html:
+        insert_at = html.rfind('</body>')
+        if insert_at < 0:
+            raise SystemExit("ERRO: fechamento body não encontrado.")
+        html = html[:insert_at] + production_js + '\n' + html[insert_at:]
+    if "if(id==='graficos')renderCharts();" in html:
+        html = html.replace("if(id==='graficos')renderCharts();", "if(id==='graficos'){renderCharts();rvtecRenderProductionIndicators();}", 1)
+    if 'rvtecProductionStore' not in html:
+        raise SystemExit("ERRO: funções de produção não foram inseridas.")
     if html == original:
         raise SystemExit("ERRO: nenhuma alteração aplicada.")
     if "<title>RVTEC 1.8.7</title>" not in html:
