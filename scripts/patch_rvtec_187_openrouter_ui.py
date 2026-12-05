@@ -73,7 +73,7 @@ def patch(path: Path) -> None:
         raise SystemExit("ERRO: modelo automático genérico ainda existe.")
     # Keep the stopped-machine dashboard alert visible for 10 seconds per machine.
     old_rotation = "setInterval(rvtecRotateDashboardOrderAlert,2500)"
-    new_rotation = "setInterval(rvtecRotateDashboardOrderAlert,10000)"
+    new_rotation = "setInterval(rvtecRotateDashboardOrderAlert,20000)"
     if old_rotation in html:
         html = html.replace(old_rotation, new_rotation, 1)
     elif new_rotation not in html:
