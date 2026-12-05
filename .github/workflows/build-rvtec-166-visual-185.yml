@@ -51,11 +51,14 @@ jobs:
           html,n=re.subn(pattern,replacement,html,count=1,flags=re.S)
           if n!=1: raise SystemExit(f"Bloco Firebase de prévia não localizado: {n}")
           html=html.replace("window.RVTEC_HTML_PREVIEW=true;","window.RVTEC_HTML_PREVIEW=false;")
-          bp=r'<script>\s*// Firebase AI Logic é chamado pelo SDK Android nativo.*?</script>'
-          bridges=re.findall(bp,base,re.S)
-          if len(bridges)!=1: raise SystemExit(f"Ponte Gemini da base não única: {len(bridges)}")
-          if re.search(r'window\.rvtecGeminiGenerate\s*=',html): raise SystemExit("Ponte Gemini já existe na interface")
-          html=html.replace("</body>",bridges[0]+"\n</body>",1)
+          if re.search(r'window\.rvtecGeminiGenerate\s*=',html):
+              if "RVTECNative" not in html: raise SystemExit("Ponte Gemini da interface não chama a ponte Android nativa.")
+              if len(re.findall(r'window\.rvtecGeminiGenerate\s*=',html))!=1: raise SystemExit("Ponte Gemini duplicada na interface.")
+          else:
+              bp=r'<script>\s*// Firebase AI Logic é chamado pelo SDK Android nativo.*?</script>'
+              bridges=re.findall(bp,base,re.S)
+              if len(bridges)!=1: raise SystemExit(f"Ponte Gemini da base não única: {len(bridges)}")
+              html=html.replace("</body>",bridges[0]+"\n</body>",1)
           hp.write_text(html,encoding="utf-8")
           PY
       - name: Instalar cliente OpenRouter no chat 1.8.5
