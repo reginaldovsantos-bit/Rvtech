@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply the RVTEC 1.8.7 OpenRouter-only conversation UI corrections. Fail closed on drift."""
 from pathlib import Path
+import re
 import sys
 
 def patch(path: Path) -> None:
@@ -24,6 +25,30 @@ def patch(path: Path) -> None:
         if old not in html:
             raise SystemExit(f"ERRO: trecho obrigatório não encontrado em {path}: {old[:100]}")
         html = html.replace(old, new)
+
+    # Remove legacy native AI implementation and its Firebase AI Logic bridge.
+    legacy_start = html.find("// Firebase AI Logic é chamado pelo SDK Android nativo")
+    if legacy_start >= 0:
+        legacy_end = html.find("</script>", legacy_start)
+        if legacy_end < 0: raise SystemExit("ERRO: bloco legado de IA nativa sem fechamento.")
+        html = html[:legacy_start] + "/* Integração antiga removida: OpenRouter é o único provedor. */\n" + html[legacy_end + len("</script>"): ]
+    html = html.replace("const RVTEC_AI_MODEL = 'gemini-2.5-flash';", "const RVTEC_AI_PROVIDER = 'openrouter';")
+    # Disable photo identification until a tested OpenRouter vision implementation is available.
+    photo_start = "async function rvtecAnalyzePart(){"
+    photo_end = "function rvtecSaveIdentifiedPart(){"
+    pa, pb = html.find(photo_start), html.find(photo_end, html.find(photo_start))
+    if pa >= 0 and pb > pa:
+        replacement = "async function rvtecAnalyzePart(){const s=$('partPhotoStatus');if(s)s.textContent='Identificação por imagem temporariamente desativada; não há fallback de IA.';}\n"
+        html = html[:pa] + replacement + html[pb:]
+    # Remove the old wrapper that called the retired native AI bridge.
+    wrapper_start = html.find("// A IA consulta os apontamentos concluídos junto ao histórico já existente.")
+    if wrapper_start >= 0:
+        wrapper_end = html.find("</script>", wrapper_start)
+        if wrapper_end < 0: raise SystemExit("ERRO: wrapper legado sem fechamento.")
+        html = html[:wrapper_start] + "// O contexto operacional é enviado pelo cliente OpenRouter.\n" + html[wrapper_end:]
+    html = html.replace('const ids=["nvidia/nemotron-3-ultra-550b-a55b:free","google/gemini-hydrogen-latest","nvidia/nemotron-3.5-super-vl:free"];', 'const ids=["nvidia/nemotron-3-ultra-550b-a55b:free","nvidia/nemotron-3.5-super-vl:free"];')
+    html = html.replace('if(state.models.length!==3) throw new Error("O Worker não retornou os três modelos configurados.");', 'if(state.models.length!==2) throw new Error("O Worker não retornou os dois modelos configurados.");')
+    html = html.replace('status.textContent="3 modelos OpenRouter carregados. Modelo principal selecionado automaticamente.";', 'status.textContent="2 modelos OpenRouter carregados. Modelo principal selecionado automaticamente.";')
 
     # The capture-phase OpenRouter handler owns the chat send button. This guard
     # prevents the legacy Gemini chat function from becoming a silent fallback
@@ -319,6 +344,8 @@ document.addEventListener('DOMContentLoaded',function(){
         raise SystemExit("ERRO: texto de fallback Gemini ainda existe.")
     if "async function rvtecAskAI(){\n const status" not in html:
         raise SystemExit("ERRO: bloqueio do fallback Gemini não confirmado.")
+    if re.search(r"gemini|Firebase AI Logic|rvtecGemini", html, re.I):
+        raise SystemExit("ERRO: integração antiga ainda aparece no HTML final.")
     if "model:'openrouter/auto'" in html:
         raise SystemExit("ERRO: chamada fixa openrouter/auto ainda existe.")
 
