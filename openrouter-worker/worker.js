@@ -153,20 +153,12 @@ export default {
       await verifyRvtecUser(request, env);
 
       if (url.pathname === "/models" && request.method === "GET") {
-        const response = await fetch("https://openrouter.ai/api/v1/models", {
-          headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}` }
-        });
-        const data = await response.json();
-        if (!response.ok) return json({ error: "Não foi possível carregar os modelos." }, response.status, cors);
-        const catalog = new Map((data.data || []).map(m => [m.id, m]));
-        const models = RVTEC_MODELS.map(model => {
-          const found = catalog.get(model.id);
-          return {
-            id: model.id,
-            name: model.name,
-            context_length: found && found.context_length || null
-          };
-        });
+        // Lista local: evita consultar o catálogo inteiro do OpenRouter a cada abertura.
+        // Os IDs são os mesmos permitidos pelo endpoint /chat.
+        const models = RVTEC_MODELS.map(model => ({
+          id: model.id,
+          name: model.name
+        }));
         return json({ data: models }, 200, cors);
       }
 
