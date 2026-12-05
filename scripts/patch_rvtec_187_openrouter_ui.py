@@ -247,6 +247,80 @@ async function rvtecRequestOrderDiagnosis(id){
         html = html[:insert_at] + diagnosis_js + '\n' + html[insert_at:]
     if 'rvtecRequestOrderDiagnosis' not in html or 'rvtec-os-ai-diagnosis' not in html:
         raise SystemExit("ERRO: botão/ação de diagnóstico IA não inseridos.")
+    # Machine-specific technical dossier and QR access (no extra QR password).
+    dossier_anchor = '<h3>Horas de parada — últimos 6 meses</h3>'
+    dossier_html = '''
+<div class="panel rvtec-machine-dossier" id="rvtecMachineDossier">
+ <h3>Ficha técnica por QR Code</h3>
+ <p class="muted">Consulta técnica desta máquina: falhas, diagramas, esquemas, inversores, gravimétrico, células de carga e calibração.</p>
+ <div class="actions"><button type="button" class="secondary" onclick="rvtecPrintMachineQr()">Imprimir QR Code</button><button type="button" class="secondary" onclick="rvtecOpenMachineDossierEditor()">Editar ficha técnica</button></div>
+ <div id="rvtecMachineQrPreview" class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"></div>
+ <div id="rvtecMachineDossierEditor" class="hidden">
+  <div class="formgrid">
+   <div><label>Link dos diagramas elétricos / comando / potência</label><input id="rvtecDocElectrical" type="url" placeholder="Link do PDF"></div>
+   <div><label>Link dos esquemas hidráulicos / pneumáticos</label><input id="rvtecDocFluid" type="url" placeholder="Link do PDF"></div>
+   <div><label>Inversores — marca, modelo e parâmetros</label><textarea id="rvtecDocDrives" rows="4" placeholder="Identificação, parâmetros, backup e falhas"></textarea></div>
+   <div><label>Gravimétrico — configuração e alarmes</label><textarea id="rvtecDocGravimetric" rows="4"></textarea></div>
+   <div><label>Células de carga — identificação e calibração</label><textarea id="rvtecDocLoadCells" rows="4"></textarea></div>
+   <div><label>Como calibrar a balança</label><textarea id="rvtecDocScale" rows="5" placeholder="Procedimento conforme manual do fabricante, pesos-padrão, zero, span e teste"></textarea></div>
+   <div style="grid-column:1/-1"><label>Principais erros e soluções confirmadas</label><textarea id="rvtecDocFaults" rows="5" placeholder="Código / sintoma / causa confirmada / testes / solução / OS"></textarea></div>
+  </div>
+  <div class="actions"><button type="button" class="primary" onclick="rvtecSaveMachineDossier()">Salvar ficha técnica</button><button type="button" class="secondary" onclick="rvtecCloseMachineDossierEditor()">Cancelar</button></div>
+ </div>
+ <div id="rvtecMachineDossierSummary"></div>
+</div>
+'''
+    if dossier_anchor not in html:
+        raise SystemExit("ERRO: ponto de inserção da ficha técnica da máquina não encontrado.")
+    if 'id="rvtecMachineDossier"' not in html:
+        html = html.replace(dossier_anchor, dossier_html + '\\n' + dossier_anchor, 1)
+    dossier_js = '''
+<script id="rvtec-machine-dossier">
+function rvtecMachineDossierUrl(machine){return location.origin+location.pathname+'?rvtecMachine='+encodeURIComponent(String(machine.id));}
+function rvtecMachineDossierEscape(value){return esc(String(value||''));}
+function rvtecRenderMachineDossier(){
+ const m=(db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId));if(!m)return;
+ const d=m.technicalDossier||{};const qr=document.getElementById('rvtecMachineQrPreview');if(!qr)return;
+ const url=rvtecMachineDossierUrl(m);const payload='RVTEC|MACHINE|'+String(m.id)+'|'+String(m.name||'');
+ const qrUrl='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data='+encodeURIComponent(url);
+ qr.innerHTML='<img alt="QR Code da máquina" width="132" height="132" src="'+qrUrl+'"><div><b>QR Code — '+rvtecMachineDossierEscape(m.name)+'</b><div class="muted">Escaneie para abrir a ficha desta máquina no RVTEC. Sem senha adicional do QR Code.</div><small class="muted">Identificador: '+rvtecMachineDossierEscape(payload)+'</small></div>';
+ const summary=document.getElementById('rvtecMachineDossierSummary');if(summary){
+  const rows=[['Diagramas elétricos / comando / potência',d.electrical],['Esquemas hidráulicos / pneumáticos',d.fluid],['Inversores e parâmetros',d.drives],['Gravimétrico',d.gravimetric],['Células de carga',d.loadCells],['Calibração da balança',d.scale],['Erros e soluções',d.faults]];
+  summary.innerHTML=rows.map(r=>'<div class="item"><div><b>'+r[0]+'</b><div class="muted">'+(r[1]?rvtecMachineDossierEscape(r[1]).replace(/\\n/g,'<br>'):'Não cadastrado')+'</div></div></div>').join('')+'<small class="muted">Última atualização: '+(d.updatedAt?new Date(d.updatedAt).toLocaleString('pt-BR'):'Ainda não atualizada')+' • '+rvtecMachineDossierEscape(d.updatedBy||'')+'</small>';
+ }
+}
+function rvtecOpenMachineDossierEditor(){
+ const m=(db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId));if(!m)return;const d=m.technicalDossier||{};
+ const map={rvtecDocElectrical:'electrical',rvtecDocFluid:'fluid',rvtecDocDrives:'drives',rvtecDocGravimetric:'gravimetric',rvtecDocLoadCells:'loadCells',rvtecDocScale:'scale',rvtecDocFaults:'faults'};
+ Object.keys(map).forEach(id=>{const el=document.getElementById(id);if(el)el.value=d[map[id]]||'';});document.getElementById('rvtecMachineDossierEditor').classList.remove('hidden');
+}
+function rvtecCloseMachineDossierEditor(){document.getElementById('rvtecMachineDossierEditor')?.classList.add('hidden');}
+function rvtecSaveMachineDossier(){
+ const m=(db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId));if(!m)return;
+ if(userProfile&&!['admin','supervisor'].includes(userProfile.role))return alert('Somente supervisor ou administrador pode atualizar a ficha técnica.');
+ const map={rvtecDocElectrical:'electrical',rvtecDocFluid:'fluid',rvtecDocDrives:'drives',rvtecDocGravimetric:'gravimetric',rvtecDocLoadCells:'loadCells',rvtecDocScale:'scale',rvtecDocFaults:'faults'};const d=m.technicalDossier||{};
+ Object.keys(map).forEach(id=>{const el=document.getElementById(id);d[map[id]]=el?el.value.trim():'';});
+ d.updatedAt=new Date().toISOString();d.updatedBy=(userProfile&&userProfile.name)||(cloudUser&&cloudUser.email)||'Usuário';
+ d.revisions=Array.isArray(d.revisions)?d.revisions:[];d.revisions.unshift({at:d.updatedAt,by:d.updatedBy,summary:'Atualização da ficha técnica'});d.revisions=d.revisions.slice(0,50);m.technicalDossier=d;save();rvtecRenderMachineDossier();rvtecCloseMachineDossierEditor();
+}
+function rvtecPrintMachineQr(){const m=(db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId));if(!m)return;const url=rvtecMachineDossierUrl(m);const img='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(url);const w=window.open('','_blank');if(!w)return alert('Permita a abertura de janela para imprimir o QR Code.');w.document.write('<html><head><title>QR '+rvtecMachineDossierEscape(m.name)+'</title></head><body style="font-family:Arial;text-align:center;padding:24px"><h2>'+rvtecMachineDossierEscape(m.name)+'</h2><img src="'+img+'" width="300"><p>Ficha técnica RVTEC</p><p>Identificador: '+rvtecMachineDossierEscape(m.id)+'</p><script>window.onload=function(){window.print()}<\\/script></body></html>');w.document.close();}
+document.addEventListener('DOMContentLoaded',function(){
+ const id=new URLSearchParams(location.search).get('rvtecMachine');if(!id)return;
+ const tryOpen=()=>{if((db.machines||[]).some(m=>String(m.id)===String(id))){rvtecSelectedMachineId=id;render();return true;}return false;};
+ if(!tryOpen()){let n=0;const timer=setInterval(()=>{n++;if(tryOpen()||n>30)clearInterval(timer);},500);}
+});
+</script>
+'''
+    if 'id="rvtec-machine-dossier"' not in html:
+        pos = html.rfind('</body>')
+        if pos < 0: raise SystemExit("ERRO: fechamento body não encontrado para ficha técnica.")
+        html = html[:pos] + dossier_js + '\\n' + html[pos:]
+    # Refresh QR/document panel whenever a machine detail is rendered.
+    detail_marker = "   <small class=\"muted\">MTBF e disponibilidade não são estimados sem horas reais de operação.</small></div>"
+    detail_replacement = detail_marker + "\\n   <script>if(typeof rvtecRenderMachineDossier==='function')rvtecRenderMachineDossier();</script>"
+    if detail_marker in html and 'rvtecRenderMachineDossier();</script>' not in html:
+        html = html.replace(detail_marker, detail_replacement, 1)
+
     if html == original:
         raise SystemExit("ERRO: nenhuma alteração aplicada.")
     if "<title>RVTEC 1.8.7</title>" not in html:
