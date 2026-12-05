@@ -74,6 +74,42 @@ def patch(path: Path) -> None:
     worker = 'const WORKER = "https://rvtec-openrouter.reginaldovsantos.workers.dev";'
     if worker not in html:
         raise SystemExit("ERRO: bloco nativo OpenRouter/URL do Worker não encontrado no HTML Android.")
+    model_ui_patch = r"""
+  const state = { models: [], loading: false };
+  function syncVisibleModelSelect() {
+    const select=$("aiModelSelect"), status=$("aiModelStatus");
+    if(!select) return;
+    select.replaceChildren();
+    if(!state.models.length) {
+      const option=document.createElement("option"); option.value=""; option.textContent="Nenhum modelo disponível"; select.append(option);
+      if(status) status.textContent="Não foi possível carregar os modelos OpenRouter.";
+      return;
+    }
+    state.models.forEach((model,i)=>{
+      const option=document.createElement("option"); option.value=model.id;
+      option.textContent=model.name||model.id; select.append(option);
+      if(i===0) select.value=model.id;
+    });
+    if(status) status.textContent=state.models.length+" modelos OpenRouter disponíveis. Modelo principal selecionado.";
+  }
+"""
+    state_anchor = '  const state = { models: [], loading: false };'
+    if state_anchor not in html:
+        raise SystemExit("ERRO: estado de modelos OpenRouter não encontrado.")
+    html = html.replace(state_anchor, model_ui_patch.strip(), 1)
+    model_anchor = '      state.models=ids.map(id=>available.find(m=>m.id===id)).filter(Boolean);'
+    if model_anchor not in html:
+        raise SystemExit("ERRO: atribuição de modelos OpenRouter não encontrada.")
+    html = html.replace(model_anchor, model_anchor + '\n      syncVisibleModelSelect();', 1)
+    error_anchor = '    } catch(e) { status.textContent="Falha OpenRouter: "+e.message; }'
+    if error_anchor not in html:
+        raise SystemExit("ERRO: tratamento de erro OpenRouter não encontrado.")
+    html = html.replace(error_anchor, '    } catch(e) { status.textContent="Falha OpenRouter: "+e.message; const visible=$("aiModelStatus"); if(visible)visible.textContent="Falha ao conectar: "+e.message; }', 1)
+    selected_anchor = '    const selected=[...$("rvtec-openrouter-models").querySelectorAll("input:checked")].map(x=>x.value).slice(0,3);'
+    if selected_anchor not in html:
+        raise SystemExit("ERRO: seleção de modelos OpenRouter não encontrada.")
+    html = html.replace(selected_anchor, '    const checked=[...$("rvtec-openrouter-models").querySelectorAll("input:checked")].map(x=>x.value).slice(0,3);\n    const visibleModel=$("aiModelSelect")?.value;\n    const selected=checked.length?checked:(visibleModel?[visibleModel]:[]);', 1)
+
     required = [
         'panel.id = "rvtec-openrouter-native-picker"',
         'request("/models")',
