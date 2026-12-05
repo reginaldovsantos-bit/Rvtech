@@ -239,7 +239,7 @@ async function rvtecRequestOrderDiagnosis(id){
  'Histórico desta OS: '+(history||'Sem eventos adicionais'),
  'Paradas recentes da máquina: '+JSON.stringify(relatedStops.map(s=>({cause:s.cause,start:s.start,end:s.end,solution:s.solution,notes:s.notes}))),
  'OS anteriores da máquina: '+JSON.stringify(relatedOrders.map(x=>({desc:x.desc,diagnosis:x.diagnosis,solution:x.solution,status:x.status})))
- ].join('\n');
+ ].join('\\n');
  const field=document.getElementById('aiQuestion');
  if(!field)return alert('Campo da IA RVTEC não encontrado.');
  if(typeof tab==='function')tab('iaRvtec');
