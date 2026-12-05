@@ -168,6 +168,22 @@ function rvtecSaveProductionRecord(){
     if 'rvtecProductionStore' not in html:
         raise SystemExit("ERRO: funções de produção não foram inseridas.")
 
+    # Expose the authenticated OpenRouter sender for the OS diagnosis action.
+    openrouter_anchor = "  function install() {"
+    openrouter_expose = """  window.rvtecOpenRouterAskWithPrompt = async function(prompt) {
+    const field=$("aiQuestion");
+    if(!field) throw new Error("Campo da IA não encontrado.");
+    field.value=String(prompt||"");
+    if(!state.models.length) await loadModels();
+    const selected=$("rvtec-openrouter-models");
+    if(!selected || !selected.querySelector("input:checked")) throw new Error("Nenhum modelo OpenRouter disponível.");
+    await ask();
+  };
+"""
+    if openrouter_anchor not in html:
+        raise SystemExit("ERRO: ponto de integração com o envio OpenRouter não encontrado.")
+    html = html.replace(openrouter_anchor, openrouter_expose + openrouter_anchor, 1)
+
     # Offer a compact, technician-triggered AI diagnosis only after OS acceptance.
     os_anchor = '<div class="rvtec-os-actions">${open?`<button class="primary" onclick="tab(\'apontamentos\');setTimeout(()=>document.getElementById(\'rvtec-ap-${o.id}\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'}),80)">Abrir apontamento técnico</button>`:\'\'}</div>'
     os_replacement = '<div class="rvtec-os-actions">${open?`<button class="primary" onclick="tab(\'apontamentos\');setTimeout(()=>document.getElementById(\'rvtec-ap-${o.id}\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'}),80)">Abrir apontamento técnico</button>`:\'\'}${open&&ack&&o.status===\'Em atendimento\'?\'<button type="button" class="rvtec-os-ai-diagnosis" onclick="rvtecRequestOrderDiagnosis(\'+o.id+\')">Diagnóstico IA</button>\':\'\'}</div>'
