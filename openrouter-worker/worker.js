@@ -33,8 +33,10 @@ async function verifyRvtecUser(request, env) {
   const match = auth.match(/^Bearer\s+(.+)$/i);
   if (!match) throw new Error("Faça login no RVTEC para usar a IA.");
 
-  // Firebase Authentication valida a identidade; Firestore valida o perfil e a função.
+  // Firebase Authentication é usado exclusivamente para confirmar a identidade do usuário.
+  // Nenhuma leitura de perfil, função ou dado operacional é feita no Firestore.
   const idToken = match[1];
+  if (!env.FIREBASE_WEB_API_KEY) throw new Error("Firebase Authentication não configurado no Worker.");
   const lookupUrl = `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_WEB_API_KEY}`;
   const lookup = await fetch(lookupUrl, {
     method: "POST",
@@ -45,23 +47,7 @@ async function verifyRvtecUser(request, env) {
   const account = await lookup.json();
   const user = account.users && account.users[0];
   if (!user || user.disabled) throw new Error("Usuário RVTEC não autorizado.");
-
-  // Autenticação confirma identidade; autorização confirma perfil ativo no RVTEC.
-  if (!env.FIREBASE_PROJECT_ID) throw new Error("Projeto Firebase não configurado no Worker.");
-  const profileUrl = `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/rvtec_users/${encodeURIComponent(user.localId)}`;
-  const profileResponse = await fetch(profileUrl, {
-    headers: { Authorization: `Bearer ${idToken}` }
-  });
-  if (profileResponse.status === 404) throw new Error("Perfil RVTEC não cadastrado.");
-  if (!profileResponse.ok) throw new Error("Não foi possível validar o perfil no RVTEC.");
-  const profileDoc = await profileResponse.json();
-  const fields = profileDoc.fields || {};
-  const role = fields.role && fields.role.stringValue;
-  const active = fields.active && fields.active.booleanValue;
-  if (active !== true || !["admin", "supervisor", "electrician"].includes(role)) {
-    throw new Error("Seu perfil não tem permissão para usar a IA RVTEC.");
-  }
-  return { uid: user.localId, role };
+  return { uid: user.localId };
 }
 
 function safeContext(context) {
@@ -134,10 +120,9 @@ export default {
       if (origin && !healthCors) return json({ error: "Origem não autorizada." }, 403, {});
       const configured = {
         openRouter: Boolean(env.OPENROUTER_API_KEY),
-        firebaseWebApiKey: Boolean(env.FIREBASE_WEB_API_KEY),
-        firebaseProjectId: Boolean(env.FIREBASE_PROJECT_ID)
+        firebaseWebApiKey: Boolean(env.FIREBASE_WEB_API_KEY)
       };
-      const ready = configured.openRouter && configured.firebaseWebApiKey && configured.firebaseProjectId;
+      const ready = configured.openRouter && configured.firebaseWebApiKey;
       return json({ ok: true, ready, configured, service: "RVTEC OpenRouter" }, ready ? 200 : 503, healthCors);
     }
 
@@ -194,7 +179,7 @@ export default {
       }
       return json({ error: "Rota não encontrada." }, 404, cors);
     } catch (error) {
-      const status = /Faça login|Sessão Firebase|Perfil RVTEC não cadastrado|Usuário RVTEC não autorizado/i.test(error.message) ? 401 : /permissão/i.test(error.message) ? 403 : 500;
+      const status = /Faça login|Sessão Firebase|Usuário RVTEC não autorizado/i.test(error.message) ? 401 : /permissão/i.test(error.message) ? 403 : 500;
       return json({ error: error.message || "Erro interno no serviço de IA." }, status, cors);
     }
   }
