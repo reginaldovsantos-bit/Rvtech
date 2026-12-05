@@ -1,9 +1,8 @@
 const APP_ORIGIN = "https://reginaldovsantos-bit.github.io";
 
-// Três modelos gratuitos selecionados para diagnóstico, análise técnica e visão.
+// Modelos OpenRouter autorizados para diagnóstico e análise técnica.
 const RVTEC_MODELS = [
   { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "NVIDIA Nemotron 3 Ultra (gratuito, principal)" },
-  { id: "~google/gemini-hydrogen-latest", name: "Google Gemini Hydrogen Latest (pago por uso)" },
   { id: "nvidia/nemotron-3.5-super-vl:free", name: "NVIDIA Nemotron 3.5 Super VL (gratuito, visão)" }
 ];
 const RVTEC_MODEL_IDS = new Set(RVTEC_MODELS.map(model => model.id));
