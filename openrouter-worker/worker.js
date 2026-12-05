@@ -34,7 +34,7 @@ async function verifyRvtecUser(request, env) {
   const match = auth.match(/^Bearer\s+(.+)$/i);
   if (!match) throw new Error("Faça login no RVTEC para usar a IA.");
 
-  // Firebase é usado somente para autenticar a identidade. Não consultar Firestore.
+  // Firebase Authentication valida a identidade; Firestore valida o perfil e a função.
   const idToken = match[1];
   const lookupUrl = `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_WEB_API_KEY}`;
   const lookup = await fetch(lookupUrl, {
