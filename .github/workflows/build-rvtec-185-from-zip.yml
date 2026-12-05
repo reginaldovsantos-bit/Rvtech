@@ -8,6 +8,8 @@ on:
       - '.github/workflows/build-rvtec-185-from-zip.yml'
       - 'scripts/patch_rvtec_187_openrouter_ui.py'
       - 'scripts/restore_openrouter_165_runtime.py'
+      - 'scripts/patch_validate_openrouter.py'
+      - 'openrouter-worker/worker.js'
       - 'scripts/remove_hydrogen_firebase_ai.py'
       - 'scripts/patch_machine122_qr_attendance.py'
       - 'scripts/patch_machine122_no_qr_label.py'
