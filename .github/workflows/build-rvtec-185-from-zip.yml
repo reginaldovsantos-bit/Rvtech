@@ -167,9 +167,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Validate RVTEC 1.8.7 OpenRouter source
+      - name: Align validation with the deployed OpenRouter Worker
         working-directory: ${{ runner.temp }}/rvtec-src
-        run: python3 scripts/validate_rvtec.py
+        env:
+          RVTEC_WORKER_FILE: ${{ github.workspace }}/openrouter-worker/worker.js
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/patch_validate_openrouter.py"
+          python3 scripts/validate_rvtec.py
 
       - name: Build debug APK with Gradle 8.9
         uses: gradle/gradle-build-action@v3
