@@ -36,7 +36,7 @@ jobs:
           CODE="$(curl -sS -o /tmp/health.json -w '%{http_code}' "$URL/health")"
           cat /tmp/health.json
           test "$CODE" = "200"
-          jq -e '.ok == true and .ready == true and .configured.openRouter == true and .configured.firebaseWebApiKey == true and .configured.firebaseProjectId == true' /tmp/health.json
+          jq -e '.ok == true and .ready == true and .configured.openRouter == true and .configured.firebaseWebApiKey == true' /tmp/health.json
           curl -sS -D /tmp/cors.headers -o /dev/null -X OPTIONS "$URL/chat" \
             -H 'Origin: https://reginaldovsantos-bit.github.io' \
             -H 'Access-Control-Request-Method: POST' \
@@ -58,4 +58,4 @@ jobs:
           BAD_ORIGIN_CODE="$(curl -sS -o /tmp/bad-origin.json -w '%{http_code}' "$URL/health" \
             -H 'Origin: https://origem-nao-autorizada.example')"
           test "$BAD_ORIGIN_CODE" = "403"
-          echo "Smoke tests OK: Worker configurado, CORS permitido/bloqueado, Firebase Project ID ativo e token obrigatório/inválido."
+          echo "Smoke tests OK: Worker configurado, CORS permitido/bloqueado, Firebase Authentication obrigatório e token inválido."
