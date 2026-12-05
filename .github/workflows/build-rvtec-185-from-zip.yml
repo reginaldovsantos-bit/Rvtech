@@ -8,6 +8,7 @@ on:
       - '.github/workflows/build-rvtec-185-from-zip.yml'
       - 'scripts/patch_rvtec_187_openrouter_ui.py'
       - 'scripts/patch_machine122_qr_attendance.py'
+      - 'scripts/patch_machine122_no_qr_label.py'
 
 permissions:
   contents: read
@@ -110,6 +111,8 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_machine122_qr_attendance.py" app/src/main/assets/index.html
           grep -q 'rvtec-machine-122-qr-attendance' app/src/main/assets/index.html
           grep -q 'Sem bloqueio por quantidade de OS' app/src/main/assets/index.html
+          python3 "$GITHUB_WORKSPACE/scripts/patch_machine122_no_qr_label.py" app/src/main/assets/index.html
+          grep -q 'ATENDIMENTO SEM QR CODE' app/src/main/assets/index.html
       - name: Validate RVTEC 1.8.7 OpenRouter source
         working-directory: ${{ runner.temp }}/rvtec-src
         run: python3 scripts/validate_rvtec.py
