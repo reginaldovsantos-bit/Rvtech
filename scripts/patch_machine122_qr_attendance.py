@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Enforce QR presence before starting Machine 122 service; keep per-OS multi-machine work."""
+from pathlib import Path
+import sys
+
+JS = r"""
+<script id="rvtec-machine-122-qr-attendance">
+(function(){
+  const KEY='rvtecQrPresenceMachines';
+  function read(){try{return JSON.parse(sessionStorage.getItem(KEY)||'[]').map(String);}catch(e){return [];}}
+  function write(ids){try{sessionStorage.setItem(KEY,JSON.stringify([...new Set(ids.map(String))]));}catch(e){}}
+  function machineById(id){return (window.db&&Array.isArray(db.machines)?db.machines:[]).find(m=>String(m.id)===String(id));}
+  function isPilot(m){
+    if(!m)return false;
+    const values=[m.id,m.code,m.name,m.number,m.machineNumber].map(x=>String(x||'').trim());
+    return values.some(x=>x==='122'||/(^|[^0-9])122([^0-9]|$)/.test(x));
+  }
+  function hasPresence(id){return read().includes(String(id));}
+  function requirePresence(m){
+    if(!isPilot(m)||hasPresence(m.id))return true;
+    alert('Máquina 122: leia o QR Code instalado na própria máquina antes de iniciar o atendimento.');
+    return false;
+  }
+  window.rvtecMachine122HasQrPresence=hasPresence;
+  window.rvtecMachine122IsPilot=isPilot;
+
+  // O QR abre a tela da máquina. A presença fica registrada nesta sessão do app;
+  // a autenticação normal do RVTEC continua obrigatória para iniciar/editar OS.
+  function activateFromUrl(){
+    const id=new URLSearchParams(location.search).get('rvtecMachine');
+    if(!id)return false;
+    const m=machineById(id);
+    if(!m)return false;
+    if(isPilot(m)){
+      write([...read(),String(m.id)]);
+      try{sessionStorage.setItem('rvtecQrPresenceAt:'+String(m.id),new Date().toISOString());}catch(e){}
+    }
+    return true;
+  }
+  let attempts=0;
+  const timer=setInterval(function(){attempts++;if(activateFromUrl()||attempts>=40)clearInterval(timer);},250);
+
+  const originalAck=window.rvtecAcknowledgeOrder;
+  if(typeof originalAck==='function'){
+    window.rvtecAcknowledgeOrder=function(id){
+      const o=(db.orders||[]).find(x=>String(x.id)===String(id));
+      const m=o&&machineById(o.machine);
+      if(m&&isPilot(m)){
+        if(!requirePresence(m))return;
+        o.qrPresenceAt=sessionStorage.getItem('rvtecQrPresenceAt:'+String(m.id))||new Date().toISOString();
+        o.qrPresenceConfirmed=true;
+      }
+      // Sem bloqueio por quantidade de OS: um técnico pode assumir máquinas distintas.
+      return originalAck.apply(this,arguments);
+    };
+  }
+
+  const originalStart=window.rvtecStartFromApontamento;
+  if(typeof originalStart==='function'){
+    window.rvtecStartFromApontamento=function(id){
+      const o=(db.orders||[]).find(x=>String(x.id)===String(id));
+      const m=o&&machineById(o.machine);
+      if(m&&isPilot(m)&&!requirePresence(m))return;
+      if(m&&isPilot(m)){o.qrPresenceConfirmed=true;o.qrPresenceAt=sessionStorage.getItem('rvtecQrPresenceAt:'+String(m.id))||new Date().toISOString();}
+      return originalStart.apply(this,arguments);
+    };
+  }
+
+  const originalOpen=window.rvtecOpenMachineApontamento;
+  if(typeof originalOpen==='function'){
+    window.rvtecOpenMachineApontamento=function(id){
+      const m=machineById(id);
+      if(m&&isPilot(m)&&!requirePresence(m))return;
+      return originalOpen.apply(this,arguments);
+    };
+  }
+})();
+</script>
+"""
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("Uso: patch_machine122_qr_attendance.py <index.html>")
+    path=Path(sys.argv[1])
+    html=path.read_text(encoding="utf-8")
+    if 'id="rvtec-machine-122-qr-attendance"' in html:
+        print("OK: regra QR máquina 122 já aplicada.")
+        return
+    required=[
+        "function rvtecAcknowledgeOrder(id)",
+        "function rvtecStartFromApontamento(id)",
+        "function rvtecOpenMachineApontamento(machineId)",
+        "rvtecMachineDossierUrl(machine)"
+    ]
+    for token in required:
+        if token not in html:
+            raise SystemExit("ERRO: função base não encontrada: "+token)
+    pos=html.rfind("</body>")
+    if pos<0: raise SystemExit("ERRO: </body> não encontrado.")
+    html=html[:pos]+JS+"\n"+html[pos:]
+    checks=[
+        'id="rvtec-machine-122-qr-attendance"',
+        "rvtecQrPresenceMachines",
+        "Máquina 122: leia o QR Code",
+        "Sem bloqueio por quantidade de OS"
+    ]
+    for token in checks:
+        if token not in html: raise SystemExit("ERRO: regra QR/multi-OS incompleta: "+token)
+    path.write_text(html,encoding="utf-8")
+    print("OK: QR obrigatório para iniciar atendimento da máquina 122; múltiplas OS por técnico preservadas.")
+
+if __name__=="__main__": main()
