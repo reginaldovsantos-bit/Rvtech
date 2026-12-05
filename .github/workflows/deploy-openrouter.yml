@@ -58,4 +58,4 @@ jobs:
           BAD_ORIGIN_CODE="$(curl -sS -o /tmp/bad-origin.json -w '%{http_code}' "$URL/health" \
             -H 'Origin: https://origem-nao-autorizada.example')"
           test "$BAD_ORIGIN_CODE" = "403"
-          echo "Smoke tests OK: readiness, CORS permitido/bloqueado e autenticação obrigatória/token inválido."
+          echo "Smoke tests OK: Worker configurado, CORS permitido/bloqueado, Firebase Project ID ativo e token obrigatório/inválido."
