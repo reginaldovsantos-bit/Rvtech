@@ -1,0 +1,127 @@
+name: RVTEC 1.6.6 visual 1.8.5 OpenRouter Gemini
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/build-rvtec-166-visual-185.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar base 1.6.6
+        run: |
+          set -euo pipefail
+          unzip -q RVTEC_1.6.2_ALERTA_OS_FONTE.zip
+          python3 scripts/patch-rvtec-163.py
+          python3 scripts/patch-rvtec-164.py
+          python3 scripts/patch-rvtec-165-biometria.py
+          python3 scripts/patch-rvtec-166.py
+          grep -q "versionName '1.6.6'" RVTEC_Android/app/build.gradle
+          grep -q "versionCode 166" RVTEC_Android/app/build.gradle
+      - name: Aplicar visual 1.8.5 e manter Firebase Gemini nativo
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rvtec-ui"
+          unzip -q RVTEC_1.8.5_SEM_BOTAO_MENU.zip -d "$RUNNER_TEMP/rvtec-ui"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,re
+          root=Path("RVTEC_Android")
+          hp=root/"app/src/main/assets/index.html"
+          base=hp.read_text(encoding="utf-8")
+          html=(Path(os.environ["RUNNER_TEMP"])/"rvtec-ui/index.html").read_text(encoding="utf-8")
+          tags='''<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-app-compat.js"></script>
+          <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-auth-compat.js"></script>
+          <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore-compat.js"></script>
+          '''
+          pos=html.lower().find("<script")
+          if pos<0: raise SystemExit("HTML visual 1.8.5 sem scripts")
+          html=html[:pos]+tags+html[pos:]
+          pattern=r'// Pré-visualização HTML isolada: sem SDK Firebase, autenticação ou App Check\.\s*window\.RVTEC_HTML_PREVIEW=true;.*?const rvtecStore=firebase\.firestore\(\);'
+          replacement="""// Firebase Authentication + Firestore reais do projeto RVTEC.
+          const firebaseConfig={apiKey:'AIzaSyCNqRK8qcEP1dA4T0dFoFzbE2Lotfpq1K0',authDomain:'rvtech-cfd2e.firebaseapp.com',projectId:'rvtech-cfd2e',storageBucket:'rvtech-cfd2e.firebasestorage.app',messagingSenderId:'171095099635',appId:'1:171095099635:web:58017bc059de606f7ecf86',measurementId:'G-5KR4W30QZM'};
+          firebase.initializeApp(firebaseConfig);
+          const rvtecAuth=firebase.auth();
+          const rvtecStore=firebase.firestore();"""
+          html,n=re.subn(pattern,replacement,html,count=1,flags=re.S)
+          if n!=1: raise SystemExit(f"Bloco Firebase de prévia não localizado: {n}")
+          html=html.replace("window.RVTEC_HTML_PREVIEW=true;","window.RVTEC_HTML_PREVIEW=false;")
+          bp=r'<script>\s*// Firebase AI Logic é chamado pelo SDK Android nativo.*?</script>'
+          bridges=re.findall(bp,base,re.S)
+          if len(bridges)!=1: raise SystemExit(f"Ponte Gemini da base não única: {len(bridges)}")
+          if re.search(r'window\.rvtecGeminiGenerate\s*=',html): raise SystemExit("Ponte Gemini já existe na interface")
+          html=html.replace("</body>",bridges[0]+"\n</body>",1)
+          hp.write_text(html,encoding="utf-8")
+          PY
+      - name: Instalar cliente OpenRouter no chat 1.8.5
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          src=Path("scripts/patch-rvtec-165-openrouter.py").read_text(encoding="utf-8")
+          marker='\ngradle = gradle_path.read_text(encoding="utf-8")'
+          if marker not in src: raise SystemExit("Patch OpenRouter não pôde ser isolado")
+          exec(compile(src.split(marker,1)[0],"patch-openrouter-html-only.py","exec"),{})
+          PY
+          grep -q 'rvtec-openrouter-native-165' RVTEC_Android/app/src/main/assets/index.html
+          grep -q 'rvtec-openrouter.reginaldovsantos.workers.dev' RVTEC_Android/app/src/main/assets/index.html
+      - name: Validar HTML JS e preparar atualização
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("RVTEC_Android/app/build.gradle")
+          g=p.read_text(encoding="utf-8")
+          if "versionCode 166" not in g or "versionName '1.6.6'" not in g: raise SystemExit("Base 1.6.6 divergente")
+          p.write_text(g.replace("versionCode 166","versionCode 167",1),encoding="utf-8")
+          h=Path("RVTEC_Android/app/src/main/assets/index.html").read_text(encoding="utf-8")
+          for tag in ("head","body"):
+              if len(re.findall(r"<"+tag+r"\b",h,re.I))!=1 or len(re.findall(r"</"+tag+r"\s*>",h,re.I))!=1: raise SystemExit("HTML inválido: "+tag)
+          scripts=re.findall(r"<script\b[^>]*>([\s\S]*?)</script>",h,re.I)
+          out=Path("/tmp/rvtec-js");out.mkdir(exist_ok=True)
+          for i,s in enumerate(scripts):
+              if s.strip(): (out/f"{i}.js").write_text(s,encoding="utf-8")
+          print("Scripts inline:",sum(bool(s.strip()) for s in scripts))
+          PY
+          for f in /tmp/rvtec-js/*.js; do node --check "$f"; done
+          grep -q "versionCode 167" RVTEC_Android/app/build.gradle
+          grep -q "versionName '1.6.6'" RVTEC_Android/app/build.gradle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compilar e verificar APK
+        working-directory: RVTEC_Android
+        run: |
+          set -euo pipefail
+          gradle --no-daemon clean assembleDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/rvtec-gradle.log"
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/badging.txt"
+          grep -q "package: name='com.rvtec.manutencao'" "$RUNNER_TEMP/badging.txt"
+          grep -q "versionName='1.6.6'" "$RUNNER_TEMP/badging.txt"
+          grep -q "versionCode='167'" "$RUNNER_TEMP/badging.txt"
+          sha256sum "$APK"
+      - name: Publicar APK e log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.6.6-VISUAL-1.8.5-OPENROUTER
+          path: |
+            RVTEC_Android/app/build/outputs/apk/debug/app-debug.apk
+            \${{ runner.temp }}/rvtec-gradle.log
+          if-no-files-found: warn
+          retention-days: 30
