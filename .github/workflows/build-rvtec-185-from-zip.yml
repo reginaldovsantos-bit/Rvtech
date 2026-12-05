@@ -1,11 +1,10 @@
-name: RVTEC 1.8.5 Android APK (from ZIP)
+name: RVTEC 1.8.6 Android APK (Firebase corrigido)
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'RVTEC_1.8.5_ANDROID_OPENROUTER_CI.zip'
-      - '.github/workflows/build-rvtec-185-from-zip.yml'
+      - 'RVTEC_1.8.6_ANDROID_FIREBASE_CORRIGIDO.zip'
 
 permissions:
   contents: read
@@ -17,10 +16,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Android project ZIP
+      - name: Extract corrected Android project ZIP
         run: |
           mkdir -p "$RUNNER_TEMP/rvtec-src"
-          unzip -q RVTEC_1.8.5_ANDROID_OPENROUTER_CI.zip -d "$RUNNER_TEMP/rvtec-src"
+          unzip -q RVTEC_1.8.6_ANDROID_FIREBASE_CORRIGIDO.zip -d "$RUNNER_TEMP/rvtec-src"
           test -f "$RUNNER_TEMP/rvtec-src/settings.gradle"
           test -f "$RUNNER_TEMP/rvtec-src/app/build.gradle"
           test -f "$RUNNER_TEMP/rvtec-src/scripts/validate_rvtec.py"
@@ -36,7 +35,7 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
-      - name: Validate RVTEC source
+      - name: Validate RVTEC Firebase and OpenRouter source
         working-directory: ${{ runner.temp }}/rvtec-src
         run: python3 scripts/validate_rvtec.py
 
@@ -50,7 +49,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.8.5-android-debug
+          name: RVTEC-1.8.6-android-debug
           path: ${{ runner.temp }}/rvtec-src/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
