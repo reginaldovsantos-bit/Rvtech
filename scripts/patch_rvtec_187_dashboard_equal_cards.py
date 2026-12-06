@@ -4,11 +4,11 @@ s=p.read_text(encoding='utf-8')
 css = """
 <style id="rvtec-dashboard-equal-card-size">
 /* Painel geral: todos os cartões com dimensões iguais, preservando a grade 2 colunas. */
-#inicio>.grid{align-items:stretch!important;grid-auto-rows:190px!important}
+#inicio>.grid{align-items:stretch!important;grid-auto-rows:160px!important}
 #inicio>.grid>.stat{
-  height:190px!important;
-  min-height:190px!important;
-  max-height:190px!important;
+  height:160px!important;
+  min-height:160px!important;
+  max-height:160px!important;
   box-sizing:border-box!important;
   display:flex!important;
   flex-direction:column!important;
@@ -30,4 +30,4 @@ if 'id="rvtec-dashboard-equal-card-size"' not in s:
     else:
         s+=css
 p.write_text(s,encoding='utf-8')
-print('OK: sete cartões do painel com 190px de altura uniforme; grade e conteúdo mantidos.')
+print('OK: sete cartões do painel com 160px de altura uniforme; grade e conteúdo mantidos.')
