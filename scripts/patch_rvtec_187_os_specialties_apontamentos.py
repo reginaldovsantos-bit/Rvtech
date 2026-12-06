@@ -58,11 +58,16 @@ if old_ap not in html:
     raise SystemExit("Cabeçalho do cartão de Apontamentos não localizado; sem alterações.")
 html = html.replace(old_ap, new_ap, 1)
 
-# 6) Peças, testes e histórico permanecem opcionais/recolhidos. Remover botão legado Concluir da tela Ordens.
-old_legacy = """${o.status!=='Concluída'?\x60<div class="actions"><button class="secondary" onclick="finishOrder(${o.id})">Concluir</button></div>\x60:''}"""
-if old_legacy in html:
-    html = html.replace(old_legacy, "", 1)
-
+# 6) Remover botão legado "Concluir" da renderização antiga da tela Ordens.
+import re
+html, removed = re.subn(
+    r"\$\{o\.status!==['\"]Concluída['\"]\?\x60<div class=\"actions\"><button class=\"secondary\" onclick=\"finishOrder\(\$\{o\.id\}\)\">Concluir</button></div>\x60:['\"]['\"]\}",
+    "",
+    html,
+    count=1
+)
+# O renderizador ativo já encaminha o técnico para Apontamentos; não deixar
+# nenhum botão de encerramento na tela Ordens.
 # Validar invariantes exigidos.
 for token in ['id="orderSpecialty"', 'value="Elétrica"', 'value="Mecânica"', 'value="Hidráulica"', 'value="Melhoria"', 'specialty,priority:', 'ENCERRAR OS', 'Peças utilizadas', 'Testes e medições', 'Histórico da OS']:
     if token not in html:
