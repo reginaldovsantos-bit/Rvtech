@@ -21,7 +21,7 @@ if html.count(needle2) != 1:
 html = html.replace(needle2, replacement2, 1)
 
 needle3 = "<br>Prioridade: ${esc(o.priority)} • Área: ${esc(o.area||'Não definida')} • ${esc(o.shift||rvtecShiftAt(o.created||new Date().toISOString()))}<br>${open?'Parada/aberta há: '+elapsed:'Duração: '+elapsed} • ${esc(o.assignee||'Aguardando aceite')}"
-replacement3 = """<br>Máquina: ${esc(mname(o.machine))} • Especialidade: ${esc(o.specialtyAtAcceptance||o.specialty||o.area||'Não informada')}<br>Atendimento: ${ack?'Técnico aceitou':'Aguardando técnico'} • Técnico: ${esc(o.technician||o.assignee||'Aguardando aceite')}<br>Prioridade: ${esc(o.priority)} • Turno: ${esc(o.shift||rvtecShiftAt(o.created||new Date().toISOString()))}<br>${open?'Aberta há: '+elapsed:'Duração: '+elapsed}"""
+replacement3 = """<br>Especialidade: ${esc(o.specialtyAtAcceptance||o.specialty||o.area||"Não informada")}<br>Técnico: ${esc(o.technician||o.assignee||"Aguardando aceite")}"""
 if html.count(needle3) != 1:
     raise SystemExit(f"Esperava exatamente 1 linha de detalhes da OS; encontrados: {html.count(needle3)}")
 html = html.replace(needle3, replacement3, 1)
@@ -46,34 +46,5 @@ if "RVTEC 1.8.7 — estado individual da OS" not in html:
 if "rvtecOsBlinkOnce" not in html or "rvtec-os-yellow" not in html or "rvtec-os-green" not in html:
     raise SystemExit("Falha na verificação pós-patch.")
 
-# RVTEC 1.8.7 — ajuste responsivo do painel inicial para celulares
-dashboard_css = """
-/* Ajuste restrito ao Painel Geral: grade estável e cartões proporcionais em telas pequenas. */
-#inicio, #inicio *{min-width:0}
-#inicio .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
-#inicio .stat{min-width:0;min-height:clamp(118px,30vw,148px);height:100%;padding:clamp(10px,3vw,15px);margin-bottom:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden}
-#inicio .stat span{font-size:clamp(11px,3.1vw,13px);line-height:1.3;overflow-wrap:anywhere}
-#inicio .stat strong{font-size:clamp(23px,6vw,29px);line-height:1.12;margin-top:clamp(8px,2.2vw,12px);overflow-wrap:anywhere}
-#inicio .panel{max-width:100%;overflow-wrap:anywhere}
-#inicio .actions{gap:8px}
-#inicio .actions button{max-width:100%;white-space:normal}
-@media(max-width:380px){
-  #inicio .grid{gap:8px}
-  #inicio .stat{min-height:112px;padding:9px}
-  #inicio .stat span{font-size:11px}
-  #inicio .stat strong{font-size:23px}
-}
-@media(min-width:650px){
-  #inicio .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-"""
-if "RVTEC 1.8.7 — ajuste responsivo do painel inicial" not in html:
-    pos = html.lower().rfind("</style>")
-    if pos < 0:
-        raise SystemExit("Nenhum bloco style encontrado para o ajuste responsivo.")
-    html = html[:pos] + dashboard_css + "\n" + html[pos:]
-if "#inicio .stat{min-width:0;min-height:clamp(118px,30vw,148px)" not in html:
-    raise SystemExit("Falha na verificação do ajuste responsivo do painel.")
-
 path.write_text(html, encoding="utf-8")
-print("OK: OS pisca por 10s; painel inicial responsivo; cartões ajustados para celular.")
+print("OK: OS simplificada; ajuste limitado à tela de Ordens de Serviço.")
