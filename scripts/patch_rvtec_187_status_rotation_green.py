@@ -30,11 +30,11 @@ s=s.replace('setInterval(rvtecRotateAttendanceMachineNumber,2000)','setInterval(
 # Correct dashboard card headings and green compact summary.
 s=s.replace('>EM MANUTENÇÃO</i>Máquinas em manutenção</span>','>ATENDIMENTO</i>Máquinas em atendimento</span>',1)
 needle='<div id="rvtecAttendanceMachinesCard"'
-idx=s.find(needle)
-if idx<0: raise SystemExit('Cartão amarelo do dashboard não encontrado')
-end=s.find('</div>',idx)+6
+attendance='<div id="rvtecAttendanceMachinesCard" class="stat dashboard-link" role="button" tabindex="0" onclick="tab(\'maquinas\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();tab(\'maquinas\')}"><span><i class="rvtec-machine-state rvtec-state-yellow" style="display:inline-block;margin-right:6px">ATENDIMENTO</i>Máquinas em atendimento</span><strong id="sAttendanceMachines">0</strong><div id="rvtecAttendanceMachineNames" class="rvtec-stopped-machine-name" aria-live="polite"></div></div>'
+if s.count(attendance)!=1: raise SystemExit('Cartão amarelo do dashboard não encontrado exatamente uma vez')
 green='<div id="rvtecReleasedMachinesCard" class="stat dashboard-link" role="button" tabindex="0" onclick="tab(\'maquinas\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();tab(\'maquinas\')}"><span><i class="rvtec-machine-state rvtec-state-green" style="display:inline-block;margin-right:6px">LIBERADA</i>Máquinas liberadas</span><strong id="sReleasedMachines">0</strong></div>'
-s=s[:end]+green+s[end:]
+s=s.replace(attendance,attendance+green,1)
+
 s=s.replace("$('sAttendanceMachines').textContent=attendanceMachines.length;","$('sAttendanceMachines').textContent=attendanceMachines.length;\n$('sReleasedMachines').textContent=db.machines.filter(m=>rvtecMachineState(m.id).key==='green').length;",1)
 # Yellow dashboard rotating display includes technician and specialty where stored on active OS.
 old="el.textContent='Máquina nº '+numbers[rvtecAttendanceNumberIndex];"
