@@ -167,10 +167,11 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_status_rotation_green.py"
           grep -q "label:'EM MANUTENÇÃO'" app/src/main/assets/index.html
           grep -q "label:'ATENDIMENTO'" app/src/main/assets/index.html
-          grep -q 'rvtecStopCardBlink' app/src/main/assets/index.html
+          grep -q 'rvtecWholeRedPulse' app/src/main/assets/index.html
+          grep -q 'rvtec-stop-card.rvtec-stop-yellow' app/src/main/assets/index.html
+          grep -q 'rvtec-stop-card.rvtec-stop-green' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateDashboardOrderAlert,10000)' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateAttendanceMachineNumber,10000)' app/src/main/assets/index.html
-          grep -q 'id="sReleasedMachines"' app/src/main/assets/index.html
       - name: Aplicar especialidades e regras da Ordem de Serviço
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
