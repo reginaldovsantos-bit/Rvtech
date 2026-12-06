@@ -127,5 +127,10 @@ if save_anchor in html:
     html = html.replace(save_anchor, "const p={id:Date.now(),name,code:$('partStockCode').value.trim(),qty,location:$('partStockLocation').value.trim(),source:'foto',analysis:rvtecLastPartResult,photoDataUrl:rvtecPartPhotoDataUrl,active:true,createdAt:new Date().toISOString()};", 1)
 elif "photoDataUrl:rvtecPartPhotoDataUrl" not in html:
     raise SystemExit("Cadastro final da peça por foto não encontrado.")
+# Remove any duplicate disabled stub left by an earlier OpenRouter patch pass.
+disabled_stub = "const s=$('partPhotoStatus');if(s)s.textContent='Identificação por imagem temporariamente desativada; não há fallback de IA.';"
+html = html.replace(disabled_stub, "")
+if "não há fallback de IA." in html:
+    raise SystemExit("Stub desativado de identificação por foto permaneceu no HTML.")
 html_path.write_text(html, encoding="utf-8")
 print("OK: foto persistida no armazenamento privado Android e análise visual reativada via /vision.")
