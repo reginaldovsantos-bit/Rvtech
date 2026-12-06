@@ -26,7 +26,7 @@ css = """
 """
 if 'id="rvtec-dashboard-equal-card-size"' not in s:
     if '</body>' in s:
-        s=s.replace('</body>',css+'\\n</body>',1)
+        s=s.replace('</body>',css+'\n</body>',1)
     else:
         s+=css
 p.write_text(s,encoding='utf-8')
