@@ -71,9 +71,9 @@ if "RVTEC 1.8.7 — ajuste responsivo do painel inicial" not in html:
     pos = html.lower().rfind("</style>")
     if pos < 0:
         raise SystemExit("Nenhum bloco style encontrado para o ajuste responsivo.")
-    html = html[:pos] + dashboard_css + "\\n" + html[pos:]
+    html = html[:pos] + dashboard_css + "\n" + html[pos:]
 if "#inicio .stat{min-width:0;min-height:clamp(118px,30vw,148px)" not in html:
     raise SystemExit("Falha na verificação do ajuste responsivo do painel.")
 
 path.write_text(html, encoding="utf-8")
-print("OK: OS pisca em vermelho por até 10s desde a abertura; aceite amarelo; conclusão verde.")
+print("OK: OS pisca por 10s; painel inicial responsivo; cartões ajustados para celular.")
