@@ -32,8 +32,10 @@ css = """
 """
 if 'id="rvtec-stopped-card-readable"' not in s:
     s=s.replace('</body>',css+'\n</body>') if '</body>' in s else s+css
-old='setInterval(rvtecRotateDashboardOrderAlert,10000)'
-if old in s:
+import re
+old_match=re.search(r'setInterval\\(rvtecRotateDashboardOrderAlert,\\d+\\)',s)
+old=old_match.group(0) if old_match else None
+if old:
     s=s.replace(old,'setInterval(rvtecRotateDashboardOrderAlert,60000)',1)
 elif 'setInterval(rvtecRotateDashboardOrderAlert,60000)' not in s:
     raise SystemExit('Temporizador de alternância do cartão de máquinas paradas não encontrado')
