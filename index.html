@@ -567,13 +567,13 @@ let editingStopId=null;
 let editingStaffId=null;
 let editingMachineId=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso somente para consulta.');return;}localStorage.setItem(KEY,JSON.stringify(db));render();if(cloudUser&&canEditData())pushCloud();};
+const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso somente para consulta.');return;}localStorage.setItem(KEY,JSON.stringify(db));render();if(typeof rvtecRenderAtendimento==='function'&&rvtecCurrentTab==='atendimento')rvtecRenderAtendimento();if(cloudUser&&canEditData())pushCloud();};
 const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 $('stopStart').value=nowLocal();
 const RVTEC_DEFAULT_SETTINGS={appName:'Manutenção Industrial',schedule:'',shift:'',theme:'dark',accent:'#2496e8',chartStyle:'bar',chartType:'machineStops',menuVisibility:{},icons:{}};
-const RVTEC_TAB_LABELS={inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
+const RVTEC_TAB_LABELS={inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',atendimento:'Atendimento',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
 const RVTEC_ICON_OPTIONS=['⌂','📷','▦','⏱','👥','⚙️','🩺','📚','🤖','🧾','🛠️','📄','📊','☁️','🔧','💡','🏭','📈','🧰','🔍'];
-const RVTEC_DEFAULT_ICONS={inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
+const RVTEC_DEFAULT_ICONS={inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',atendimento:'🧰',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
 let rvtecCurrentTab='inicio',rvtecTabHistory=[];
 function rvtecSettings(){return {...RVTEC_DEFAULT_SETTINGS,...(db.settings||{}),menuVisibility:{...(db.settings?.menuVisibility||{})},icons:{...(db.settings?.icons||{})}};}
 function applyRvtecSettings(){
@@ -1670,7 +1670,8 @@ function rvtecRenderAtendimento(){
  root.innerHTML=orders.map(o=>{
   const machine=(db.machines||[]).find(m=>String(m.id)===String(o.machine));
   const accepted=!!o.acknowledgedAt;
-  const tech=o.acceptedBy||o.assignee||o.startedBy||'Aguardando técnico';
+  const assignedStaff=(db.staff||[]).find(s=>String(s.id)===String(o.assignedToStaffId));
+  const tech=o.acceptedBy||o.assignee||o.startedBy||o.assignedTechnicianName||assignedStaff?.name||'Aguardando técnico';
   const specialty=o.specialty||o.area||'Não informada';
   const state=accepted?'Em atendimento':'Aguardando aceite';
   const cls=accepted?'rvtec-attendance-active':'rvtec-attendance-waiting';
@@ -1678,11 +1679,6 @@ function rvtecRenderAtendimento(){
  }).join('');
 }
 (function(){
- const priorSave=window.save;
- if(typeof priorSave==='function'&&!priorSave.__rvtecAttendanceRefresh){
-  const wrapped=function(){const result=priorSave.apply(this,arguments);if(document.getElementById('atendimento')&&!document.getElementById('atendimento').classList.contains('hidden'))rvtecRenderAtendimento();return result;};
-  wrapped.__rvtecAttendanceRefresh=true;window.save=wrapped;
- }
  document.addEventListener('DOMContentLoaded',()=>{if(document.getElementById('atendimento')&&!document.getElementById('atendimento').classList.contains('hidden'))rvtecRenderAtendimento();});
  setInterval(()=>{const el=document.getElementById('atendimento');if(el&&!el.classList.contains('hidden'))rvtecRenderAtendimento();},5000);
 })();
