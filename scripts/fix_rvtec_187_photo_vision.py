@@ -70,7 +70,7 @@ end = html.find("function rvtecSaveIdentifiedPart(){", start)
 if start < 0 or end < 0:
     raise SystemExit("Função de análise de foto não encontrada para reativação.")
 vision_js = r"""
-let rvtecSelectedPhoto=false, rvtecLastPartResult='', rvtecPartPhotoDataUrl='';
+
 window.rvtecPartPhotoImage=function(dataUrl){
  if(typeof dataUrl!=='string'||!/^data:image/jpeg;base64,/.test(dataUrl))return;
  rvtecPartPhotoDataUrl=dataUrl;
@@ -116,6 +116,10 @@ async function rvtecAnalyzePart(){
  finally{btn.disabled=!rvtecSelectedPhoto;}
 }
 """
+photo_state = "let rvtecSelectedPhoto=false, rvtecLastPartResult='';"
+if photo_state not in html:
+    raise SystemExit("Estado original da foto não encontrado.")
+html = html.replace(photo_state, "let rvtecSelectedPhoto=false, rvtecLastPartResult='', rvtecPartPhotoDataUrl='';", 1)
 html = html[:start] + vision_js + html[end:]
 # Save a photo data URL alongside stock record (local app storage) and restore preview on screen.
 save_anchor = "const p={id:Date.now(),name,code:$('partStockCode').value.trim(),qty,location:$('partStockLocation').value.trim(),source:'foto',analysis:rvtecLastPartResult,active:true,createdAt:new Date().toISOString()};"
