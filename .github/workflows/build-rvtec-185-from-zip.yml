@@ -18,6 +18,7 @@ on:
       - 'scripts/patch_rvtec_187_os_specialties_apontamentos.py'
       - 'scripts/fix_rvtec_187_native_bridge_visibility.py'
       - 'scripts/patch_rvtec_187_registered_stops_blink.py'
+      - 'scripts/patch_rvtec_187_maintenance_card_labels.py'
 
 permissions:
   contents: read
@@ -152,6 +153,13 @@ jobs:
           grep -q 'rvtec-stops-registered-alert' app/src/main/assets/index.html
           grep -q 'rvtecRegisteredStopsBlink' app/src/main/assets/index.html
 
+      - name: Renomear status dos cartões para Em manutenção
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_maintenance_card_labels.py" app/src/main/assets/index.html
+          grep -q "label:'EM MANUTENÇÃO'" app/src/main/assets/index.html
+          grep -q 'Máquinas em manutenção' app/src/main/assets/index.html
+          grep -q 'AGUARDANDO ATENDIMENTO' app/src/main/assets/index.html
       - name: Aplicar especialidades e regras da Ordem de Serviço
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
