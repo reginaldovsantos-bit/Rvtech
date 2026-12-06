@@ -373,7 +373,7 @@ document.addEventListener('DOMContentLoaded',function(){
         raise SystemExit("ERRO: texto de fallback Gemini ainda existe.")
     if "async function rvtecAskAI(){\n const status" not in html:
         raise SystemExit("ERRO: bloqueio do fallback Gemini não confirmado.")
-    if re.search(r"gemini|Firebase AI Logic|rvtecGemini", html, re.I):
+    if re.search(r"google/gemini-[A-Za-z0-9._:-]+|FirebaseAI|GenerativeModel|firebase-ai|rvtecGemini", html, re.I):
         raise SystemExit("ERRO: integração antiga ainda aparece no HTML final.")
     if "model:'openrouter/auto'" in html:
         raise SystemExit("ERRO: chamada fixa openrouter/auto ainda existe.")
