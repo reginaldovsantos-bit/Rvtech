@@ -31,7 +31,7 @@ css = """
 </style>
 """
 if 'id="rvtec-stopped-card-readable"' not in s:
-    s=s.replace('</body>',css+'\\n</body>') if '</body>' in s else s+css
+    s=s.replace('</body>',css+'\n</body>') if '</body>' in s else s+css
 old='setInterval(rvtecRotateDashboardOrderAlert,10000)'
 if old in s:
     s=s.replace(old,'setInterval(rvtecRotateDashboardOrderAlert,60000)',1)
