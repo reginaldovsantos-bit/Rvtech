@@ -20,6 +20,7 @@ on:
       - 'scripts/patch_rvtec_187_registered_stops_blink.py'
       - 'scripts/patch_rvtec_187_maintenance_card_labels.py'
       - 'scripts/patch_rvtec_187_status_rotation_green.py'
+      - 'scripts/patch_rvtec_187_stopped_card_readability.py'
 
 permissions:
   contents: read
@@ -172,6 +173,14 @@ jobs:
           grep -q 'rvtec-stop-card.rvtec-stop-green' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateDashboardOrderAlert,10000)' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateAttendanceMachineNumber,10000)' app/src/main/assets/index.html
+      - name: Melhorar leitura do cartão Máquina parada e alternar em 60 segundos
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_stopped_card_readability.py"
+          grep -q 'rvtec-stopped-card-readable' app/src/main/assets/index.html
+          grep -q 'setInterval(rvtecRotateDashboardOrderAlert,60000)' app/src/main/assets/index.html
+          grep -q 'font-size:17px' app/src/main/assets/index.html
+
       - name: Aplicar especialidades e regras da Ordem de Serviço
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
