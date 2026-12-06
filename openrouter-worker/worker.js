@@ -75,6 +75,64 @@ function safeContext(context) {
   return out;
 }
 
+async function callOpenRouterVision(prompt, imageDataUrl, env) {
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
+    throw new Error("Formato de imagem inválido. Envie JPG, PNG ou WebP.");
+  }
+  if (imageDataUrl.length > 7_000_000) throw new Error("Imagem excede o limite de 5 MB.");
+  const catalogResponse = await fetch("https://openrouter.ai/api/v1/models", {
+    headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "HTTP-Referer": APP_ORIGIN, "X-OpenRouter-Title": "RVTEC" }
+  });
+  if (!catalogResponse.ok) throw new Error("Não foi possível consultar modelos com visão no OpenRouter.");
+  const catalog = await catalogResponse.json();
+  const visionModels = (Array.isArray(catalog.data) ? catalog.data : []).filter(model => {
+    const pricing = model.pricing || {};
+    const modalities = model.architecture && model.architecture.input_modalities;
+    return typeof model.id === "string" && Array.isArray(modalities) && modalities.includes("image") &&
+      Number(pricing.prompt) === 0 && Number(pricing.completion) === 0;
+  });
+  visionModels.sort((a,b) => {
+    const preferred = id => /nemotron-3\.5-super-vl|qwen.*vl|llama.*vision/i.test(id) ? 0 : 1;
+    return preferred(a.id)-preferred(b.id) || String(a.id).localeCompare(String(b.id));
+  });
+  if (!visionModels.length) throw new Error("Nenhum modelo gratuito com entrada de imagem está disponível no OpenRouter neste momento.");
+  const model = visionModels[0].id;
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": APP_ORIGIN,
+      "X-OpenRouter-Title": "RVTEC"
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: "Você é especialista em identificação visual de componentes de manutenção industrial. Use apenas evidências visíveis na imagem. Nunca invente fabricante, modelo, código, tensão, corrente ou equivalência. Separe dados legíveis de hipóteses e escreva NÃO IDENTIFICADO quando não houver confirmação. Responda em português brasileiro." },
+        { role: "user", content: [
+          { type: "text", text: String(prompt || "Identifique o componente e os dados visíveis.").slice(0, 6000) },
+          { type: "image_url", image_url: { url: imageDataUrl } }
+        ] }
+      ],
+      temperature: 0.1,
+      max_tokens: 700
+    })
+  });
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; }
+  catch { throw new Error("Resposta inválida do OpenRouter Vision (HTTP " + response.status + ")."); }
+  if (!response.ok) {
+    const detail = data.error || {};
+    throw new Error("OpenRouter Vision HTTP " + response.status + ": " + (detail.message || detail.code || "falha no provedor"));
+  }
+  const choice = data.choices && data.choices[0];
+  const content = choice && choice.message && choice.message.content;
+  const answer = Array.isArray(content) ? content.map(part => part.text || "").join("\\n") : String(content || "");
+  if (!answer.trim()) throw new Error("O modelo visual não retornou uma resposta.");
+  return { answer, model: data.model || model };
+}
+
 async function callOpenRouter(model, question, context, env) {
   const system = "Você é a RVTEC OpenRouter Nativo, especialista em manutenção elétrica, eletromecânica e automação industrial, com foco em extrusão de filme plástico. Responda em português brasileiro, de forma direta e técnica, normalmente em 3 a 6 frases e no máximo 120 palavras. Comece pela conclusão ou ação mais importante. Use no máximo 3 tópicos curtos; evite introduções, repetições, tabelas e explicações longas. Só detalhe etapas quando forem necessárias para executar o diagnóstico com segurança. Diferencie fato confirmado de hipótese. Se faltarem dados, peça apenas a medição ou informação essencial; nunca invente valores, códigos, parâmetros ou resultados. Não trate registros vagos/incompletos como soluções comprovadas. Em intervenções elétricas, exija bloqueio, etiquetagem e confirmação de ausência de tensão; nunca recomende trabalho energizado.";
   const user = "Pergunta do técnico:\n" + question + "\n\nContexto operacional autorizado do RVTEC:\n" + JSON.stringify(context);
@@ -154,6 +212,15 @@ export default {
       if (url.pathname === "/models" && request.method === "GET") {
         const models = await getRvtecModels(env);
         return json({ data: models, count: models.length, limit: MODEL_LIMIT, source: "OpenRouter API" }, 200, cors);
+      }
+
+      if (url.pathname === "/vision" && request.method === "POST") {
+        const body = await request.json();
+        const prompt = String(body.prompt || "").trim().slice(0, 6000);
+        const imageDataUrl = String(body.imageDataUrl || "");
+        if (!imageDataUrl) return json({ error: "Envie uma foto para identificação." }, 400, cors);
+        const result = await callOpenRouterVision(prompt, imageDataUrl, env);
+        return json(result, 200, cors);
       }
 
       if (url.pathname === "/chat" && request.method === "POST") {
