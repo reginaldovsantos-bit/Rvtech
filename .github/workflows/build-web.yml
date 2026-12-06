@@ -26,10 +26,10 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
           for (const [full, attrs, body] of scripts) {
-            if (/\\bsrc\\s*=/.test(attrs) || !body.trim()) continue;
+            if (/\bsrc\s*=/.test(attrs) || !body.trim()) continue;
             try { new Function(body); checked++; }
             catch (error) {
               console.error('Erro de sintaxe no script inline #' + (checked + 1) + ': ' + error.message);
@@ -51,7 +51,7 @@ jobs:
           for dir in assets icons images; do
             if [ -d "$dir" ]; then cp -R "$dir" dist/; fi
           done
-          printf 'RVTEC 1.8.7 Web/PWA\\nCommit: %s\\n' "$GITHUB_SHA" > dist/BUILD-INFO.txt
+          printf 'RVTEC 1.8.7 Web/PWA\nCommit: %s\n' "$GITHUB_SHA" > dist/BUILD-INFO.txt
           cd dist
           zip -r ../RVTEC_1.8.7_WEB_PWA.zip .
 
