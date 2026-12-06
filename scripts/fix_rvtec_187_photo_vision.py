@@ -130,13 +130,11 @@ elif "photoDataUrl:rvtecPartPhotoDataUrl" not in html:
 # Remove any duplicate disabled stub left by an earlier OpenRouter patch pass.
 # The previous patch script may leave a full one-line disabled function in a duplicate script block.
 html, removed_disabled = re.subn(
-    r"async function rvtecAnalyzePart\\(\\)\\{const s=\\$\\('partPhotoStatus'\\);if\\(s\\)s\\.textContent='Identificação por imagem temporariamente desativada; não há fallback de IA\\.';\\}",
+    r"async function rvtecAnalyzePart\(\)\s*\{\s*const s=\$\('partPhotoStatus'\);\s*if\(s\)s\.textContent=['\"]Identificação por imagem temporariamente desativada; não há fallback de IA\.['\"];\s*\}",
     "",
     html
 )
 if "não há fallback de IA." in html:
-    html = html.replace("Identificação por imagem temporariamente desativada; não há fallback de IA.", "")
-    if "não há fallback de IA." in html:
-        raise SystemExit("Stub desativado de identificação por foto permaneceu no HTML.")
+    raise SystemExit("Stub desativado de identificação por foto permaneceu no HTML.")
 html_path.write_text(html, encoding="utf-8")
 print("OK: foto persistida no armazenamento privado Android e análise visual reativada via /vision.")
