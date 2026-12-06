@@ -7,6 +7,7 @@ on:
       - 'RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip'
       - '.github/workflows/build-rvtec-185-from-zip.yml'
       - 'scripts/patch_rvtec_187_openrouter_ui.py'
+      - 'scripts/fix_rvtec_187_photo_vision.py'
       - 'scripts/restore_openrouter_165_runtime.py'
       - 'scripts/patch_validate_openrouter.py'
       - 'openrouter-worker/worker.js'
@@ -130,6 +131,14 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/remove_hydrogen_firebase_ai.py"
           ! grep -qi 'google/gemini-hydrogen-latest' app/src/main/assets/index.html
           ! grep -qi 'firebase-ai' app/build.gradle
+
+      - name: Corrigir câmera, persistência e identificação visual de peças
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_187_photo_vision.py"
+          grep -q 'requestSelectedPartPhoto' app/src/main/java/com/rvtec/manutencao/MainActivity.java
+          grep -q 'rvtecPartPhotoImage' app/src/main/assets/index.html
+          grep -q 'workers.dev/vision' app/src/main/assets/index.html
 
       - name: Require QR scan for Machine 122 attendance
         working-directory: ${{ runner.temp }}/rvtec-src
