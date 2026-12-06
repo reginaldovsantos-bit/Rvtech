@@ -1,0 +1,64 @@
+name: RVTEC 1.8.7 - Compilar e empacotar Web/PWA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validar sintaxe JavaScript embutida no HTML
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          let checked = 0;
+          for (const [full, attrs, body] of scripts) {
+            if (/\\bsrc\\s*=/.test(attrs) || !body.trim()) continue;
+            try { new Function(body); checked++; }
+            catch (error) {
+              console.error('Erro de sintaxe no script inline #' + (checked + 1) + ': ' + error.message);
+              process.exit(1);
+            }
+          }
+          if (!checked) throw new Error('Nenhum script inline foi validado.');
+          console.log('Sintaxe JavaScript aprovada em ' + checked + ' scripts inline.');
+          NODE
+
+      - name: Montar pacote Web/PWA
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp index.html dist/
+          for file in manifest.json service-worker.js sw.js favicon.ico; do
+            if [ -f "$file" ]; then cp "$file" dist/; fi
+          done
+          for dir in assets icons images; do
+            if [ -d "$dir" ]; then cp -R "$dir" dist/; fi
+          done
+          printf 'RVTEC 1.8.7 Web/PWA\\nCommit: %s\\n' "$GITHUB_SHA" > dist/BUILD-INFO.txt
+          cd dist
+          zip -r ../RVTEC_1.8.7_WEB_PWA.zip .
+
+      - name: Publicar pacote compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.8.7-WEB-PWA
+          path: RVTEC_1.8.7_WEB_PWA.zip
+          if-no-files-found: error
+          retention-days: 14
