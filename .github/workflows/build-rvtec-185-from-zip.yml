@@ -187,7 +187,7 @@ jobs:
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_dashboard_equal_cards.py"
           grep -q 'rvtec-dashboard-equal-card-size' app/src/main/assets/index.html
-          grep -q 'grid-auto-rows:190px' app/src/main/assets/index.html
+          grep -q 'grid-auto-rows:160px' app/src/main/assets/index.html
 
       - name: Aplicar especialidades e regras da Ordem de Serviço
         working-directory: ${{ runner.temp }}/rvtec-src
