@@ -17,6 +17,7 @@ on:
       - 'scripts/patch_rvtec_187_stop_colors.py'
       - 'scripts/patch_rvtec_187_os_specialties_apontamentos.py'
       - 'scripts/fix_rvtec_187_native_bridge_visibility.py'
+      - 'scripts/patch_rvtec_187_registered_stops_blink.py'
 
 permissions:
   contents: read
@@ -144,6 +145,13 @@ jobs:
           grep -q 'RVTEC 1.8.7 — cores de estado das paradas' app/src/main/assets/index.html
           grep -q 'rvtec-stop-card rvtec-stop-' app/src/main/assets/index.html
           grep -q 'AGUARDANDO TÉCNICO' app/src/main/assets/index.html
+      - name: Piscar somente o KPI Paradas registradas na ficha da máquina
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_registered_stops_blink.py" app/src/main/assets/index.html
+          grep -q 'rvtec-stops-registered-alert' app/src/main/assets/index.html
+          grep -q 'rvtecRegisteredStopsBlink' app/src/main/assets/index.html
+
       - name: Aplicar especialidades e regras da Ordem de Serviço
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
