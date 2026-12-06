@@ -72,7 +72,7 @@ if start < 0 or end < 0:
 vision_js = r"""
 
 window.rvtecPartPhotoImage=function(dataUrl){
- if(typeof dataUrl!=='string'||!/^data:image/jpeg;base64,/.test(dataUrl))return;
+ if(typeof dataUrl!=='string'||!/^data:image\\/jpeg;base64,/.test(dataUrl))return;
  rvtecPartPhotoDataUrl=dataUrl;
  const preview=$('partPhotoPreview');if(preview){preview.src=dataUrl;preview.style.display='block';}
 };
