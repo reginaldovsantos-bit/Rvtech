@@ -34,13 +34,7 @@ def patch(path: Path) -> None:
         html = html[:legacy_start] + "/* Integração antiga removida: OpenRouter é o único provedor. */\n" + html[legacy_end + len("</script>"): ]
     html = html.replace("// Assistente IA RVTEC: chamada direta via Firebase AI Logic + Gemini Developer API.", "// Assistente IA RVTEC: provedor exclusivo OpenRouter.")
     html = html.replace("const RVTEC_AI_MODEL = 'gemini-2.5-flash';", "const RVTEC_AI_PROVIDER = 'openrouter';")
-    # Disable photo identification until a tested OpenRouter vision implementation is available.
-    photo_start = "async function rvtecAnalyzePart(){"
-    photo_end = "function rvtecSaveIdentifiedPart(){"
-    pa, pb = html.find(photo_start), html.find(photo_end, html.find(photo_start))
-    if pa >= 0 and pb > pa:
-        replacement = "async function rvtecAnalyzePart(){const s=$('partPhotoStatus');if(s)s.textContent='Identificação por imagem temporariamente desativada; não há fallback de IA.';}\n"
-        html = html[:pa] + replacement + html[pb:]
+    # Photo identification is patched later by fix_rvtec_187_photo_vision.py.
     # Remove the old wrapper that called the retired native AI bridge.
     wrapper_start = html.find("// A IA consulta os apontamentos concluídos junto ao histórico já existente.")
     if wrapper_start >= 0:
