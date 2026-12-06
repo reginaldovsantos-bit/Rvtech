@@ -1,0 +1,73 @@
+from pathlib import Path
+
+p = Path("app/src/main/assets/index.html")
+html = p.read_text(encoding="utf-8")
+
+# 1) Especialidade selecionável na abertura da OS.
+form_old = '''<div><label>Máquina *</label><select id="orderMachine"></select></div>
+<div style="margin-top:12px"><label>Defeito *</label><textarea id="orderDesc" rows="3" placeholder="Descreva o problema encontrado..."></textarea></div>'''
+form_new = '''<div><label>Máquina *</label><select id="orderMachine"></select></div>
+<div style="margin-top:12px"><label>Especialidade *</label><select id="orderSpecialty"><option value="">Selecione a especialidade</option><option value="Elétrica">Elétrica</option><option value="Mecânica">Mecânica</option><option value="Hidráulica">Hidráulica</option><option value="Melhoria">Melhoria</option></select></div>
+<div style="margin-top:12px"><label>Defeito / melhoria solicitada *</label><textarea id="orderDesc" rows="3" placeholder="Descreva o problema ou a melhoria solicitada..."></textarea></div>'''
+if 'id="orderSpecialty"' not in html:
+    if form_old not in html:
+        raise SystemExit("Formulário de abertura da OS não localizado; sem alterações.")
+    html = html.replace(form_old, form_new, 1)
+
+# 2) Gravar especialidade na OS criada pelo formulário principal.
+old_create = """const machine=Number($('orderMachine')?.value),desc=$('orderDesc')?.value.trim()||'';
+ if(!machine||!desc)return alert('Selecione a máquina e descreva o defeito.');"""
+new_create = """const machine=Number($('orderMachine')?.value),desc=$('orderDesc')?.value.trim()||'',specialty=$('orderSpecialty')?.value||'';
+ if(!machine||!specialty||!desc)return alert('Selecione máquina, especialidade e descreva o defeito ou melhoria.');"""
+if old_create not in html:
+    raise SystemExit("Função addOrder principal não localizada; sem alterações.")
+html = html.replace(old_create, new_create, 1)
+old_obj = """const o={id:Date.now(),machine,priority:'Normal',requester:userProfile?.name||cloudUser?.email||'Técnico',area:m?.sector||'Não definida',desc,status:'Aberta',created:now,shift:rvtecShiftAt(now),escalationMinutes:15,acknowledgedAt:null,assignee:null,startedAt:null,finished:null,diagnosis:'',parts:'',workDone:'',stopId:activeStop?.id||null,history:[]};"""
+new_obj = """const o={id:Date.now(),machine,specialty,priority:'Normal',requester:userProfile?.name||cloudUser?.email||'Técnico',area:m?.sector||'Não definida',desc,status:'Aberta',created:now,shift:rvtecShiftAt(now),escalationMinutes:15,acknowledgedAt:null,assignee:null,startedAt:null,finished:null,diagnosis:'',parts:'',workDone:'',stopId:activeStop?.id||null,history:[]};"""
+if old_obj not in html:
+    raise SystemExit("Objeto da OS não localizado; sem alterações.")
+html = html.replace(old_obj, new_obj, 1)
+html = html.replace("$('orderDesc').value='';save();rvtecRenderOrders();rvtecRenderApontamentos();", "$('orderDesc').value='';$('orderSpecialty').value='';save();rvtecRenderOrders();rvtecRenderApontamentos();", 1)
+
+# 3) OS originada diretamente de parada recebe a especialidade escolhida no formulário, se houver.
+old_stop = """const o={id:Date.now(),stopId:stop.id,machine:stop.machine,priority:'Alta',requester:stop.owner||'',area:'Não definida',desc:'Atendimento da parada: '+stop.cause,status:'Aberta',created,shift,escalationMinutes:15,acknowledgedAt:null,assignee:null,startedAt:null,finished:null,diagnosis:'',parts:'',workDone:'',history:[]};"""
+new_stop = """const o={id:Date.now(),stopId:stop.id,machine:stop.machine,specialty:stop.specialty||$('orderSpecialty')?.value||'Não definida',priority:'Alta',requester:stop.owner||'',area:'Não definida',desc:'Atendimento da parada: '+stop.cause,status:'Aberta',created,shift,escalationMinutes:15,acknowledgedAt:null,assignee:null,startedAt:null,finished:null,diagnosis:'',parts:'',workDone:'',history:[]};"""
+if old_stop not in html:
+    raise SystemExit("Criação de OS a partir de parada não localizada; sem alterações.")
+html = html.replace(old_stop, new_stop, 1)
+
+# 4) Exibir especialidade na lista de OS e recolher histórico por padrão.
+old_summary = """Prioridade: ${esc(o.priority)} • Área: ${esc(o.area||'Não definida')} • ${esc(o.shift||rvtecShiftAt(o.created||new Date().toISOString()))}"""
+new_summary = """Especialidade: ${esc(o.specialty||'Não definida')}<br>Prioridade: ${esc(o.priority)} • Área: ${esc(o.area||'Não definida')} • ${esc(o.shift||rvtecShiftAt(o.created||new Date().toISOString()))}"""
+if old_summary not in html:
+    raise SystemExit("Resumo da OS não localizado; sem alterações.")
+html = html.replace(old_summary, new_summary, 1)
+old_history = """<div class="rvtec-os-history"><strong>Histórico da OS</strong><br>${history||'Abertura registrada.'}${o.escalatedAt?'<br><strong>Escalonada:</strong> '+new Date(o.escalatedAt).toLocaleString('pt-BR'):''}</div>"""
+new_history = """<details class="rvtec-os-history" style="margin-top:8px"><summary><strong>Histórico da OS</strong> <span class="muted">(opcional)</span></summary><div style="margin-top:8px">${history||'Abertura registrada.'}${o.escalatedAt?'<br><strong>Escalonada:</strong> '+new Date(o.escalatedAt).toLocaleString('pt-BR'):''}</div></details>"""
+if old_history not in html:
+    raise SystemExit("Histórico da OS não localizado; sem alterações.")
+html = html.replace(old_history, new_history, 1)
+
+# 5) Histórico também disponível na ficha de Apontamentos, recolhido por padrão.
+old_ap = """<div class="muted">${esc(o.desc||'Sem descrição')} • ${esc(o.status)}</div>
+   ${!started?"""
+new_ap = """<div class="muted">${esc(o.desc||'Sem descrição')} • Especialidade: ${esc(o.specialty||'Não definida')} • ${esc(o.status)}</div>
+   <details style="margin-top:10px"><summary><strong>Histórico da OS</strong> <span class="muted">(opcional)</span></summary><div class="muted" style="margin-top:8px">${(o.history||[]).map(x=>new Date(x.at).toLocaleString('pt-BR')+' — '+esc(x.event)+(x.detail?' — '+esc(x.detail):'')).join('<br>')||'Abertura registrada.'}</div></details>
+   ${!started?"""
+if old_ap not in html:
+    raise SystemExit("Cabeçalho do cartão de Apontamentos não localizado; sem alterações.")
+html = html.replace(old_ap, new_ap, 1)
+
+# 6) Peças, testes e histórico permanecem opcionais/recolhidos. Remover botão legado Concluir da tela Ordens.
+old_legacy = """${o.status!=='Concluída'?\x60<div class="actions"><button class="secondary" onclick="finishOrder(${o.id})">Concluir</button></div>\x60:''}"""
+if old_legacy in html:
+    html = html.replace(old_legacy, "", 1)
+
+# Validar invariantes exigidos.
+for token in ['id="orderSpecialty"', 'value="Elétrica"', 'value="Mecânica"', 'value="Hidráulica"', 'value="Melhoria"', 'specialty,priority:', 'ENCERRAR OS', 'Peças utilizadas', 'Testes e medições', 'Histórico da OS']:
+    if token not in html:
+        raise SystemExit("Validação falhou: "+token)
+if 'onclick="finishOrder(' in html:
+    raise SystemExit("Ainda existe botão legado de conclusão na tela Ordens.")
+p.write_text(html, encoding="utf-8")
+print("OK: especialidades na OS; peças/testes/histórico opcionais; histórico recolhido; fechamento na aba Apontamentos.")
