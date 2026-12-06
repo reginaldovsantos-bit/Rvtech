@@ -1,0 +1,50 @@
+from pathlib import Path
+import re
+
+path = Path("app/src/main/assets/index.html")
+html = path.read_text(encoding="utf-8")
+
+needle = "const cls=open?(ack?'rvtec-os-fixed':'rvtec-os-alert'):'';"
+replacement = """const openedAt=new Date(o.created||Date.now()).getTime();
+  const elapsedSinceOpen=Math.max(0,Date.now()-(Number.isFinite(openedAt)?openedAt:Date.now()));
+  const blinkRemaining=Math.max(0,10000-elapsedSinceOpen);
+  const cls=!open?'rvtec-os-green':ack?'rvtec-os-yellow':('rvtec-os-alert'+(blinkRemaining>0?' rvtec-os-blink-10s':''));
+  const blinkStyle=(!open||ack||blinkRemaining<=0)?'':` style="--rvtec-os-blink-delay:-${Math.min(10000,elapsedSinceOpen)}ms"`;"""
+if html.count(needle) != 1:
+    raise SystemExit(f"Esperava exatamente 1 ponto de renderização da OS; encontrados: {html.count(needle)}")
+html = html.replace(needle, replacement, 1)
+
+needle2 = '<div class="item ${cls} rvtec-os-collapsed" id="rvtec-os-${o.id}">'
+replacement2 = '<div class="item ${cls} rvtec-os-collapsed" id="rvtec-os-${o.id}"${blinkStyle}>'
+if html.count(needle2) != 1:
+    raise SystemExit(f"Esperava exatamente 1 cartão de OS; encontrados: {html.count(needle2)}")
+html = html.replace(needle2, replacement2, 1)
+
+needle3 = "<br>Prioridade: ${esc(o.priority)} • Área: ${esc(o.area||'Não definida')} • ${esc(o.shift||rvtecShiftAt(o.created||new Date().toISOString()))}<br>${open?'Parada/aberta há: '+elapsed:'Duração: '+elapsed} • ${esc(o.assignee||'Aguardando aceite')}"
+replacement3 = """<br>Especialidade: ${esc(o.specialtyAtAcceptance||o.specialty||o.area||"Não informada")}<br>Técnico: ${esc(o.technician||o.assignee||"Aguardando aceite")}"""
+if html.count(needle3) != 1:
+    raise SystemExit(f"Esperava exatamente 1 linha de detalhes da OS; encontrados: {html.count(needle3)}")
+html = html.replace(needle3, replacement3, 1)
+
+style = """
+/* RVTEC 1.8.7 — estado individual da OS: vermelho por 10s, amarelo ao aceitar, verde ao concluir */
+.rvtec-os-alert{border:2px solid #dc2626!important;background:#fff5f5!important;animation:none!important}
+.rvtec-os-alert.rvtec-os-blink-10s{animation:rvtecOsBlinkOnce 1s steps(2,start) 10 both!important;animation-delay:var(--rvtec-os-blink-delay,0ms)!important}
+@keyframes rvtecOsBlinkOnce{0%,100%{background:#b91c1c!important;color:#fff!important;border-color:#7f1d1d!important;box-shadow:0 0 0 3px #fecaca!important}50%{background:#fff!important;color:#991b1b!important;border-color:#b91c1c!important;box-shadow:0 0 0 3px #b91c1c!important}}
+.rvtec-os-yellow{border:2px solid #d49b00!important;background:#fff2bf!important;color:#684900!important;animation:none!important}
+.rvtec-os-yellow .rvtec-alert-dot{background:#d49b00!important;animation:none!important}
+.rvtec-os-green{border:2px solid #16834b!important;background:#eaf7ef!important;color:#16633d!important;animation:none!important}
+.rvtec-os-green .rvtec-alert-dot{display:none!important}
+.rvtec-os-card-fields{font-size:13px;line-height:1.5}
+"""
+if "RVTEC 1.8.7 — estado individual da OS" not in html:
+    pos = html.lower().rfind("</style>")
+    if pos < 0:
+        raise SystemExit("Nenhum bloco style encontrado.")
+    html = html[:pos] + style + "\n" + html[pos:]
+
+if "rvtecOsBlinkOnce" not in html or "rvtec-os-yellow" not in html or "rvtec-os-green" not in html:
+    raise SystemExit("Falha na verificação pós-patch.")
+
+path.write_text(html, encoding="utf-8")
+print("OK: OS simplificada; ajuste limitado à tela de Ordens de Serviço.")
