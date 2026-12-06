@@ -9,7 +9,7 @@ java = java_path.read_text(encoding="utf-8")
 html = html_path.read_text(encoding="utf-8")
 
 # Keep the selected photo across app restarts in app-private storage.
-for imp in ["import java.io.File;\n", "import java.io.FileOutputStream;\n", "import android.util.Base64;\n"]:
+for imp in ["import java.io.File;\n", "import java.io.FileOutputStream;\n", "import java.io.FileInputStream;\n", "import java.io.ByteArrayOutputStream;\n", "import android.util.Base64;\n"]:
     if imp not in java:
         java = java.replace("import java.io.InputStream;\n", "import java.io.InputStream;\n" + imp)
 java = java.replace("    private Bitmap selectedPartPhoto;\n", "    private Bitmap selectedPartPhoto;\n    private File selectedPartPhotoFile;\n")
