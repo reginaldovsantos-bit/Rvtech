@@ -337,3 +337,5 @@ jobs:
           path: ${{ runner.temp }}/rvtec-src/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+# Build de validação dos cartões completos RVTEC 1.8.7
