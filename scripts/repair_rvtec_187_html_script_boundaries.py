@@ -26,6 +26,16 @@ replacement = """function rvtecPrintMachineQr(){
 """
 s = s[:start] + replacement + "\n" + s[end:]
 
+# The stock/OS patch was accidentally wrapped in a second <script> tag.
+# That made the CSS and nested <script> literal JavaScript, which browsers reject.
+stock_wrapper = re.compile(
+    r'<script>\\s*/\\*\\s*Integração antiga removida: OpenRouter é o único provedor\\.\\s*\\*/\\s*(?=<style\\s+id=["\\']rvtec-stock-os-v158["\\'])',
+    re.I,
+)
+s, stock_wrapper_count = stock_wrapper.subn("", s, count=1)
+if stock_wrapper_count != 1:
+    raise SystemExit("Não encontrei o wrapper <script> inválido antes do CSS do estoque/OS.")
+
 # Remove the redundant outer script wrapper if present.
 bad_wrapper = '<script>\\n/* Integração antiga removida: OpenRouter é o único provedor. */\\n\\n\\n\\n\\n<script id="rvtec-v158-stock-os-patch">'
 s = s.replace(bad_wrapper, '<script id="rvtec-v158-stock-os-patch">', 1)
