@@ -16,6 +16,17 @@ JS = r"""
     return values.some(x=>x==='122'||/(^|[^0-9])122([^0-9]|$)/.test(x));
   }
   function hasPresence(id){return read().includes(String(id));}
+  function recordQrOrigin(o,m){
+    if(!o||!m||o.qrAttendanceMode==='without_qr'||o.qrAttendanceMode==='password')return;
+    const at=sessionStorage.getItem('rvtecQrPresenceAt:'+String(m.id))||new Date().toISOString();
+    o.qrAttendanceMode='qr_code';o.qrPresenceConfirmed=true;o.qrPresenceAt=at;
+    o.qrOrigin={method:'QR_CODE',machineId:String(m.id),machineLabel:'122',openedAt:at};
+    if(!o.qrOriginLogged){
+      o.qrOriginLogged=true;
+      if(typeof window.rvtecOrderLog==='function')window.rvtecOrderLog(o,'ABERTURA POR QR CODE','Máquina 122 • OS #'+String(o.id).slice(-5)+' • Técnico: '+(window.userProfile?.name||window.cloudUser?.email||'Não identificado')+' • Data/hora: '+new Date(at).toLocaleString('pt-BR'));
+      if(typeof window.save==='function')window.save();
+    }
+  }
   function requirePresence(m){
     if(!isPilot(m)||hasPresence(m.id))return true;
     alert('Máquina 122: leia o QR Code instalado na própria máquina antes de iniciar o atendimento.');
@@ -46,9 +57,8 @@ JS = r"""
       const o=(db.orders||[]).find(x=>String(x.id)===String(id));
       const m=o&&machineById(o.machine);
       if(m&&isPilot(m)){
-        if(o.qrAttendanceMode!=='without_qr'&&!requirePresence(m))return;
-        o.qrPresenceAt=sessionStorage.getItem('rvtecQrPresenceAt:'+String(m.id))||new Date().toISOString();
-        o.qrPresenceConfirmed=true;
+        if(o.qrAttendanceMode!=='without_qr'&&o.qrAttendanceMode!=='password'&&!requirePresence(m))return;
+        recordQrOrigin(o,m);
       }
       // Sem bloqueio por quantidade de OS: um técnico pode assumir máquinas distintas.
       return originalAck.apply(this,arguments);
@@ -60,8 +70,8 @@ JS = r"""
     window.rvtecStartFromApontamento=function(id){
       const o=(db.orders||[]).find(x=>String(x.id)===String(id));
       const m=o&&machineById(o.machine);
-      if(m&&isPilot(m)&&o.qrAttendanceMode!=='without_qr'&&!requirePresence(m))return;
-      if(m&&isPilot(m)&&o.qrAttendanceMode!=='without_qr'){o.qrPresenceConfirmed=true;o.qrPresenceAt=sessionStorage.getItem('rvtecQrPresenceAt:'+String(m.id))||new Date().toISOString();}
+      if(m&&isPilot(m)&&o.qrAttendanceMode!=='without_qr'&&o.qrAttendanceMode!=='password'&&!requirePresence(m))return;
+      if(m&&isPilot(m)&&o.qrAttendanceMode!=='without_qr'&&o.qrAttendanceMode!=='password')recordQrOrigin(o,m);
       return originalStart.apply(this,arguments);
     };
   }
@@ -71,7 +81,10 @@ JS = r"""
     window.rvtecOpenMachineApontamento=function(id){
       const m=machineById(id);
       if(m&&isPilot(m)&&!requirePresence(m))return;
-      return originalOpen.apply(this,arguments);
+      const result=originalOpen.apply(this,arguments);
+      const selected=(db.orders||[]).find(x=>String(x.id)===String(window.rvtecSelectedApontamentoOrder));
+      if(selected&&String(selected.machine)===String(m?.id))recordQrOrigin(selected,m);
+      return result;
     };
   }
 })();
