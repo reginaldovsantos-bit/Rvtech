@@ -73,6 +73,46 @@ $('recent').innerHTML=recentItems.length?recentItems.map(item=>'• <b>'+new Dat
     if n != 1:
         raise SystemExit("Bloco original de últimas movimentações não encontrado.")
 
+# Limpeza final: retirar estilos órfãos depois do fechamento do documento.
+html = re.sub(r'(?is)(</body>\\s*</html>)\\s*(?:<style\\b[^>]*>.*?</style>\\s*)+', r'\\1', html)
+# Corrigir as animações dos cartões e alertas de parada em todos os estados.
+clean_css = '''<style id="rvtec-187-clean-final">
+@keyframes rvtecWholeRedPulse{from{opacity:1;filter:none}to{opacity:1;filter:none}}
+@keyframes rvtecTilePulse{from{opacity:1;filter:none}to{opacity:1;filter:none}}
+@keyframes rvtecStopBlink{from{opacity:1;filter:none}to{opacity:1;filter:none}}
+@keyframes rvtecAlertBlink{from{opacity:1}to{opacity:1}}
+.rvtec-machine-tile.rvtec-state-red,.rvtec-machine-tile.rvtec-state-red *,#rvtecStoppedMachinesCard,#rvtecStoppedMachinesCard *,#rvtecAttendanceMachinesCard,.rvtec-os-alert,.rvtec-os-alert *,nav button.rvtec-machine-stopped{animation:none!important;opacity:1!important;filter:none!important}
+#rvtecStoppedMachinesCard{background:#c62828!important;color:#fff!important}
+.rvtec-machine-tile .rvtec-machine-name,.rvtec-machine-tile .rvtec-machine-specialty{display:block!important;white-space:normal!important}
+</style>'''
+if 'rvtec-187-clean-final' not in html: html = html.replace('</head>', clean_css + chr(10) + '</head>', 1)
+# Incluir nome e especialidade no cartão, mantendo o evento original de abertura da ficha.
+tile_old = 'aria-label="Máquina ${esc(rvtecMachineNumber(m))}, ${st.label}. Abrir indicadores e histórico"><strong>${esc(rvtecMachineNumber(m))}</strong></button>`;}).join(\'\')'
+tile_new = 'aria-label="Máquina ${esc(rvtecMachineNumber(m))}, ${esc(m.name||\'Máquina sem nome\')}. Abrir ficha"><strong>${esc(rvtecMachineNumber(m))}</strong><span class="rvtec-machine-name">${esc(m.name||\'Máquina sem nome\')}</span><small class="rvtec-machine-specialty">${esc(m.specialty||m.area||m.sector||\'Especialidade não definida\')}</small></button>`;}).join(\'\')'
+if tile_old in html: html = html.replace(tile_old, tile_new, 1)
+elif 'class="rvtec-machine-name"' not in html: raise SystemExit('Montagem do cartão de máquinas não localizada.')
+# Direcionar o atalho diretamente para o fluxo de abertura/retomada da OS.
+entry_old = '''function rvtecHomeMaintenanceEntryOpen(){
+ const machines=(db&&Array.isArray(db.machines))?db.machines:[];
+ if(!machines.length){tab('maquinas');alert('Cadastre uma máquina antes de iniciar a manutenção.');return;}
+ tab('maquinas');
+ if(machines.length===1){setTimeout(()=>rvtecOpenMachineApontamento(String(machines[0].id)),80);return;}
+ alert('Selecione a máquina na grade e toque em “Iniciar / acompanhar manutenção desta máquina”.');
+}'''
+entry_new = '''function rvtecHomeMaintenanceEntryOpen(){
+ const machines=(db&&Array.isArray(db.machines))?db.machines:[];
+ if(!machines.length){alert('Nenhuma máquina cadastrada. Cadastre pelo módulo Máquinas.');return;}
+ if(machines.length===1){rvtecOpenMachineApontamento(String(machines[0].id));return;}
+ const options=machines.map((m,i)=>(i+1)+'. '+rvtecMachineNumber(m)+' — '+(m.name||'Máquina sem nome')).join('\\n');
+ const answer=prompt('Selecione a máquina para iniciar a manutenção:\\n\\n'+options+'\\n\\nDigite o número:');
+ if(answer===null||!answer.trim())return;
+ const index=Number(answer)-1;
+ if(!Number.isInteger(index)||index<0||index>=machines.length){alert('Seleção inválida.');return;}
+ rvtecOpenMachineApontamento(String(machines[index].id));
+}'''
+if entry_old not in html: raise SystemExit('Função original do atalho não localizada; nenhuma alteração parcial será aceita.')
+html = html.replace(entry_old, entry_new, 1)
+
 if html != original:
     path.write_text(html, encoding="utf-8")
     print("Correções aplicadas:", path)
