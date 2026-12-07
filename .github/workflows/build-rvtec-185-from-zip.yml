@@ -26,6 +26,8 @@ on:
       - 'scripts/optimize_rvtec_187_flow_screens.py'
       - 'scripts/automate_rvtec_187_stop_to_order.py'
       - 'scripts/fix_rvtec_187_machine_dossier_qr_url.py'
+      - 'scripts/patch_rvtec_qr_webview.py'
+      - 'scripts/vendor/qrcode.min.js'
 
 permissions:
   contents: read
@@ -162,6 +164,9 @@ jobs:
           grep -q 'rvtec-machine122-no-qr-exception' app/src/main/assets/index.html
           python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_187_machine_dossier_qr_url.py" app/src/main/assets/index.html
           grep -q "https://reginaldovsantos-bit.github.io/Rvtech/?rvtecMachine=" app/src/main/assets/index.html
+          python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_qr_webview.py" app/src/main/assets/index.html
+          grep -q 'rvtec-qr-webview-fix' app/src/main/assets/index.html
+          grep -q 'rvtec-local-qrcode-generator' app/src/main/assets/index.html
 
       - name: Aplicar estados coloridos às paradas 1.8.7
         working-directory: ${{ runner.temp }}/rvtec-src
