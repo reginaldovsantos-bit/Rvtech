@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aplica somente as quatro correções aprovadas para a Aba Início da RVTEC 1.8.7."""
+"""Aplica as quatro correções aprovadas para a Aba Início da RVTEC 1.8.7."""
 from pathlib import Path
 import re
 import sys
@@ -8,46 +8,48 @@ path = Path(sys.argv[1] if len(sys.argv) > 1 else "app/src/main/assets/index.htm
 html = path.read_text(encoding="utf-8")
 original = html
 
-# 1) Identificação visual correta da versão.
-version_pattern = re.compile(r'(<span class="rvtec-version">)v1\\.8\\.[57](</span>)')
-html, version_count = version_pattern.subn(r'\\g<1>v1.8.7\\g<2>', html)
+# 1. Identificação visual da versão.
+version_pattern = re.compile(r'(<span class="rvtec-version">)v1[.]8[.][57](</span>)')
+html, version_count = version_pattern.subn(lambda m: m.group(1) + "v1.8.7" + m.group(2), html)
 if version_count == 0 and '<span class="rvtec-version">v1.8.7</span>' not in html:
-    raise SystemExit("Não encontrei a identificação visual esperada (v1.8.5/v1.8.7).")
+    raise SystemExit("Identificação visual de versão não encontrada.")
 
-# 2) Atualiza indicadores após sincronização.
-production_marker = "   await rvtecLoadRequests();\\n   return true;"
-if production_marker in html:
-    html = html.replace(production_marker,
-                        "   await rvtecLoadRequests();\\n   render();\\n   return true;", 1)
-elif "   await rvtecLoadRequests();\\n   render();\\n   return true;" not in html:
+# 2. Atualização dos indicadores depois da sincronização.
+production_old = """   await rvtecLoadRequests();
+   return true;"""
+production_new = """   await rvtecLoadRequests();
+   render();
+   return true;"""
+if production_old in html:
+    html = html.replace(production_old, production_new, 1)
+elif production_new not in html:
     raise SystemExit("Fluxo de sincronização do perfil de produção não encontrado.")
 
 sync_marker = "  setCloudStatus('Nuvem: conectado • '+(canEditData()?'sincronização ativa':'consulta somente'));"
 if sync_marker in html:
     pos = html.find(sync_marker)
-    before = html[max(0, pos-220):pos]
-    if not re.search(r'\\brender\\(\\);\\s*$', before):
-        html = html.replace(sync_marker, "  render();\\n" + sync_marker, 1)
-elif "render();\\n  setCloudStatus('Nuvem: conectado • '" not in html:
-    raise SystemExit("Fechamento do fluxo de sincronização da nuvem não encontrado.")
+    before = html[max(0, pos - 240):pos]
+    if "render();" not in before:
+        html = html.replace(sync_marker, "  render();" + chr(10) + sync_marker, 1)
+else:
+    raise SystemExit("Fechamento da sincronização geral não encontrado.")
 
-# 3) Ordena paradas e OS numa linha do tempo única.
-old_recent = """let recent=[...db.stops.slice(0,3).map(s=>`Parada: ${mname(s.machine)} — ${s.cause}`),...db.orders.slice(0,2).map(o=>`OS: ${mname(o.machine)} — ${o.status}`)].slice(0,5);
-$('recent').innerHTML=recent.length?recent.map(x=>`• ${esc(x)}`).join('<br>'):'Nenhuma movimentação registrada.';"""
+# 3. Linha do tempo unificada das últimas movimentações.
+recent_pattern = re.compile(r"let recent=\\[\\.\\.\\.db\\.stops\\.slice\\(0,3\\).*?\\n\\$\\('recent'\\)\\.innerHTML=.*?;", re.S)
 new_recent = """const recentItems=[
- ...db.stops.map(s=>({date:s.start||s.created||s.date,text:`Parada: ${mname(s.machine)} — ${s.cause||'Causa não informada'}`})),
- ...db.orders.map(o=>({date:o.created||o.createdAt||o.serviceStartAt||o.startedAt||o.date,text:`OS: ${mname(o.machine)} — ${o.status||'Status não informado'}`}))
+ ...db.stops.map(s=>({date:s.start||s.created||s.date,text:'Parada: '+mname(s.machine)+' — '+(s.cause||'Causa não informada')})),
+ ...db.orders.map(o=>({date:o.created||o.createdAt||o.serviceStartAt||o.startedAt||o.date,text:'OS: '+mname(o.machine)+' — '+(o.status||'Status não informado')}))
 ].map(item=>({...item,time:new Date(item.date||0).getTime()}))
  .filter(item=>Number.isFinite(item.time)&&item.time>0)
  .sort((a,b)=>b.time-a.time)
  .slice(0,5);
-$('recent').innerHTML=recentItems.length?recentItems.map(item=>`• <b>${new Date(item.time).toLocaleString('pt-BR')}</b> — ${esc(item.text)}`).join('<br>'):'Nenhuma movimentação registrada.';"""
-if old_recent in html:
-    html = html.replace(old_recent, new_recent, 1)
-elif "sort((a,b)=>b.time-a.time)" not in html:
-    raise SystemExit("Bloco original de últimas movimentações não corresponde ao esperado.")
+$('recent').innerHTML=recentItems.length?recentItems.map(item=>'• <b>'+new Date(item.time).toLocaleString('pt-BR')+'</b> — '+esc(item.text)).join('<br>'):'Nenhuma movimentação registrada.';"""
+if "sort((a,b)=>b.time-a.time)" not in html:
+    html, n = recent_pattern.subn(lambda m: new_recent, html, count=1)
+    if n != 1:
+        raise SystemExit("Bloco original de últimas movimentações não encontrado.")
 
-# 4) Vermelho fixo, sem piscar, para máquina parada.
+# 4. Vermelho fixo, sem piscar, para estados de máquina parada.
 style_id = "rvtec-187-home-approved-fixes"
 if style_id not in html:
     css = """
@@ -63,18 +65,18 @@ nav button.rvtec-machine-stopped{background:#b91c1c!important;color:#fff!importa
 </style>
 """
     if "</head>" not in html:
-        raise SystemExit("Não encontrei </head> para inserir a regra visual.")
-    html = html.replace("</head>", css + "\\n</head>", 1)
+        raise SystemExit("Não encontrei </head>.")
+    html = html.replace("</head>", css + chr(10) + "</head>", 1)
 
 if html != original:
     path.write_text(html, encoding="utf-8")
-    print(f"Correções da Aba Início aplicadas em {path}.")
+    print("Correções aplicadas:", path)
 else:
-    print("Aba Início já continha as quatro correções aprovadas.")
+    print("Correções já estavam presentes; nenhum duplicado criado.")
 
 assert '<span class="rvtec-version">v1.8.7</span>' in html
 assert "sort((a,b)=>b.time-a.time)" in html
 assert style_id in html
-assert "render();\\n  setCloudStatus('Nuvem: conectado • '" in html
-assert "await rvtecLoadRequests();\\n   render();\\n   return true;" in html
-print("OK: quatro verificações da Aba Início passaram.")
+assert production_new in html
+assert "render();" in html[html.find(sync_marker)-240:html.find(sync_marker)]
+print("OK: verificações da Aba Início concluídas.")
