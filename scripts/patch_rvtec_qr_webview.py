@@ -13,7 +13,7 @@ lib_path = Path(__file__).parent / 'vendor' / 'qrcode.min.js'
 lib = lib_path.read_text(encoding='utf-8').strip()
 if not lib.startswith('var QRCode'):
     raise SystemExit('Biblioteca QRCode local inválida')
-html = html.replace(marker, '<script id="rvtec-local-qrcode-generator">\\n' + lib + '\\n</script>\\n' + marker, 1)
+html = html.replace(marker, '<script id="rvtec-local-qrcode-generator">\n' + lib + '\n</script>\n' + marker, 1)
 addon = r'''
 <script id="rvtec-qr-webview-fix">
 (function(){
@@ -32,7 +32,7 @@ addon = r'''
     renderLocalQr(document.getElementById('rvtecMachineQrLocal'),url,132);
     var summary=document.getElementById('rvtecMachineDossierSummary');if(summary){
       var rows=[['Diagramas elétricos / comando / potência',d.electrical],['Esquemas hidráulicos / pneumáticos',d.fluid],['Inversores e parâmetros',d.drives],['Gravimétrico',d.gravimetric],['Células de carga',d.loadCells],['Calibração da balança',d.scale],['Erros e soluções',d.faults]];
-      summary.innerHTML=rows.map(function(r){return '<div class="item"><div><b>'+r[0]+'</b><div class="muted">'+(r[1]?rvtecMachineDossierEscape(r[1]).replace(/\\n/g,'<br>'):'Não cadastrado')+'</div></div></div>';}).join('')+'<small class="muted">Última atualização: '+(d.updatedAt?new Date(d.updatedAt).toLocaleString('pt-BR'):'Ainda não atualizada')+' • '+rvtecMachineDossierEscape(d.updatedBy||'')+'</small>';
+      summary.innerHTML=rows.map(function(r){return '<div class="item"><div><b>'+r[0]+'</b><div class="muted">'+(r[1]?rvtecMachineDossierEscape(r[1]).replace(/\n/g,'<br>'):'Não cadastrado')+'</div></div></div>';}).join('')+'<small class="muted">Última atualização: '+(d.updatedAt?new Date(d.updatedAt).toLocaleString('pt-BR'):'Ainda não atualizada')+' • '+rvtecMachineDossierEscape(d.updatedBy||'')+'</small>';
     }
   };
   window.rvtecPrintMachineQr=function(){
