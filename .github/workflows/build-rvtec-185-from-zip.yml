@@ -16,6 +16,7 @@ on:
       - 'scripts/patch_machine122_no_qr_label.py'
       - 'scripts/patch_machine122_no_qr_exception.py'
       - 'scripts/patch_rvtec_187_stop_colors.py'
+      - 'scripts/patch_rvtec_187_home_approved.py'
       - 'scripts/patch_rvtec_187_os_specialties_apontamentos.py'
       - 'scripts/fix_rvtec_187_native_bridge_visibility.py'
       - 'scripts/patch_rvtec_187_registered_stops_blink.py'
@@ -263,6 +264,14 @@ jobs:
           grep -q 'public class NativeBridge' app/src/main/java/com/rvtec/manutencao/MainActivity.java
           grep -q 'webView.addJavascriptInterface(new NativeBridge(), "RVTECNative")' app/src/main/java/com/rvtec/manutencao/MainActivity.java
           grep -q 'public void getAppCheckToken(String requestId)' app/src/main/java/com/rvtec/manutencao/MainActivity.java
+
+      - name: Aplicar quatro correções aprovadas na Aba Início da RVTEC 1.8.7
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_home_approved.py" app/src/main/assets/index.html
+          grep -q 'rvtec-187-home-approved-fixes' app/src/main/assets/index.html
+          grep -q 'v1.8.7' app/src/main/assets/index.html
+          grep -q 'sort((a,b)=>b.time-a.time)' app/src/main/assets/index.html
 
       - name: Audit remaining Firebase and retired AI dependencies
         working-directory: ${{ runner.temp }}/rvtec-src
