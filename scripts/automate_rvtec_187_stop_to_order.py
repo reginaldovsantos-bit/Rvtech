@@ -23,7 +23,7 @@ elif "let owner=$('stopOwner').value,staff=db.staff.find(x=>x.name===owner),spec
 # verifica stopId e impede duplicidade.
 needle="db.stops.unshift(stop);"
 start=h.find("function addStop(){")
-end=h.find("\nfunction shareSingleStop",start)
+end=h.find(chr(10)+"function shareSingleStop",start)
 if start<0 or end<0: raise SystemExit("Função addStop não localizada.")
 block=h[start:end]
 if "rvtecCreateOrderFromStop(stop.id)" not in block:
