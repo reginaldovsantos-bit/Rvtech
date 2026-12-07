@@ -217,25 +217,14 @@ jobs:
           grep -q 'rvtec-dashboard-equal-card-size' app/src/main/assets/index.html
           grep -q 'grid-auto-rows:160px' app/src/main/assets/index.html
 
-      - name: Acesso rápido para iniciar, acompanhar e encerrar manutenção
-        working-directory: ${{ runner.temp }}/rvtec-src
-        run: |
-          python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_home_maintenance.py"
-          grep -q 'rvtec-home-maintenance-workflow-js' app/src/main/assets/index.html
-          grep -q 'rvtecHomeStartMaintenance' app/src/main/assets/index.html
-          grep -q 'rvtecHomeAddTask' app/src/main/assets/index.html
-          grep -q 'rvtecHomeCloseOrder' app/src/main/assets/index.html
-          grep -q 'pointer-events:none!important' app/src/main/assets/index.html
-
-      - name: Corrigir abertura da ficha das máquinas e alternância do painel de manutenção
+      - name: Corrigir fluxo de manutenção sem duplicar OS e abertura da ficha
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_two_requested_tasks.py"
-          grep -q 'rvtec-machine-tap-fix' app/src/main/assets/index.html
-          grep -q 'rvtecHomeMachineRotationTimer' app/src/main/assets/index.html
-          grep -q 'setInterval(function()' app/src/main/assets/index.html
+          grep -q 'rvtecHomeMaintenanceEntry' app/src/main/assets/index.html
           grep -q 'JSON.stringify(String(m.id))' app/src/main/assets/index.html
-
+          grep -q 'setInterval(rvtecRotateDashboardOrderAlert,10000)' app/src/main/assets/index.html
+          grep -q 'setInterval(rvtecRotateAttendanceMachineNumber,10000)' app/src/main/assets/index.html
       - name: Aplicar especialidades e regras da Ordem de Serviço
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
