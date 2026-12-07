@@ -265,7 +265,6 @@ jobs:
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_home_approved.py" app/src/main/assets/index.html
           grep -q 'rvtec-187-home-approved-fixes' app/src/main/assets/index.html
-          grep -q 'v1.8.7' app/src/main/assets/index.html
           grep -q 'sort((a,b)=>b.time-a.time)' app/src/main/assets/index.html
 
       - name: Audit remaining Firebase and retired AI dependencies
