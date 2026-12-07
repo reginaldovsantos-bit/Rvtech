@@ -11,7 +11,7 @@ PATCH = r"""
   if(!qrMachineId)return;
   let qrHandled=false;
   const baseOpen=window.rvtecOpenMachineApontamento;
-  function machineById(id){return (window.db?.machines||[]).find(m=>String(m.id)===String(id));}
+  function machineById(id){const machines=(typeof db!=='undefined'&&Array.isArray(db.machines))?db.machines:(window.db?.machines||[]);return machines.find(m=>String(m.id)===String(id));}
   function is122(m){return !!m && [m.id,m.code,m.name,m.number,m.machineNumber].some(v=>String(v||'').trim()==='122'||/(^|[^0-9])122([^0-9]|$)/.test(String(v||'')));}
   function closeModal(){document.getElementById('rvtecQrOsModal')?.remove();}
   function openOrders(){
