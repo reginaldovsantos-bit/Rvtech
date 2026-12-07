@@ -24,8 +24,12 @@ elif "$('stopSpecialty').value='';" not in h: raise SystemExit("Limpeza do formu
 # operator to open a second form. The helper is idempotent by stopId.
 needle="db.stops.unshift(stop);"
 if "db.stops.unshift(stop);rvtecCreateOrderFromStop(stop.id);" not in h:
- if h.count(needle)!=1: raise SystemExit(f"Esperada uma inserção de parada; encontradas {h.count(needle)}.")
- h=h.replace(needle,"db.stops.unshift(stop);rvtecCreateOrderFromStop(stop.id);",1)
+ start=h.find("function addStop(){")
+ end=h.find("\\nfunction shareSingleStop",start)
+ if start<0 or end<0: raise SystemExit("Função addStop não localizada com limite seguro.")
+ block=h[start:end]
+ if block.count(needle)!=1: raise SystemExit(f"Esperada uma inserção dentro de addStop; encontradas {block.count(needle)}.")
+ h=h[:start]+block.replace(needle,"db.stops.unshift(stop);rvtecCreateOrderFromStop(stop.id);",1)+h[end:]
 
 # The linked OS inherits the specialty and requester from the stop record.
 old_order="const o={id:Date.now(),stopId:stop.id,machine:stop.machine,priority:'Alta',requester:stop.owner||'',area:'Não definida',desc:'Atendimento da parada: '+stop.cause,status:'Aberta',created,shift,escalationMinutes:15,acknowledgedAt:null,assignee:null,startedAt:null,finished:null,diagnosis:'',parts:'',workDone:'',history:[]};"
