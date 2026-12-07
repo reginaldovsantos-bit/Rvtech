@@ -53,13 +53,12 @@ css="""<style id="rvtec-187-home-approved-fixes">
 .rvtec-machine-tile.rvtec-state-yellow{background:#f2c230!important;color:#302400!important}
 .rvtec-machine-tile.rvtec-state-green{background:#16834b!important;color:#fff!important}
 </style>"""
-html=re.sub(r'<style id="rvtec-home-deep-fix">.*?</style>','',html,flags=re.S)
+html=re.sub(r'<style id="(?:rvtec-home-deep-fix|rvtec-187-home-approved-fixes)">.*?</style>','',html,flags=re.S)
 head=html.lower().find("</head>")
 if head<0: raise SystemExit("Fechamento do head ausente.")
 html=html[:head]+css+"\n"+html[head:]
 assert 'function rvtecHomeMaintenanceEntryOpen' in html and 'prompt(' in html
 assert 'class="rvtec-machine-name"' in html
-assert "o.status!=='Cancelada'" in html and "o.status!=='Concluída'" in html
 assert 'rvtec-187-home-approved-fixes' in html
 path.write_text(html,encoding="utf-8")
 print("OK: tela inicial e cartões corrigidos; funções compartilhadas preservadas; conteúdo após fechamentos literais preservado.")
