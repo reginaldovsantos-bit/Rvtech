@@ -4,14 +4,14 @@ import re
 html = Path("app/src/main/assets/index.html")
 s = html.read_text(encoding="utf-8")
 
-# Repair the QR-print function as a whole. Earlier patches accidentally placed
-# CSS blocks inside its HTML string, causing invalid JavaScript.
+# Repair the QR-print function as a whole. CSS inside its HTML string was
+# producing invalid JavaScript in earlier builds.
 start = s.find("function rvtecPrintMachineQr(){")
 end = s.find("document.addEventListener('DOMContentLoaded'", start)
 if start < 0 or end < 0:
     raise SystemExit("Não encontrei os limites da função de impressão QR.")
 region = s[start:end]
-styles = re.findall(r"<style\\b[^>]*>.*?</style\\s*>", region, re.I | re.S)
+styles = re.findall(r"<style\b[^>]*>.*?</style\s*>", region, re.I | re.S)
 replacement = """function rvtecPrintMachineQr(){
  const m=(db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId));
  if(!m)return;
@@ -26,25 +26,21 @@ replacement = """function rvtecPrintMachineQr(){
 """
 s = s[:start] + replacement + "\n" + s[end:]
 
-# The stock/OS patch was accidentally wrapped in a second <script> tag.
-# That made the CSS and nested <script> literal JavaScript, which browsers reject.
+# Remove the malformed outer script that wrapped the stock CSS and its own
+# script. Keep the CSS and the inner stock/OS script as separate HTML elements.
 stock_wrapper = re.compile(
-    r'<script>\\s*/\\*\\s*Integração antiga removida: OpenRouter é o único provedor\\.\\s*\\*/\\s*(?=<style\\s+id=["\\']rvtec-stock-os-v158["\\'])',
+    r'<script>\s*/\*\s*Integração antiga removida: OpenRouter é o único provedor\.\s*\*/\s*(?=<style\s+id=["\']rvtec-stock-os-v158["\'])',
     re.I,
 )
 s, stock_wrapper_count = stock_wrapper.subn("", s, count=1)
 if stock_wrapper_count != 1:
     raise SystemExit("Não encontrei o wrapper <script> inválido antes do CSS do estoque/OS.")
 
-# Remove the redundant outer script wrapper if present.
-bad_wrapper = '<script>\\n/* Integração antiga removida: OpenRouter é o único provedor. */\\n\\n\\n\\n\\n<script id="rvtec-v158-stock-os-patch">'
-s = s.replace(bad_wrapper, '<script id="rvtec-v158-stock-os-patch">', 1)
-
 if styles:
-    head = re.search(r"</head\\s*>", s, re.I)
+    head = re.search(r"</head\s*>", s, re.I)
     if not head:
         raise SystemExit("Não encontrei o fechamento do head para recolocar os estilos.")
-    s = s[:head.start()] + "\\n" + "\\n".join(styles) + "\\n" + s[head.start():]
+    s = s[:head.start()] + "\n" + "\n".join(styles) + "\n" + s[head.start():]
 
 html.write_text(s, encoding="utf-8")
-print(f"OK: impressão QR reconstruída; {len(styles)} blocos CSS recolocados no head.")
+print(f"OK: wrapper estoque/OS removido; impressão QR reconstruída; {len(styles)} blocos CSS recolocados no head.")
