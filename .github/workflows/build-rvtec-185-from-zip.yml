@@ -24,6 +24,7 @@ on:
       - 'scripts/patch_rvtec_187_stopped_card_readability.py'
       - 'scripts/patch_rvtec_187_dashboard_equal_cards.py'
       - 'scripts/patch_rvtec_home_maintenance.py'
+      - 'scripts/patch_rvtec_two_requested_tasks.py'
       - 'scripts/optimize_rvtec_187_flow_screens.py'
       - 'scripts/automate_rvtec_187_stop_to_order.py'
       - 'scripts/fix_rvtec_187_machine_dossier_qr_url.py'
@@ -225,6 +226,15 @@ jobs:
           grep -q 'rvtecHomeAddTask' app/src/main/assets/index.html
           grep -q 'rvtecHomeCloseOrder' app/src/main/assets/index.html
           grep -q 'pointer-events:none!important' app/src/main/assets/index.html
+
+      - name: Corrigir abertura da ficha das máquinas e alternância do painel de manutenção
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_two_requested_tasks.py"
+          grep -q 'rvtec-machine-tap-fix' app/src/main/assets/index.html
+          grep -q 'rvtecHomeMachineRotationTimer' app/src/main/assets/index.html
+          grep -q 'setInterval(function()' app/src/main/assets/index.html
+          grep -q 'JSON.stringify(String(m.id))' app/src/main/assets/index.html
 
       - name: Aplicar especialidades e regras da Ordem de Serviço
         working-directory: ${{ runner.temp }}/rvtec-src
