@@ -34,8 +34,8 @@ addon=r"""
    const tasks=o.apontamentos||[],id=escv(o.id);
    return '<div class="rvtec-home-active-card"><h4>OS #'+escv(String(o.id).slice(-5))+' • '+escv(mname(o.machine))+'</h4><div class="muted">'+escv(o.technician||o.assignee||'Técnico não informado')+' • '+escv(o.specialty||'Não definida')+' • Em atendimento</div>'+
    (tasks.length?'<b>Tarefas registradas</b>'+tasks.map(t=>'<div class="rvtec-home-task">'+new Date(t.start||t.updatedAt||Date.now()).toLocaleString('pt-BR')+' • '+escv(t.solution||t.task||'Tarefa registrada')+'</div>').join(''):'')+
-   '<label>Registrar outra tarefa</label><textarea id="rvtecHomeTask_'+id+'" rows="2" placeholder="Descreva a tarefa realizada"></textarea><div class="actions"><button class="secondary" onclick="rvtecHomeAddTask(\\''+id+'\\')">REGISTRAR TAREFA</button></div>'+
-   '<label>Serviço final / solução para encerrar *</label><textarea id="rvtecHomeSolution_'+id+'" rows="2" placeholder="Descreva o que foi feito e o resultado"></textarea><div class="actions"><button class="primary" onclick="rvtecHomeCloseOrder(\\''+id+'\\')">ENCERRAR OS</button></div></div>';
+   '<label>Registrar outra tarefa</label><textarea id="rvtecHomeTask_'+id+'" rows="2" placeholder="Descreva a tarefa realizada"></textarea><div class="actions"><button class="secondary" onclick="rvtecHomeAddTask('+id+')">REGISTRAR TAREFA</button></div>'+
+   '<label>Serviço final / solução para encerrar *</label><textarea id="rvtecHomeSolution_'+id+'" rows="2" placeholder="Descreva o que foi feito e o resultado"></textarea><div class="actions"><button class="primary" onclick="rvtecHomeCloseOrder('+id+')">ENCERRAR OS</button></div></div>';
   }).join(''):'<div class="muted">Nenhum atendimento iniciado nesta tela.</div>';
  };
  window.rvtecHomeStartMaintenance=function(){
