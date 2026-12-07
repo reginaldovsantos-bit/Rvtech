@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aplica as quatro correções aprovadas para a Aba Início da RVTEC 1.8.7."""
+"""Aplica os ajustes aprovados para a Aba Início da RVTEC 1.8.7."""
 from pathlib import Path
 import re
 import sys
@@ -8,13 +8,36 @@ path = Path(sys.argv[1] if len(sys.argv) > 1 else "app/src/main/assets/index.htm
 html = path.read_text(encoding="utf-8")
 original = html
 
-# 1. Identificação visual da versão.
-version_pattern = re.compile(r'(<span class="rvtec-version">)v1[.]8[.][57](</span>)')
-html, version_count = version_pattern.subn(lambda m: m.group(1) + "v1.8.7" + m.group(2), html)
-if version_count == 0 and '<span class="rvtec-version">v1.8.7</span>' not in html:
-    raise SystemExit("Identificação visual de versão não encontrada.")
+# Padroniza o nome do atalho principal da tela inicial.
+html, n_home = re.subn(r'Iniciar\s*/\s*acompanhar manutenção', 'Iniciar manutenção', html, count=1)
+if n_home != 1 and 'onclick="rvtecHomeMaintenanceEntryOpen()">Iniciar manutenção</button>' not in html:
+    raise SystemExit("Atalho principal de manutenção não encontrado.")
 
-# 2. Atualização dos indicadores após a sincronização.
+# Mantém os sete cartões do painel com dimensões uniformes.
+style_id = "rvtec-187-home-approved-fixes"
+if style_id not in html:
+    css = """
+<style id="rvtec-187-home-approved-fixes">
+/* RVTEC 1.8.7 — cartões uniformes e status sem animação. */
+#inicio>.grid{grid-auto-rows:1fr;align-items:stretch}
+#inicio>.grid>.stat{box-sizing:border-box;min-width:0;min-height:116px;height:100%;margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px}
+#inicio>.grid>.stat>span{display:block;line-height:1.25;min-height:32px}
+#inicio>.grid>.stat>strong{display:block;margin-top:auto}
+#inicio>.grid>.stat>.rvtec-stopped-machine-name{margin-top:4px}
+.rvtec-stop-card.rvtec-stop-red{background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;animation:none!important;filter:none!important;opacity:1!important}
+.rvtec-stop-card.rvtec-stop-red .rvtec-stop-state{background:#8f1515!important;color:#fff!important;animation:none!important;filter:none!important;opacity:1!important}
+.rvtec-machine-tile.rvtec-state-red{background:#c62828!important;color:#fff!important;animation:none!important;filter:none!important;opacity:1!important}
+.rvtec-state-red:before{animation:none!important;opacity:1!important}
+nav button.rvtec-machine-stopped{background:#b91c1c!important;color:#fff!important;animation:none!important;filter:none!important;opacity:1!important}
+.rvtec-os-alert,.rvtec-os-alert .rvtec-alert-dot,#rvtecOsAlertPanel{animation:none!important;opacity:1!important}
+#rvtecMachineStopBanner.show{background:#fff1f2!important;color:#991b1b!important;animation:none!important}
+</style>
+"""
+    if "</head>" not in html:
+        raise SystemExit("Não encontrei </head>.")
+    html = html.replace("</head>", css + chr(10) + "</head>", 1)
+
+# Atualiza indicadores após sincronização.
 prod_start = html.find("if(userProfile.role==='production')")
 if prod_start < 0:
     raise SystemExit("Bloco de sincronização do perfil de produção não encontrado.")
@@ -32,11 +55,10 @@ sync_marker = "setCloudStatus('Nuvem: conectado • '+(canEditData()?'sincroniza
 if sync_marker not in html:
     raise SystemExit("Fechamento da sincronização geral não encontrado.")
 sync_pos = html.find(sync_marker)
-sync_before = html[max(0, sync_pos - 350):sync_pos]
-if "render();" not in sync_before:
+if "render();" not in html[max(0, sync_pos - 350):sync_pos]:
     html = html.replace(sync_marker, "render();" + chr(10) + "  " + sync_marker, 1)
 
-# 3. Ordena paradas e OS numa única linha do tempo.
+# Linha do tempo conjunta de paradas e OS.
 if "sort((a,b)=>b.time-a.time)" not in html:
     recent_pattern = re.compile(r"let recent=.*?\n\$\('recent'\)\.innerHTML=.*?;", re.S)
     new_recent = """const recentItems=[
@@ -51,36 +73,16 @@ $('recent').innerHTML=recentItems.length?recentItems.map(item=>'• <b>'+new Dat
     if n != 1:
         raise SystemExit("Bloco original de últimas movimentações não encontrado.")
 
-# 4. Vermelho fixo, sem piscar, para estados de máquina parada.
-style_id = "rvtec-187-home-approved-fixes"
-if style_id not in html:
-    css = """
-<style id="rvtec-187-home-approved-fixes">
-/* RVTEC 1.8.7 — correções aprovadas para a Aba Início. */
-.rvtec-stop-card.rvtec-stop-red{background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;animation:none!important;filter:none!important;opacity:1!important}
-.rvtec-stop-card.rvtec-stop-red .rvtec-stop-state{background:#8f1515!important;color:#fff!important;animation:none!important;filter:none!important;opacity:1!important}
-.rvtec-machine-tile.rvtec-state-red{background:#c62828!important;color:#fff!important;animation:none!important;filter:none!important;opacity:1!important}
-.rvtec-state-red:before{animation:none!important;opacity:1!important}
-nav button.rvtec-machine-stopped{background:#b91c1c!important;color:#fff!important;animation:none!important;filter:none!important;opacity:1!important}
-.rvtec-os-alert,.rvtec-os-alert .rvtec-alert-dot,#rvtecOsAlertPanel{animation:none!important;opacity:1!important}
-#rvtecMachineStopBanner.show{background:#fff1f2!important;color:#991b1b!important;animation:none!important}
-</style>
-"""
-    if "</head>" not in html:
-        raise SystemExit("Não encontrei </head>.")
-    html = html.replace("</head>", css + chr(10) + "</head>", 1)
-
 if html != original:
     path.write_text(html, encoding="utf-8")
     print("Correções aplicadas:", path)
 else:
-    print("Correções já estavam presentes; sem duplicação.")
+    print("Nenhuma alteração necessária.")
 
-assert '<span class="rvtec-version">v1.8.7</span>' in html
-assert "sort((a,b)=>b.time-a.time)" in html
+assert 'onclick="rvtecHomeMaintenanceEntryOpen()">Iniciar manutenção</button>' in html
 assert style_id in html
-prod_end_check = html.find("setCloudStatus('Nuvem: sincronizando...')", prod_start)
-assert "render();" in html[prod_start:prod_end_check]
-sync_pos_check = html.find(sync_marker)
-assert "render();" in html[max(0, sync_pos_check-350):sync_pos_check]
-print("OK: quatro verificações da Aba Início concluídas.")
+assert "#inicio>.grid>.stat{box-sizing:border-box" in html
+assert "sort((a,b)=>b.time-a.time)" in html
+assert "render();" in html[prod_start:html.find("setCloudStatus('Nuvem: sincronizando...')", prod_start)]
+assert "render();" in html[max(0, html.find(sync_marker)-350):html.find(sync_marker)]
+print("OK: atalho, cartões uniformes, status e sincronização validados.")
