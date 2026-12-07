@@ -4,8 +4,6 @@ from pathlib import Path
 import re, sys
 path=Path(sys.argv[1] if len(sys.argv)>1 else "app/src/main/assets/index.html")
 html=path.read_text(encoding="utf-8")
-end=re.search(r"(?is)</body>\s*</html>",html)
-if end: html=html[:end.end()]+"\n"
 
 def replace_function(source,name,arg,new):
     pattern=re.compile(r"function "+re.escape(name)+r"\("+re.escape(arg)+r"\)\s*\{.*?\n\}",re.S)
@@ -37,39 +35,10 @@ grid_new="""grid.innerHTML=machines.map(m=>{
 html,count=grid_pattern.subn(lambda _:grid_new,html,count=1)
 if count!=1 and 'class="rvtec-machine-name"' not in html: raise SystemExit("Montagem dos cartões de máquinas não localizada.")
 
-start="""function rvtecOpenMachineApontamento(machineId){
- if(!canEditData())return alert('Seu perfil não tem permissão para abrir apontamento.');
- const machine=(db.machines||[]).find(m=>String(m.id)===String(machineId));if(!machine)return;
- const stop=(db.stops||[]).find(x=>String(x.machine)===String(machineId)&&!x.end);
- let order=(db.orders||[]).find(o=>String(o.machine)===String(machineId)&&o.status!=='Concluída'&&o.status!=='Cancelada');
- if(!order&&stop)order=(db.orders||[]).find(o=>String(o.stopId)===String(stop.id)&&o.status!=='Concluída'&&o.status!=='Cancelada');
- if(order){
-  if(stop&&!order.stopId){order.stopId=stop.id;stop.orderId=order.id;order.machineStopped=true;}
-  if(stop&&String(order.stopId)===String(stop.id))stop.orderId=order.id;
-  save();
- }else{
-  const now=new Date().toISOString();
-  order={id:Date.now(),machine:machine.id,stopId:stop?stop.id:null,priority:stop?'Alta':'Normal',requester:userProfile?.name||cloudUser?.email||'',area:machine.sector||'Não definida',specialty:stop?.specialty||machine.specialty||machine.area||machine.sector||'Não definida',desc:stop?'Atendimento da parada: '+(stop.cause||'Falha informada'):'Atendimento técnico iniciado pela máquina',status:'Aberta',created:now,shift:rvtecShiftAt(now),acknowledgedAt:null,assignee:null,technician:null,startedAt:null,finished:null,history:[]};
-  rvtecOrderLog(order,'OS criada pela tela inicial',stop?'Vinculada à parada existente.':'Atendimento iniciado pela seleção da máquina.');
-  db.orders.unshift(order);if(stop)stop.orderId=order.id;save();
- }
- window.rvtecSelectedApontamentoOrder=order.id;tab('apontamentos');
- setTimeout(()=>{const card=$('rvtec-ap-'+order.id);if(card){card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.remove('rvtec-os-alert');}},80);
-}"""
-html=replace_function(html,"rvtecOpenMachineApontamento","machineId",start)
+# Funções compartilhadas de OS/Apontamentos preservadas nesta correção da tela inicial.
 
-create="""function rvtecCreateOrderFromStop(stopId){
- const stop=(db.stops||[]).find(x=>String(x.id)===String(stopId));if(!stop)return;
- const existing=(db.orders||[]).find(o=>o.status!=='Concluída'&&o.status!=='Cancelada'&&(String(o.stopId)===String(stop.id)||String(o.machine)===String(stop.machine)));
- if(existing){existing.stopId=existing.stopId||stop.id;stop.orderId=existing.id;save();alert('A parada foi vinculada à OS existente #'+String(existing.id).slice(-5)+'.');return;}
- const created=new Date().toISOString(),shift=stop.shift||rvtecShiftAt(created);
- const o={id:Date.now(),stopId:stop.id,machine:stop.machine,specialty:stop.specialty||$('orderSpecialty')?.value||'Não definida',priority:'Alta',requester:stop.owner||'',area:'Não definida',desc:'Atendimento da parada: '+(stop.cause||'Falha informada'),status:'Aberta',created,shift,escalationMinutes:15,acknowledgedAt:null,assignee:null,startedAt:null,finished:null,diagnosis:'',parts:'',workDone:'',history:[]};
- rvtecOrderLog(o,'OS criada a partir da parada','Parada #'+String(stop.id).slice(-5)+'; ocorrência vinculada.');
- db.orders.unshift(o);stop.orderId=o.id;save();tab('ordens');
-}"""
-html=replace_function(html,"rvtecCreateOrderFromStop","stopId",create)
 
-css="""<style id="rvtec-home-deep-fix">
+css="""<style id="rvtec-187-home-approved-fixes">
 #inicio>.grid{grid-auto-rows:1fr;align-items:stretch}
 #inicio>.grid>.stat{box-sizing:border-box;min-width:0;min-height:116px;height:100%;margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px}
 #inicio>.grid>.stat>span{display:block;line-height:1.25;min-height:32px}
@@ -91,7 +60,6 @@ html=html[:head]+css+"\n"+html[head:]
 assert 'function rvtecHomeMaintenanceEntryOpen' in html and 'prompt(' in html
 assert 'class="rvtec-machine-name"' in html
 assert "o.status!=='Cancelada'" in html and "o.status!=='Concluída'" in html
-assert 'rvtec-home-deep-fix' in html
-assert re.search(r'</body>\s*</html>\s*$',html,re.I)
+assert 'rvtec-187-home-approved-fixes' in html
 path.write_text(html,encoding="utf-8")
-print("OK: tela inicial, cartões, deduplicação de OS, cores fixas e HTML limpo.")
+print("OK: tela inicial e cartões corrigidos; funções compartilhadas preservadas; conteúdo após fechamentos literais preservado.")
