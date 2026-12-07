@@ -17,7 +17,7 @@ html = html.replace(marker, '<script id="rvtec-local-qrcode-generator">\n' + lib
 addon = r'''
 <script id="rvtec-qr-webview-fix">
 (function(){
-  function selectedMachine(){return (typeof db!=='undefined'&&Array.isArray(db.machines)?db.machines:[]).find(function(x){return String(x.id)===String(window.rvtecSelectedMachineId);});}
+  function selectedMachine(){var selectedId=(typeof rvtecSelectedMachineId!=='undefined'&&rvtecSelectedMachineId!==null)?rvtecSelectedMachineId:(window.rvtecSelectedMachineId??null);var machines=(typeof db!=='undefined'&&db&&Array.isArray(db.machines))?db.machines:((window.db&&Array.isArray(window.db.machines))?window.db.machines:[]);if(selectedId===null||selectedId===undefined)return null;return machines.find(function(x){return String(x.id)===String(selectedId);})||null;}
   function renderLocalQr(target,url,size){
     if(typeof QRCode!=='function')throw new Error('Gerador local de QR Code não carregado');
     target.innerHTML='';
