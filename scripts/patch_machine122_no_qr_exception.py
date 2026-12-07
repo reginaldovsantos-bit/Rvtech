@@ -12,13 +12,13 @@ JS = r"""
   const m=machineFor(o); if(!m)return false;
   return [m.id,m.code,m.name,m.number,m.machineNumber].some(v=>String(v||'').trim()==='122');
  }
- function hasQr(o){return !!o.qrPresenceConfirmed;}
+ function hasQr(o){return o.qrAttendanceMode==='qr_code'&&!!o.qrPresenceConfirmed;}
  function modal(reasonDefault){
   return new Promise(resolve=>{
    const old=document.getElementById('rvtecNoQrModal');if(old)old.remove();
    const wrap=document.createElement('div');wrap.id='rvtecNoQrModal';
    wrap.style.cssText='position:fixed;inset:0;z-index:99999;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px';
-   wrap.innerHTML='<div style="background:#fff;color:#111;width:min(460px,100%);padding:20px;border-radius:14px;box-shadow:0 10px 40px #0005"><h2 style="margin:0 0 8px;color:#9a3412">ATENDIMENTO SEM QR CODE</h2><p>Autorização obrigatória do supervisor para a máquina 122.</p><label>Motivo da ausência do QR Code</label><textarea id="rvtecNoQrReason" rows="2" style="width:100%;box-sizing:border-box" placeholder="Informe o motivo"></textarea><label>E-mail do supervisor</label><input id="rvtecNoQrEmail" type="email" autocomplete="username" style="width:100%;box-sizing:border-box"><label>Senha do supervisor</label><input id="rvtecNoQrPassword" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box"><p id="rvtecNoQrError" style="color:#b91c1c"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="rvtecNoQrCancel" type="button">Cancelar</button><button id="rvtecNoQrConfirm" type="button" style="background:#9a3412;color:white">Autorizar sem QR</button></div></div>';
+   wrap.innerHTML='<div style="background:#fff;color:#111;width:min(460px,100%);padding:20px;border-radius:14px;box-shadow:0 10px 40px #0005"><h2 style="margin:0 0 8px;color:#9a3412">ABERTURA POR SENHA — SEM QR CODE</h2><p>Autorização obrigatória do supervisor para a máquina 122.</p><label>Motivo da ausência do QR Code</label><textarea id="rvtecNoQrReason" rows="2" style="width:100%;box-sizing:border-box" placeholder="Informe o motivo"></textarea><label>E-mail do supervisor</label><input id="rvtecNoQrEmail" type="email" autocomplete="username" style="width:100%;box-sizing:border-box"><label>Senha do supervisor</label><input id="rvtecNoQrPassword" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box"><p id="rvtecNoQrError" style="color:#b91c1c"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="rvtecNoQrCancel" type="button">Cancelar</button><button id="rvtecNoQrConfirm" type="button" style="background:#9a3412;color:white">Autorizar sem QR</button></div></div>';
    document.body.appendChild(wrap);
    const done=v=>{wrap.remove();resolve(v);};
    wrap.querySelector('#rvtecNoQrCancel').onclick=()=>done(null);
@@ -52,16 +52,16 @@ JS = r"""
   const result=await modal();
   if(!result)return false;
   const now=new Date().toISOString();
-  o.qrAttendanceMode='without_qr';
+  o.qrAttendanceMode='password';
   o.qrException={...result,technicianName:userProfile?.name||cloudUser?.email||'Não identificado',technicianUid:cloudUser?.uid||null,requestedAt:now};
   o.qrPresenceConfirmed=false;
-  rvtecOrderLog(o,'ATENDIMENTO SEM QR CODE', 'Autorizado por '+result.supervisorName+' • Técnico: '+o.qrException.technicianName+' • Motivo: '+result.reason);
+  rvtecOrderLog(o,'ABERTURA POR SENHA','Máquina 122 • OS #'+String(o.id).slice(-5)+' • Supervisor: '+result.supervisorName+' • Técnico: '+o.qrException.technicianName+' • Motivo: '+result.reason+' • Data/hora: '+new Date(now).toLocaleString('pt-BR'));
   return true;
  }
  const start=window.rvtecStartFromApontamento;
  if(typeof start==='function')window.rvtecStartFromApontamento=async function(id){
   const o=(db.orders||[]).find(x=>String(x.id)===String(id));
-  if(o&&isPilot(o)&&!hasQr(o)){
+  if(o&&isPilot(o)&&!hasQr(o)&&o.qrAttendanceMode!=='password'){
    if(!await authorize(o))return;
    save();
   }
@@ -70,7 +70,7 @@ JS = r"""
  const close=window.rvtecCloseSimpleOrder;
  if(typeof close==='function')window.rvtecCloseSimpleOrder=async function(id){
   const o=(db.orders||[]).find(x=>String(x.id)===String(id));
-  if(o&&isPilot(o)&&!hasQr(o)&&o.qrAttendanceMode!=='without_qr'){
+  if(o&&isPilot(o)&&!hasQr(o)&&o.qrAttendanceMode!=='password'){
    if(!await authorize(o))return;
    save();
   }
@@ -82,7 +82,7 @@ JS = r"""
   document.querySelectorAll('.rvtec-ap-card').forEach(card=>{
    const id=card.id.replace('rvtec-ap-','');
    const o=(db.orders||[]).find(x=>String(x.id)===id);
-   if(o?.qrAttendanceMode==='without_qr'&&!card.querySelector('.rvtec-no-qr-badge')){
+   if(o?.qrAttendanceMode==='password'&&!card.querySelector('.rvtec-no-qr-badge')){
     const badge=document.createElement('div');badge.className='rvtec-no-qr-badge';
     badge.style.cssText='margin:8px 0;padding:9px 12px;border:2px solid #b45309;background:#fff7ed;color:#9a3412;border-radius:8px;font-weight:900;text-align:center';
     badge.textContent='ATENDIMENTO SEM QR CODE';
