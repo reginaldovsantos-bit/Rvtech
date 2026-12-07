@@ -68,10 +68,8 @@ JS = r"""
     window.rvtecAcknowledgeOrder=function(id){
       const o=(db.orders||[]).find(x=>String(x.id)===String(id));
       const m=o&&machineById(o.machine);
-      if(m&&isPilot(m)){
-        if(o.qrAttendanceMode!=='without_qr'&&o.qrAttendanceMode!=='password'&&!requirePresence(m))return;
-        recordQrOrigin(o,m);
-      }
+      if(m&&isPilot(m)&&hasPresence(m.id))recordQrOrigin(o,m);
+      // O aceite pode abrir a OS; a validação de QR ou senha ocorre antes do início do serviço.
       // Sem bloqueio por quantidade de OS: um técnico pode assumir máquinas distintas.
       return originalAck.apply(this,arguments);
     };
@@ -92,7 +90,7 @@ JS = r"""
   if(typeof originalOpen==='function'){
     window.rvtecOpenMachineApontamento=function(id){
       const m=machineById(id);
-      if(m&&isPilot(m)&&!requirePresence(m))return;
+      // Permite abrir a OS mesmo se o QR estiver danificado; a senha do supervisor será exigida ao iniciar.
       const result=originalOpen.apply(this,arguments);
       const selected=(db.orders||[]).find(x=>String(x.id)===String(window.rvtecSelectedApontamentoOrder));
       if(selected&&String(selected.machine)===String(m?.id))recordQrOrigin(selected,m);
