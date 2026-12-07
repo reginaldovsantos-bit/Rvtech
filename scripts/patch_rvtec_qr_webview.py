@@ -46,6 +46,34 @@ addon = r'''
     try{window.print();}catch(e){alert('QR Code gerado. Use o menu do navegador para imprimir ou salvar como PDF.');}
     setTimeout(function(){area.style.display='none';},1200);
   };
+  // O detalhe da máquina é recriado por render(); observe a área do QR e gere
+  // novamente quando ela entrar no DOM ou quando a máquina selecionada mudar.
+  function refreshQrPreview(){
+    var target=document.getElementById('rvtecMachineQrPreview');
+    if(!target)return;
+    var m=selectedMachine();
+    if(!m)return;
+    if(target.dataset.machineId!==String(m.id)||!document.getElementById('rvtecMachineQrLocal')){
+      try{window.rvtecRenderMachineDossier();}
+      catch(err){target.innerHTML='<div style="color:#b42318;padding:8px">Não foi possível gerar o QR Code: '+String(err&&err.message||err)+'</div>';}
+    }
+  }
+  var observer=new MutationObserver(function(){refreshQrPreview();});
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('DOMContentLoaded',refreshQrPreview);
+  // Captura o botão mesmo quando o WebView não resolve corretamente o onclick inline.
+  document.addEventListener('click',function(event){
+    var button=event.target&&event.target.closest?event.target.closest('button'):null;
+    if(!button)return;
+    var label=(button.textContent||'').trim().toLowerCase();
+    if(label!=='imprimir qr code')return;
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    try{window.rvtecPrintMachineQr();}
+    catch(err){alert('Falha ao imprimir QR Code: '+String(err&&err.message||err));}
+  },true);
+  // Atualiza após a ficha técnica ser redesenhada pela navegação interna.
+  var refreshCount=0;
+  var refreshTimer=setInterval(function(){refreshQrPreview();if(++refreshCount>=40)clearInterval(refreshTimer);},500);
 })();
 </script>
 '''
