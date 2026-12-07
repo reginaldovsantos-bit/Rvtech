@@ -345,7 +345,7 @@ jobs:
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
-          import subprocess, tempfile
+          import re, subprocess, tempfile
           class ScriptParser(HTMLParser):
               def __init__(self):
                   super().__init__()
@@ -367,8 +367,10 @@ jobs:
           with tempfile.TemporaryDirectory() as tmp:
               for i, item in enumerate(parser.scripts):
                   body = item["body"].strip()
-                  if not body or item["attrs"].get("src") or body.startswith("<") or "<style id=" in body:
+                  if not body or item["attrs"].get("src"):
                       continue
+                  if re.search(r"<style\b", body, re.I):
+                      raise SystemExit(f"CSS <style> encontrado dentro do script inline {i}; corrigir estrutura HTML.")
                   p = Path(tmp) / f"inline-{i}.js"
                   p.write_text(item["body"], encoding="utf-8")
                   result = subprocess.run(["node", "--check", str(p)], capture_output=True, text=True)
