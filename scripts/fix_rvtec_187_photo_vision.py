@@ -134,6 +134,12 @@ html, removed_disabled = re.subn(
     "",
     html
 )
+# Limpar fragmentos que ficaram quando a função antiga foi substituída em versões anteriores.
+html = html.replace("\\nwi\\n", "\\n")
+html = html.replace("\\ned=!rvtecSelectedPhoto;}}\\n", "\\n")
+legacy_callback = "window.rvtecPhotoSelected=function(ok,message){rvtecSelectedPhoto=!!ok;$('partAnalyzeBtn').disabled=!ok;$('partPhotoStatus').textContent=message|| (ok?'Foto pronta para análise.':'Não foi possível abrir a imagem.');};\\n"
+html = html.replace(legacy_callback, "", 1)
+
 # O fluxo antigo já foi substituído pelo bloco OpenRouter acima; não bloquear
 # por texto residual fora da função ativa.
 html_path.write_text(html, encoding="utf-8")
