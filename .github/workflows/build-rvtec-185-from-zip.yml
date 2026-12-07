@@ -24,6 +24,7 @@ on:
       - 'scripts/patch_rvtec_187_stopped_card_readability.py'
       - 'scripts/patch_rvtec_187_dashboard_equal_cards.py'
       - 'scripts/optimize_rvtec_187_flow_screens.py'
+      - 'scripts/automate_rvtec_187_stop_to_order.py'
 
 permissions:
   contents: read
@@ -215,6 +216,14 @@ jobs:
           grep -q 'rvtec-187-flow-screen-optimization' app/src/main/assets/index.html
           grep -q 'rvtec-os-quick' app/src/main/assets/index.html
           grep -q 'rvtec-flow-hint' app/src/main/assets/index.html
+
+      - name: Automatizar parada para OS vinculada e preencher dados
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/automate_rvtec_187_stop_to_order.py"
+          grep -q 'id="stopSpecialty"' app/src/main/assets/index.html
+          grep -q 'rvtecCreateOrderFromStop(stop.id)' app/src/main/assets/index.html
+          grep -q "specialty:stop.specialty||'Não definida'" app/src/main/assets/index.html
 
       - name: Corrigir visibilidade da ponte Android Firebase/App Check
         working-directory: ${{ runner.temp }}/rvtec-src
