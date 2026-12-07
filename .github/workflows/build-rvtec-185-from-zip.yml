@@ -25,6 +25,7 @@ on:
       - 'scripts/patch_rvtec_187_dashboard_equal_cards.py'
       - 'scripts/optimize_rvtec_187_flow_screens.py'
       - 'scripts/automate_rvtec_187_stop_to_order.py'
+      - 'scripts/fix_rvtec_187_machine_dossier_qr_url.py'
 
 permissions:
   contents: read
@@ -152,6 +153,8 @@ jobs:
           grep -q 'ATENDIMENTO SEM QR CODE' app/src/main/assets/index.html
           python3 "$GITHUB_WORKSPACE/scripts/patch_machine122_no_qr_exception.py" app/src/main/assets/index.html
           grep -q 'rvtec-machine122-no-qr-exception' app/src/main/assets/index.html
+          python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_187_machine_dossier_qr_url.py" app/src/main/assets/index.html
+          grep -q "https://reginaldovsantos-bit.github.io/Rvtech/?rvtecMachine=" app/src/main/assets/index.html
 
       - name: Aplicar estados coloridos às paradas 1.8.7
         working-directory: ${{ runner.temp }}/rvtec-src
