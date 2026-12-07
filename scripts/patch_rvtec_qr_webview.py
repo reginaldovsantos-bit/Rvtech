@@ -36,15 +36,20 @@ addon = r'''
     }
   };
   window.rvtecPrintMachineQr=function(){
-    var m=selectedMachine();if(!m)return alert('Selecione uma máquina.');
-    var url=window.rvtecMachineDossierUrl(m);var area=document.getElementById('rvtecQrPrintArea');
-    if(!area){area=document.createElement('section');area.id='rvtecQrPrintArea';area.style.cssText='display:none;text-align:center;background:#fff;color:#10283f;padding:24px';document.body.appendChild(area);}
-    area.innerHTML='<h2>'+rvtecMachineDossierEscape(m.name)+'</h2><div id="rvtecQrPrintCanvas" style="display:flex;justify-content:center;margin:20px"></div><p>Leia para abrir a máquina no RVTEC</p><p>'+rvtecMachineDossierEscape(url)+'</p>';
-    renderLocalQr(document.getElementById('rvtecQrPrintCanvas'),url,300);
-    var style=document.getElementById('rvtecQrPrintStyle');if(!style){style=document.createElement('style');style.id='rvtecQrPrintStyle';style.textContent='@media print{body>*:not(#rvtecQrPrintArea){display:none!important}#rvtecQrPrintArea{display:block!important;position:static!important;width:100%!important}#rvtecQrPrintArea img,#rvtecQrPrintArea canvas{display:block!important;margin:auto!important}}';document.head.appendChild(style);}
-    area.style.display='block';
-    try{window.print();}catch(e){alert('QR Code gerado. Use o menu do navegador para imprimir ou salvar como PDF.');}
-    setTimeout(function(){area.style.display='none';},1200);
+    var m=selectedMachine();
+    if(!m){alert('Abra a ficha de uma máquina antes de gerar o QR Code.');return;}
+    var url=window.rvtecMachineDossierUrl(m);
+    if(!url){alert('Não foi possível montar o endereço desta máquina.');return;}
+    var old=document.getElementById('rvtecQrPrintModal');if(old)old.remove();
+    var modal=document.createElement('div');modal.id='rvtecQrPrintModal';
+    modal.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(8,24,40,.78);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+    modal.innerHTML='<div style="background:#fff;color:#10283f;border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:90vh;overflow:auto;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)"><h2 style="margin:0 0 8px">QR Code — '+rvtecMachineDossierEscape(m.name)+'</h2><p style="margin:0 0 12px">Máquina: '+rvtecMachineDossierEscape(m.id)+'</p><div id="rvtecQrPrintCanvas" style="display:flex;justify-content:center;align-items:center;min-height:300px;background:#fff;margin:8px auto"></div><p style="font-size:12px;word-break:break-all;color:#526477">'+rvtecMachineDossierEscape(url)+'</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" id="rvtecQrCopyUrl" style="padding:12px 16px">Copiar endereço</button><button type="button" id="rvtecQrPrintNow" style="padding:12px 16px">Imprimir</button><button type="button" id="rvtecQrClose" style="padding:12px 16px">Fechar</button></div></div>';
+    document.body.appendChild(modal);
+    try{renderLocalQr(document.getElementById('rvtecQrPrintCanvas'),url,280);}
+    catch(err){modal.remove();alert('Falha ao gerar QR Code: '+String(err&&err.message||err));return;}
+    document.getElementById('rvtecQrClose').onclick=function(){modal.remove();};
+    document.getElementById('rvtecQrCopyUrl').onclick=function(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){alert('Endereço copiado.');}).catch(function(){prompt('Copie o endereço:',url);});}else prompt('Copie o endereço:',url);};
+    document.getElementById('rvtecQrPrintNow').onclick=function(){try{window.print();}catch(e){alert('O QR está exibido na tela. Use a captura de tela ou a opção de impressão do Android.');}};
   };
   // O detalhe da máquina é recriado por render(); observe a área do QR e gere
   // novamente quando ela entrar no DOM ou quando a máquina selecionada mudar.
