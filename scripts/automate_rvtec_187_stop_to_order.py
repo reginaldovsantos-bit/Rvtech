@@ -25,7 +25,7 @@ elif "$('stopSpecialty').value='';" not in h: raise SystemExit("Limpeza do formu
 needle="db.stops.unshift(stop);"
 if "db.stops.unshift(stop);rvtecCreateOrderFromStop(stop.id);" not in h:
  start=h.find("function addStop(){")
- end=h.find("\\nfunction shareSingleStop",start)
+ end=h.find("\nfunction shareSingleStop",start)
  if start<0 or end<0: raise SystemExit("Função addStop não localizada com limite seguro.")
  block=h[start:end]
  if block.count(needle)!=1: raise SystemExit(f"Esperada uma inserção dentro de addStop; encontradas {block.count(needle)}.")
