@@ -4,33 +4,37 @@ import re
 html = Path("app/src/main/assets/index.html")
 s = html.read_text(encoding="utf-8")
 
-# Remove an orphan wrapper that accidentally nested the stock script tag.
-bad_wrapper = '<script>\n/* Integração antiga removida: OpenRouter é o único provedor. */\n\n\n\n\n<script id="rvtec-v158-stock-os-patch">'
-good_script = '<script id="rvtec-v158-stock-os-patch">'
-if bad_wrapper in s:
-    s = s.replace(bad_wrapper, good_script, 1)
-elif s.count(good_script) != 1:
-    raise SystemExit("Estrutura do script de estoque não reconhecida; abortando correção.")
+# Repair the QR-print function as a whole. Earlier patches accidentally placed
+# CSS blocks inside its HTML string, causing invalid JavaScript.
+start = s.find("function rvtecPrintMachineQr(){")
+end = s.find("document.addEventListener('DOMContentLoaded'", start)
+if start < 0 or end < 0:
+    raise SystemExit("Não encontrei os limites da função de impressão QR.")
+region = s[start:end]
+styles = re.findall(r"<style\\b[^>]*>.*?</style\\s*>", region, re.I | re.S)
+replacement = """function rvtecPrintMachineQr(){
+ const m=(db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId));
+ if(!m)return;
+ const url=rvtecMachineDossierUrl(m);
+ const img='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(url);
+ const w=window.open('','_blank');
+ if(!w)return alert('Permita a abertura de janela para imprimir o QR Code.');
+ w.onload=function(){w.print()};
+ w.document.write('<html><head><title>QR '+rvtecMachineDossierEscape(m.name)+'</title></head><body style="font-family:Arial;text-align:center;padding:24px"><h2>'+rvtecMachineDossierEscape(m.name)+'</h2><img src="'+img+'" width="300"><p>Ficha técnica RVTEC</p><p>Identificador: '+rvtecMachineDossierEscape(m.id)+'</p></body></html>');
+ w.document.close();
+}
+"""
+s = s[:start] + replacement + "\\n" + s[end:]
 
-# Avoid a literal nested <script> token inside the QR-print JavaScript string.
-bad_print = "<scr'+'ipt>window.onload=function(){window.print()}<\\/scr'+'ipt>"
-if bad_print in s:
-    s = s.replace(bad_print, "", 1)
-    anchor = "if(!w)return alert('Permita a abertura de janela para imprimir o QR Code.');w.document.write("
-    replacement = "if(!w)return alert('Permita a abertura de janela para imprimir o QR Code.');w.onload=function(){w.print()};w.document.write("
-    if anchor not in s:
-        raise SystemExit("Ponto de impressão do QR Code não encontrado.")
-    s = s.replace(anchor, replacement, 1)
-elif "w.onload=function(){w.print()}" not in s:
-    raise SystemExit("Código de impressão QR não reconhecido; abortando correção.")
+# Remove the redundant outer script wrapper if present.
+bad_wrapper = '<script>\\n/* Integração antiga removida: OpenRouter é o único provedor. */\\n\\n\\n\\n\\n<script id="rvtec-v158-stock-os-patch">'
+s = s.replace(bad_wrapper, '<script id="rvtec-v158-stock-os-patch">', 1)
 
-# The HTML string must remain on one JavaScript line (no literal newline in quotes).
-pattern = r"(function rvtecPrintMachineQr\(\).*?rvtecMachineDossierEscape\(m\.id\)\+'</p>)\s*(</body></html>'\);w\.document\.close\(\);\})"
-m = re.search(pattern, s, re.S)
-if m:
-    s = s[:m.start()] + m.group(1) + m.group(2) + s[m.end():]
-elif "rvtecPrintMachineQr" not in s:
-    raise SystemExit("Função de impressão QR não encontrada.")
+if styles:
+    head = re.search(r"</head\\s*>", s, re.I)
+    if not head:
+        raise SystemExit("Não encontrei o fechamento do head para recolocar os estilos.")
+    s = s[:head.start()] + "\\n" + "\\n".join(styles) + "\\n" + s[head.start():]
 
 html.write_text(s, encoding="utf-8")
-print("OK: wrapper de estoque removido e impressão do QR corrigida.")
+print(f"OK: impressão QR reconstruída; {len(styles)} blocos CSS recolocados no head.")
