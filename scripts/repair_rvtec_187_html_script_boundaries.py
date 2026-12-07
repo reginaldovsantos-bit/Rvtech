@@ -24,7 +24,7 @@ replacement = """function rvtecPrintMachineQr(){
  w.document.close();
 }
 """
-s = s[:start] + replacement + "\\n" + s[end:]
+s = s[:start] + replacement + "\n" + s[end:]
 
 # Remove the redundant outer script wrapper if present.
 bad_wrapper = '<script>\\n/* Integração antiga removida: OpenRouter é o único provedor. */\\n\\n\\n\\n\\n<script id="rvtec-v158-stock-os-patch">'
