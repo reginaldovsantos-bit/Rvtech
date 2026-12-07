@@ -1,0 +1,33 @@
+name: Recover RVTEC 1.8.7 source
+on:
+  push:
+    paths:
+      - '.github/workflows/recover-rvtec-187.yml'
+  workflow_dispatch:
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract original 1.8.7 package
+        run: |
+          set -e
+          test -f RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip
+          mkdir -p recovered-187
+          unzip -q RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip -d recovered-187
+          echo "=== FILE INVENTORY ===" | tee RECOVERY-REPORT.txt
+          find recovered-187 -maxdepth 5 -type f | sort | tee -a RECOVERY-REPORT.txt
+          echo "=== SOURCE COUNTS ===" | tee -a RECOVERY-REPORT.txt
+          find recovered-187 -type f | awk -F. '{print $NF}' | sort | uniq -c | tee -a RECOVERY-REPORT.txt
+          echo "=== QR / TECHNICAL SHEET REFERENCES ===" | tee -a RECOVERY-REPORT.txt
+          grep -RniE 'qr.?code|qrcode|ficha.?t[eé]cnica|technical.?sheet|imprimir|print' recovered-187 --exclude='*.png' --exclude='*.jpg' --exclude='*.jpeg' | head -300 | tee -a RECOVERY-REPORT.txt || true
+          echo "=== BUILD FILES ===" | tee -a RECOVERY-REPORT.txt
+          find recovered-187 -type f \( -name 'gradlew' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'package.json' -o -name 'pom.xml' \) -print | tee -a RECOVERY-REPORT.txt
+      - name: Upload recovered source and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.8.7-RECOVERED-SOURCE
+          path: |
+            recovered-187/
+            RECOVERY-REPORT.txt
+          retention-days: 14
