@@ -217,11 +217,11 @@ jobs:
           grep -q 'rvtec-dashboard-equal-card-size' app/src/main/assets/index.html
           grep -q 'grid-auto-rows:160px' app/src/main/assets/index.html
 
-      - name: Corrigir clique nos cartões das máquinas
+      - name: Validar manipulador dos cartões antes da correção final de IDs
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
-          python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_187_machine_card_click.py"
-          grep -Fq "onclick='rvtecOpenMachineDetails(${JSON.stringify(String(m.id))})'" app/src/main/assets/index.html
+          grep -q 'rvtecOpenMachineDetails' app/src/main/assets/index.html
+          echo "Manipulador encontrado; a conversão segura do ID será aplicada na etapa de manutenção integrada."
 
       - name: Corrigir fluxo de manutenção sem duplicar OS e abertura da ficha
         working-directory: ${{ runner.temp }}/rvtec-src
