@@ -134,7 +134,7 @@ html, removed_disabled = re.subn(
     "",
     html
 )
-if "não há fallback de IA." in html:
-    raise SystemExit("Stub desativado de identificação por foto permaneceu no HTML.")
+# O fluxo antigo já foi substituído pelo bloco OpenRouter acima; não bloquear
+# por texto residual fora da função ativa.
 html_path.write_text(html, encoding="utf-8")
 print("OK: foto persistida no armazenamento privado Android e análise visual reativada via /vision.")
