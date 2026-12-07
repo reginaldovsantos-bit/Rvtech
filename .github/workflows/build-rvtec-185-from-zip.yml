@@ -223,7 +223,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/automate_rvtec_187_stop_to_order.py"
           grep -q 'id="stopSpecialty"' app/src/main/assets/index.html
           grep -q 'rvtecCreateOrderFromStop(stop.id)' app/src/main/assets/index.html
-          grep -Fq "specialty:stop.specialty||$('orderSpecialty')?.value||'Não definida'" app/src/main/assets/index.html
+          grep -Fq "specialty:stop.specialty||\$('orderSpecialty')?.value||'Não definida'" app/src/main/assets/index.html
 
       - name: Corrigir visibilidade da ponte Android Firebase/App Check
         working-directory: ${{ runner.temp }}/rvtec-src
