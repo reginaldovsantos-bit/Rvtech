@@ -261,6 +261,21 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_validate_openrouter.py"
           python3 scripts/validate_rvtec.py
 
+      - name: Exportar HTML candidato para diagnóstico de sintaxe
+        if: always()
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          mkdir -p "$RUNNER_TEMP/rvtec-candidate"
+          cp app/src/main/assets/index.html "$RUNNER_TEMP/rvtec-candidate/index.html" 2>/dev/null || true
+      - name: Upload HTML candidato para diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-html-candidato-diagnostico
+          path: ${{ runner.temp }}/rvtec-candidate/index.html
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Validar HTML, JavaScript e exclusividade OpenRouter
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
