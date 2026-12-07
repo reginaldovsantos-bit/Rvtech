@@ -45,6 +45,18 @@ JS = r"""
     if(isPilot(m)){
       write([...read(),String(m.id)]);
       try{sessionStorage.setItem('rvtecQrPresenceAt:'+String(m.id),new Date().toISOString());}catch(e){}
+      if(!window.rvtecQrAutoOpened122){
+        window.rvtecQrAutoOpened122=true;
+        // Aguarda o carregamento dos dados e abre a OS/apontamento da máquina piloto.
+        let tries=0;
+        const openTimer=setInterval(function(){
+          tries++;
+          if(typeof window.rvtecOpenMachineApontamento==='function'&&window.db&&Array.isArray(db.orders)&&Array.isArray(db.stops)){
+            clearInterval(openTimer);
+            window.rvtecOpenMachineApontamento(m.id);
+          }else if(tries>=40){clearInterval(openTimer);alert('QR lido, mas não foi possível abrir a OS. Verifique a conexão e tente novamente.');}
+        },250);
+      }
     }
     return true;
   }
