@@ -74,5 +74,37 @@ for token in ['id="orderSpecialty"', 'value="Elétrica"', 'value="Mecânica"', '
         raise SystemExit("Validação falhou: "+token)
 if 'onclick="finishOrder(' in html:
     raise SystemExit("Ainda existe botão legado de conclusão na tela Ordens.")
+
+# 7) Na aba ORDENS, retirar somente o resumo de apontamento, o botão
+# "Abrir apontamento técnico" e o histórico. A ficha de Apontamentos
+# permanece intacta e continua responsável pelo início/encerramento.
+render_start = html.find("function rvtecRenderOrders(){")
+render_end = html.find("async function rvtecSubmitRequest(){", render_start)
+if render_start < 0 or render_end < 0:
+    raise SystemExit("Renderizador da aba ORDENS não localizado; sem alterações.")
+orders_render = html[render_start:render_end]
+
+pointing = '''  <div class="rvtec-pointing-summary" style="grid-column:1/-1;margin:8px 0;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:13px"><strong>Apontamento técnico</strong><br>${o.startedAt?'Técnico: '+esc(o.technician||o.assignee||'Não identificado')+' • Início: '+new Date(o.serviceStartAt||o.startedAt).toLocaleString('pt-BR'):'Aguardando início do apontamento'}${o.finished?'<br>Atendimento: '+(o.serviceMinutes??0)+' min • Máquina parada: '+(o.downtimeMinutes??0)+' min':o.startedAt?'<br>Máquina parada: '+(o.machineStopped?'Sim — '+(o.downtimeStartAt?new Date(o.downtimeStartAt).toLocaleString('pt-BR'):'início registrado'):'Não')+' • Atendimento em andamento':''}</div>
+'''
+if pointing not in orders_render:
+    raise SystemExit("Quadro Apontamento técnico não corresponde ao esperado; sem alterações.")
+orders_render = orders_render.replace(pointing, "", 1)
+
+open_button = '''${open?`<button class="primary" onclick="tab('apontamentos');setTimeout(()=>document.getElementById('rvtec-ap-${o.id}')?.scrollIntoView({behavior:'smooth',block:'start'}),80)">Abrir apontamento técnico</button>`:''}'''
+if open_button not in orders_render:
+    raise SystemExit("Botão Abrir apontamento técnico não localizado; sem alterações.")
+orders_render = orders_render.replace(open_button, "", 1)
+
+history = '''  <details class="rvtec-os-history" style="margin-top:8px"><summary><strong>Histórico da OS</strong> <span class="muted">(opcional)</span></summary><div style="margin-top:8px">${history||'Abertura registrada.'}${o.escalatedAt?'<br><strong>Escalonada:</strong> '+new Date(o.escalatedAt).toLocaleString('pt-BR'):''}</div></details>
+'''
+if history not in orders_render:
+    raise SystemExit("Bloco Histórico da OS não localizado; sem alterações.")
+orders_render = orders_render.replace(history, "", 1)
+
+for forbidden in ['class="rvtec-pointing-summary"', 'Abrir apontamento técnico', 'class="rvtec-os-history"']:
+    if forbidden in orders_render:
+        raise SystemExit("Elemento ainda presente na aba ORDENS: " + forbidden)
+html = html[:render_start] + orders_render + html[render_end:]
+
 p.write_text(html, encoding="utf-8")
 print("OK: especialidades na OS; peças/testes/histórico opcionais; histórico recolhido; fechamento na aba Apontamentos.")
