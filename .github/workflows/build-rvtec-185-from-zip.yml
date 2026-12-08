@@ -393,6 +393,10 @@ jobs:
           cp "$HTML" "$RUNNER_TEMP/rvtec-final-source/index.html"
           test -s "$GITHUB_WORKSPACE/site/index.html"
 
+      - name: Testes funcionais do ciclo OS e Paradas
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: node "$GITHUB_WORKSPACE/scripts/test_rvtec_os_lifecycle.js" app/src/main/assets/index.html
+
       - name: Publicar HTML final pós-correções
         uses: actions/upload-artifact@v4
         with:
