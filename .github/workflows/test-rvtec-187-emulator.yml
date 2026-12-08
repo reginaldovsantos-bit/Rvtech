@@ -47,7 +47,9 @@ jobs:
       - name: Check package, version and manifest
         run: |
           set -euo pipefail
-          aapt dump badging test-output/RVTEC-1.8.7-debug.apk | tee test-output/apk-metadata.txt
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$AAPT"
+          "$AAPT" dump badging test-output/RVTEC-1.8.7-debug.apk | tee test-output/apk-metadata.txt
           grep -q "package: name='com.rvtec.manutencao'" test-output/apk-metadata.txt
           grep -q "versionName='1.8.7'" test-output/apk-metadata.txt
           grep -q "versionCode='187'" test-output/apk-metadata.txt
