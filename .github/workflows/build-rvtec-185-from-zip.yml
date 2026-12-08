@@ -414,6 +414,16 @@ jobs:
           s=re.sub(r'<style\s+id="rvtecStoppedMachinesCard-full-status"[^>]*>.*?</style>', '', s, flags=re.I|re.S)
           # A regra definitiva fica no fim do arquivo, depois de todos os estilos antigos.
           final_style = """
+          <style id="rvtec-order-compact-final">
+          /* Cartão de OS: uma linha compacta, sem detalhes, ações ou textos repetidos. */
+          #orderList .rvtec-os-card{display:flex!important;align-items:center!important;gap:6px!important;min-height:0!important;padding:5px 8px!important;margin:0 0 5px!important;border-radius:7px!important;box-shadow:none!important}
+          #orderList .rvtec-os-head{display:flex!important;align-items:center!important;gap:6px!important;flex:1 1 auto!important;min-width:0!important;margin:0!important}
+          #orderList .rvtec-os-head h3{display:block!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;font-size:11px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+          #orderList .rvtec-os-toggle,#orderList .rvtec-os-detail,#orderList .rvtec-os-actions,#orderList .rvtec-os-extra,#orderList .rvtec-pointing-summary,#orderList .rvtec-os-history{display:none!important}
+          #orderList .rvtec-os-quick{display:flex!important;align-items:center!important;flex:0 0 auto!important;gap:4px!important;margin:0!important;font-size:10px!important;line-height:1!important}
+          #orderList .rvtec-os-quick span:not(.rvtec-os-status){display:none!important}
+          #orderList .rvtec-os-status{display:inline-flex!important;padding:3px 5px!important;margin:0!important;font-size:9px!important;line-height:1!important;white-space:nowrap!important}
+          </style>
           <style id="rvtec-static-red-final">
           #rvtecStoppedMachinesCard,#rvtecStoppedMachinesCard.rvtec-order-alert{
             background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;
