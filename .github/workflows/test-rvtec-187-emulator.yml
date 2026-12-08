@@ -78,39 +78,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           disable-animations: true
           emulator-boot-timeout: 900
-          script: |
-            set -eu
-            adb wait-for-device
-            # Confirma boot completo e Package Manager antes de instalar o aplicativo.
-            BOOT_READY=0
-            for attempt in $(seq 1 90); do
-              BOOT_STATE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')"
-              if [ "$BOOT_STATE" = "1" ] && adb shell pm list packages >/dev/null 2>&1; then
-                BOOT_READY=1
-                break
-              fi
-              echo "Aguardando Android/Package Manager (tentativa $attempt/90, boot=$BOOT_STATE)..."
-              sleep 5
-            done
-            if [ "$BOOT_READY" -ne 1 ]; then
-              echo "Android/Package Manager não ficou pronto após 450 segundos."
-              adb shell getprop > "$GITHUB_WORKSPACE/test-output/boot-properties.txt" || true
-              adb logcat -d -t 12000 > "$GITHUB_WORKSPACE/test-output/boot-logcat.txt" || true
-              exit 1
-            fi
-            adb shell settings put global window_animation_scale 0 || true
-            adb shell settings put global transition_animation_scale 0 || true
-            adb shell settings put global animator_duration_scale 0 || true
-            adb install -r "$GITHUB_WORKSPACE/test-output/RVTEC-1.8.7-debug.apk"
-            adb shell monkey -p com.rvtec.manutencao 1
-            sleep 25
-            adb shell pm path com.rvtec.manutencao | tee "$GITHUB_WORKSPACE/test-output/install-path.txt"
-            adb shell pidof com.rvtec.manutencao | tee "$GITHUB_WORKSPACE/test-output/app-pid.txt"
-            adb logcat -d -t 12000 > "$GITHUB_WORKSPACE/test-output/logcat.txt"
-            if grep -Eq "FATAL EXCEPTION|Process: com.rvtec.manutencao.*has died" "$GITHUB_WORKSPACE/test-output/logcat.txt"; then echo "Crash detected during launch smoke test"; exit 1; fi
-            adb shell screencap -p /sdcard/rvtec-home.png
-            adb pull /sdcard/rvtec-home.png "$GITHUB_WORKSPACE/test-output/home-screen.png"
-            adb uninstall com.rvtec.manutencao
+          script: bash "$GITHUB_WORKSPACE/scripts/test_rvtec_187_emulator.sh"
 
       - name: Check public OpenRouter Worker health
         run: |
