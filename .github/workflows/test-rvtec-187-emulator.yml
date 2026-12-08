@@ -83,10 +83,7 @@ jobs:
             adb shell pm path com.rvtec.manutencao | tee "$GITHUB_WORKSPACE/test-output/install-path.txt"
             adb shell pidof com.rvtec.manutencao | tee "$GITHUB_WORKSPACE/test-output/app-pid.txt"
             adb logcat -d -t 12000 > "$GITHUB_WORKSPACE/test-output/logcat.txt"
-            if grep -E "FATAL EXCEPTION|Process: com.rvtec.manutencao.*has died" "$GITHUB_WORKSPACE/test-output/logcat.txt"; then
-              echo "Crash detected during launch smoke test"
-              exit 1
-            fi
+            if grep -Eq "FATAL EXCEPTION|Process: com.rvtec.manutencao.*has died" "$GITHUB_WORKSPACE/test-output/logcat.txt"; then echo "Crash detected during launch smoke test"; exit 1; fi
             adb shell screencap -p /sdcard/rvtec-home.png
             adb pull /sdcard/rvtec-home.png "$GITHUB_WORKSPACE/test-output/home-screen.png"
             adb uninstall com.rvtec.manutencao
@@ -102,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.8.7-emulator-pixel_2
+          name: RVTEC-1.8.7-emulator-pixel_6
           path: test-output/
           if-no-files-found: warn
           retention-days: 14
