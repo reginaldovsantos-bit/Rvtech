@@ -15,13 +15,21 @@ html, summary_count = re.subn(
 )
 button_pattern = r'\$\{open\?\`<button class="primary" onclick="tab\(\'apontamentos\'\);setTimeout\(\(\)=>document\.getElementById\(\'rvtec-ap-\$\{o\.id\}\'\)\?\.scrollIntoView\(\{behavior:\'smooth\',block:\'start\'\}\),80\)">Abrir apontamento técnico</button>\`:\'\'\}'
 html, button_count = re.subn(button_pattern, "''", html, count=1)
-html, history_count = re.subn(
+html, history_div_count = re.subn(
     r'<div class="rvtec-os-history"[^>]*>.*?</div>',
     '',
     html,
     count=1,
     flags=re.S,
 )
+html, history_details_count = re.subn(
+    r'<details class="rvtec-os-history"[^>]*>.*?</details>',
+    '',
+    html,
+    count=1,
+    flags=re.S,
+)
+history_count = history_div_count + history_details_count
 
 if summary_count != 1:
     raise SystemExit(f"Resumo embutido da OS não localizado (removidos: {summary_count}).")
