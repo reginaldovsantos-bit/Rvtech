@@ -16,7 +16,7 @@ html, summary_count = re.subn(
 button_pattern = r'\$\{open\?\`<button class="primary" onclick="tab\(\'apontamentos\'\);setTimeout\(\(\)=>document\.getElementById\(\'rvtec-ap-\$\{o\.id\}\'\)\?\.scrollIntoView\(\{behavior:\'smooth\',block:\'start\'\}\),80\)">Abrir apontamento técnico</button>\`:\'\'\}'
 html, button_count = re.subn(button_pattern, "''", html, count=1)
 html, history_count = re.subn(
-    r'<details class="rvtec-os-history"[^>]*>.*?</details>',
+    r'<div class="rvtec-os-history"[^>]*>.*?</div>',
     '',
     html,
     count=1,
