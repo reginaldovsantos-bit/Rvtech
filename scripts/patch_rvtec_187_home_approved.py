@@ -4,6 +4,20 @@ from pathlib import Path
 import re, sys
 path=Path(sys.argv[1] if len(sys.argv)>1 else "app/src/main/assets/index.html")
 html=path.read_text(encoding="utf-8")
+# Corrige um invólucro <script> vazio legado que deixava o CSS do estoque
+# dentro de JavaScript e invalidava o restante do HTML.
+broken='''<script>
+/* Integração antiga removida: OpenRouter é o único provedor. */
+
+
+
+<style id="rvtec-stock-os-v158">'''
+fixed='''<!-- Integração antiga removida: OpenRouter é o único provedor. -->
+<style id="rvtec-stock-os-v158">'''
+if broken in html:
+    html=html.replace(broken,fixed,1)
+elif '<style id="rvtec-stock-os-v158">' in html and html.rfind('<script>',0,html.find('<style id="rvtec-stock-os-v158">'))>html.rfind('</script>',0,html.find('<style id="rvtec-stock-os-v158">')):
+    raise SystemExit("Invólucro de script inesperado antes do CSS de estoque; interrompendo com segurança.")
 
 def replace_function(source,name,arg,new):
     pattern=re.compile(r"function "+re.escape(name)+r"\("+re.escape(arg)+r"\)\s*\{.*?\n\}",re.S)
