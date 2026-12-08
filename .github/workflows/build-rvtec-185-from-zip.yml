@@ -339,6 +339,7 @@ jobs:
           s=p.read_text(encoding="utf-8")
           s=s.replace("setInterval(rvtecRotateDashboardOrderAlert,60000)","setInterval(rvtecRotateDashboardOrderAlert,10000)")
           s=s.replace("setInterval(rvtecRotateAttendanceMachineNumber,60000)","setInterval(rvtecRotateAttendanceMachineNumber,10000)")
+          s=s.replace("<span>Máquinas paradas agora</span>","<span>Em manutenção</span>")
           style = """
           <style id="rvtec-final-interface-cleanup">
           /* Uma única navegação: mantém a barra completa de módulos e elimina os atalhos duplicados. */
@@ -349,9 +350,9 @@ jobs:
           #inicio>.grid>.stat>span{display:block!important;min-height:34px!important;font-size:12px!important;line-height:1.25!important;overflow-wrap:anywhere!important}
           #inicio>.grid>.stat>strong{font-size:26px!important;line-height:1.1!important;margin-top:5px!important}
           #inicio .rvtec-stopped-machine-name{display:block!important;margin-top:6px!important;padding-top:5px!important;font-size:10px!important;line-height:1.25!important;max-height:45px!important;overflow:hidden!important;overflow-wrap:anywhere!important}
-          /* O vermelho pulsa por dez segundos enquanto aguarda o aceite; amarelo não pisca. */
+          /* Cartão Em manutenção vermelho fixo, sem qualquer animação. */
           
-          #rvtecStoppedMachinesCard.rvtec-order-alert{background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;animation:none!important}
+          #rvtecStoppedMachinesCard,#rvtecStoppedMachinesCard.rvtec-order-alert,#rvtecStoppedMachinesCard.rvtecWholeRedPulse{background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;animation:none!important;animation-name:none!important;transition:none!important}
           #rvtecStoppedMachinesCard.rvtec-order-alert>span,#rvtecStoppedMachinesCard.rvtec-order-alert>strong,#rvtecStoppedMachinesCard.rvtec-order-alert .rvtec-stopped-machine-name{color:#fff!important;font-weight:900!important}
           #rvtecAttendanceMachinesCard.attendance-active{background:#fff4c9!important;border:2px solid #d49b00!important;color:#684900!important;animation:none!important}
           #rvtecAttendanceMachinesCard.attendance-active>span,#rvtecAttendanceMachinesCard.attendance-active>strong,#rvtecAttendanceMachinesCard.attendance-active .rvtec-stopped-machine-name{color:#684900!important}
@@ -368,13 +369,15 @@ jobs:
               pos=s.lower().rfind("</body>")
               if pos<0: raise SystemExit("HTML sem fechamento BODY")
               s=s[:pos]+style+"\n"+s[pos:]
+          if "<span>Em manutenção</span>" not in s: raise SystemExit("Título Em manutenção ausente")
           if "label:'EM MANUTENÇÃO'" not in s and "Máquinas em manutenção" not in s: raise SystemExit("Rótulo do cartão de manutenção ausente")
           if 'rvtecMachineGrid' not in s or 'rvtecOpenMachineDetails' not in s: raise SystemExit("Grade clicável das máquinas ausente")
           p.write_text(s,encoding="utf-8")
           print("OK: navegação única, cartões iguais, dados nos cartões, piscar vermelho 10s e ORDENS simplificada.")
           PY
           grep -q 'rvtec-final-interface-cleanup' app/src/main/assets/index.html
-          grep -q 'animation:none!important' app/src/main/assets/index.html
+          grep -q '<span>Em manutenção</span>' app/src/main/assets/index.html
+          grep -q 'animation-name:none!important' app/src/main/assets/index.html
 
       - name: Validar HTML, JavaScript e exclusividade OpenRouter
         working-directory: ${{ runner.temp }}/rvtec-src
