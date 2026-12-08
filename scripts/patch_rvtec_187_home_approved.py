@@ -86,3 +86,5 @@ recent_new="""const recentItems=[
 $('recent').innerHTML=recentItems.length?recentItems.map(x=>'• <b>'+new Date(x.time).toLocaleString('pt-BR')+'</b> — '+esc(x.text)).join('<br>'):'Nenhuma movimentação registrada.';"""
 html,nrecent=recent_pattern.subn(lambda _:recent_new,html,count=1)
 if nrecent!=1 and 'const recentItems=[' not in html: raise SystemExit('Bloco de últimas movimentações não localizado unicamente.')
+
+path.write_text(html,encoding="utf-8")
