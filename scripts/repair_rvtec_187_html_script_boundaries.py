@@ -19,10 +19,10 @@ if wrapper_count == 0 and 'Integração antiga removida: OpenRouter é o único 
 
 def replace_function(source, name, replacement):
     if name == "finishStop":
-        pattern = re.compile(r'^function\\s+finishStop\\s*\\([^)]*\\)\\s*\\{[^\\n]*\\}', re.M)
+        pattern = re.compile(r'^function\s+finishStop\s*\([^)]*\)\s*\{[^\n]*\}', re.M)
     else:
         pattern = re.compile(
-            rf'^function\\s+{re.escape(name)}\\s*\\([^\\n]*\\)\\s*\\{{.*?^\\}}',
+            rf'^function\s+{re.escape(name)}\s*\([^\n]*\)\s*\{{.*?^\}}',
             re.M | re.S
         )
     result, count = pattern.subn(replacement.rstrip(), source, count=1)
