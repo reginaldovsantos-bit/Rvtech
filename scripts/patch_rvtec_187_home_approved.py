@@ -78,7 +78,7 @@ path.write_text(html,encoding="utf-8")
 print("OK: tela inicial e cartões corrigidos; funções compartilhadas preservadas; conteúdo após fechamentos literais preservado.")
 
 # Últimas movimentações: combinar OS e paradas com data real, ordenar e limitar a cinco.
-recent_pattern=re.compile(r"let recent=\\[\\.\\.\\.db\\.stops[\\s\\S]*?\\$\\('recent'\\)\\.innerHTML=recent\\.length\\?recent\\.map\\(x=>`• \\$\\{esc\\(x\\)\\}`\\)\\.join\\('<br>'\\):'Nenhuma movimentação registrada\\.';")
+recent_pattern=re.compile(r"let recent=[\s\S]*?\$\('recent'\)\.innerHTML=[\s\S]*?;")
 recent_new="""const recentItems=[
  ...(db.stops||[]).map(x=>({time:new Date(x.start||x.created||0).getTime(),text:'Parada: '+mname(x.machine)+' — '+(x.cause||'Sem causa informada')})),
  ...(db.orders||[]).map(x=>({time:new Date(x.created||x.createdAt||x.date||0).getTime(),text:'OS: '+mname(x.machine)+' — '+(x.status||'Sem status')}))
