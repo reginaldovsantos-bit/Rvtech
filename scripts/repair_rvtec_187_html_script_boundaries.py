@@ -18,8 +18,8 @@ if wrapper_count == 0 and 'Integração antiga removida: OpenRouter é o único 
         raise SystemExit("Não foi possível reparar com segurança o wrapper de script.")
 
 def replace_function(source, name, replacement):
-    if name == "finishStop":
-        pattern = re.compile(r'^function\s+finishStop\s*\([^)]*\)\s*\{[^\n]*\}', re.M)
+    if name in ("finishStop", "saveStopEdit"):
+        pattern = re.compile(rf'^function\\s+{re.escape(name)}\\s*\\([^)]*\\)\\s*\\{{[^\\n]*\\}}', re.M)
     else:
         pattern = re.compile(
             rf'^function\s+{re.escape(name)}\s*\([^\n]*\)\s*\{{.*?^\}}',
