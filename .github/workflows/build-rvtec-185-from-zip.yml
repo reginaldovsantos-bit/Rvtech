@@ -350,8 +350,8 @@ jobs:
           #inicio>.grid>.stat>strong{font-size:26px!important;line-height:1.1!important;margin-top:5px!important}
           #inicio .rvtec-stopped-machine-name{display:block!important;margin-top:6px!important;padding-top:5px!important;font-size:10px!important;line-height:1.25!important;max-height:45px!important;overflow:hidden!important;overflow-wrap:anywhere!important}
           /* O vermelho pulsa por dez segundos enquanto aguarda o aceite; amarelo não pisca. */
-          @keyframes rvtecFinalRedPulse{0%,49%{filter:brightness(1)}50%,100%{filter:brightness(.62)}}
-          #rvtecStoppedMachinesCard.rvtec-order-alert{background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;animation:rvtecFinalRedPulse 1s steps(2,start) 10!important}
+          
+          #rvtecStoppedMachinesCard.rvtec-order-alert{background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;animation:none!important}
           #rvtecStoppedMachinesCard.rvtec-order-alert>span,#rvtecStoppedMachinesCard.rvtec-order-alert>strong,#rvtecStoppedMachinesCard.rvtec-order-alert .rvtec-stopped-machine-name{color:#fff!important;font-weight:900!important}
           #rvtecAttendanceMachinesCard.attendance-active{background:#fff4c9!important;border:2px solid #d49b00!important;color:#684900!important;animation:none!important}
           #rvtecAttendanceMachinesCard.attendance-active>span,#rvtecAttendanceMachinesCard.attendance-active>strong,#rvtecAttendanceMachinesCard.attendance-active .rvtec-stopped-machine-name{color:#684900!important}
