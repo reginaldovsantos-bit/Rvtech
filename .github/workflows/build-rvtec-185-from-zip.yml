@@ -365,7 +365,7 @@ jobs:
           if 'id="rvtec-final-interface-cleanup"' not in s:
               pos=s.lower().rfind("</body>")
               if pos<0: raise SystemExit("HTML sem fechamento BODY")
-              s=s[:pos]+style+"\\n"+s[pos:]
+              s=s[:pos]+style+"\n"+s[pos:]
           if 'Máquinas em manutenção' not in s: raise SystemExit("Rótulo do cartão de manutenção ausente")
           if 'rvtecMachineGrid' not in s or 'rvtecOpenMachineDetails' not in s: raise SystemExit("Grade clicável das máquinas ausente")
           p.write_text(s,encoding="utf-8")
