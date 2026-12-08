@@ -67,7 +67,7 @@ function rvtecAttendanceMachineItems(){
   const raw=String(m.code||m.name||'').trim(),match=raw.match(/\d+/),number=match?match[0]:raw||'—';
   const specialty=order?.specialty||order?.specialtyAtAcceptance||stop?.specialty||'Especialidade não informada';
   const technician=order?.technician||order?.assignee||order?.apontamentos?.find(a=>a.status==='parcial')?.technician||'Técnico não identificado';
-  return 'Máquina nº '+number+' — '+m.name+'\nEspecialidade: '+specialty+'\nTécnico: '+technician;
+  return 'Técnico: '+technician+'\nMáquina nº '+number+'\nEspecialidade: '+specialty;
  });
 }
 function rvtecRenderAttendanceMachineNumber(){
