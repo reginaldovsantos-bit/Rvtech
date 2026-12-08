@@ -361,6 +361,10 @@ jobs:
           #inicio>.grid>.stat>span{display:block!important;min-height:34px!important;font-size:12px!important;line-height:1.25!important;overflow-wrap:anywhere!important}
           #inicio>.grid>.stat>strong{font-size:26px!important;line-height:1.1!important;margin-top:5px!important}
           #inicio .rvtec-stopped-machine-name{display:block!important;margin-top:6px!important;padding-top:5px!important;font-size:10px!important;line-height:1.25!important;max-height:45px!important;overflow:hidden!important;overflow-wrap:anywhere!important}
+          /* Vermelho estático em todos os cartões de máquina; remove regras antigas de piscar. */
+          .rvtec-machine-tile.rvtec-state-red,.rvtec-stop-card.rvtec-stop-red{animation:none!important;animation-name:none!important;transition:none!important;filter:none!important}
+          #rvtecStoppedMachinesCard,#rvtecStoppedMachinesCard.rvtec-order-alert,#rvtecStoppedMachinesCard.rvtec-has-stopped{background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;animation:none!important;animation-name:none!important;transition:none!important;filter:none!important}
+          #inicio .rvtec-stopped-machine-name{white-space:pre-line!important}
           /* Cartão Em manutenção vermelho fixo, sem qualquer animação. */
           
           #rvtecStoppedMachinesCard,#rvtecStoppedMachinesCard.rvtec-order-alert,#rvtecStoppedMachinesCard.rvtecWholeRedPulse{background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;animation:none!important;animation-name:none!important;transition:none!important}
