@@ -36,8 +36,8 @@ import re
 old_match=re.search(r'setInterval[(]rvtecRotateDashboardOrderAlert,[0-9]+[)]',s)
 old=old_match.group(0) if old_match else None
 if old:
-    s=s.replace(old,'setInterval(rvtecRotateDashboardOrderAlert,60000)',1)
+    s=s.replace(old,'setInterval(rvtecRotateDashboardOrderAlert,10000)',1)
 elif 'setInterval(rvtecRotateDashboardOrderAlert,60000)' not in s:
     raise SystemExit('Temporizador de alternância do cartão de máquinas paradas não encontrado')
 p.write_text(s,encoding='utf-8')
-print('OK: cartão vermelho mais claro, texto branco legível e alternância a cada 60 segundos.')
+print('OK: cartão vermelho mais claro, texto branco legível e alternância a cada 10 segundos.')
