@@ -14,6 +14,10 @@ permissions:
   actions: read
   contents: read
 
+concurrency:
+  group: rvtec-187-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   emulator-smoke:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
