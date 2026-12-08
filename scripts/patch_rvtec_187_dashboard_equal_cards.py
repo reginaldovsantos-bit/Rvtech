@@ -26,7 +26,9 @@ css = """
 """
 if 'id="rvtec-dashboard-equal-card-size"' not in s:
     if '</body>' in s:
-        s=s.replace('</body>',css+'\n</body>',1)
+        pos=s.rfind('</body>')
+        if pos<0: raise SystemExit('Fechamento final de body ausente')
+        s=s[:pos]+css+'\n'+s[pos:]
     else:
         s+=css
 p.write_text(s,encoding='utf-8')
