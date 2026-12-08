@@ -394,6 +394,46 @@ jobs:
           grep -q '<span>Em manutenção</span>' app/src/main/assets/index.html
           grep -q 'animation-name:none!important' app/src/main/assets/index.html
 
+      - name: Garantir cartão vermelho estático após todos os estilos legados
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("app/src/main/assets/index.html")
+          s=p.read_text(encoding="utf-8")
+          # Remove a regra legada que era acrescentada depois do fechamento do HTML e reativava o pulso.
+          s=re.sub(r'<style\\s+id=["\\']rvtecStoppedMachinesCard-full-status["\\'][^>]*>.*?</style>', '', s, flags=re.I|re.S)
+          # A regra definitiva fica no fim do arquivo, depois de todos os estilos antigos.
+          final_style = """
+          <style id="rvtec-static-red-final">
+          #rvtecStoppedMachinesCard,#rvtecStoppedMachinesCard.rvtec-order-alert{
+            background:#c62828!important;border:2px solid #8f1515!important;color:#fff!important;
+            animation:none!important;animation-name:none!important;transition:none!important;
+            filter:none!important;opacity:1!important;
+          }
+          #rvtecStoppedMachinesCard.rvtec-order-alert>span,
+          #rvtecStoppedMachinesCard.rvtec-order-alert>strong,
+          #rvtecStoppedMachinesCard.rvtec-order-alert .rvtec-stopped-machine-name{
+            color:#fff!important;animation:none!important;animation-name:none!important;
+          }
+          #rvtecStoppedMachinesCard.rvtec-order-alert .rvtec-stopped-machine-name{
+            display:block!important;white-space:pre-line!important;
+          }
+          </style>
+          """
+          s=re.sub(r'<style\\s+id=["\\']rvtec-static-red-final["\\'][^>]*>.*?</style>', '', s, flags=re.I|re.S)
+          s=s.rstrip()+"\\n"+final_style+"\\n"
+          if s.rfind('id="rvtec-static-red-final"') < s.rfind('id="rvtecStoppedMachinesCard-full-status"'):
+              raise SystemExit("A regra final não ficou depois da regra legada")
+          if not re.search(r'#rvtecStoppedMachinesCard[^}]*animation:none!important',s[s.rfind('id="rvtec-static-red-final"'):],re.S):
+              raise SystemExit("Cartão vermelho ainda sem regra estática final")
+          p.write_text(s,encoding="utf-8")
+          print("OK: regra vermelha estática no fim do HTML Android; regra legada removida.")
+          PY
+          grep -q 'id="rvtec-static-red-final"' app/src/main/assets/index.html
+          ! grep -q 'id="rvtecStoppedMachinesCard-full-status"' app/src/main/assets/index.html
+
       - name: Validar HTML, JavaScript e exclusividade OpenRouter
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
@@ -496,14 +536,17 @@ jobs:
           retention-days: 14
 
       - name: Preparar publicação da interface RVTEC 1.8.7
+        if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
 
       - name: Enviar interface RVTEC 1.8.7 para GitHub Pages
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
       - name: Publicar interface RVTEC 1.8.7
+        if: github.ref == 'refs/heads/main'
         id: deployment
         uses: actions/deploy-pages@v4
 
