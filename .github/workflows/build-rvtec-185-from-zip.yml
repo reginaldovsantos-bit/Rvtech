@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'scripts/repair_rvtec_187_html_script_boundaries.py'
+      - 'scripts/test_rvtec_os_lifecycle.js'
       - '.github/workflows/build-rvtec-185-from-zip.yml'
   push:
     paths:
