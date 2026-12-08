@@ -10,7 +10,7 @@ const html = fs.readFileSync(htmlPath, 'utf8');
 function extract(name) {
   const start = html.indexOf(`function ${name}(`);
   if (start < 0) throw new Error('Função não encontrada: ' + name);
-  const next = html.indexOf('\\nfunction ', start + 10);
+  const next = html.indexOf('\nfunction ', start + 10);
   return html.slice(start, next < 0 ? undefined : next);
 }
 
