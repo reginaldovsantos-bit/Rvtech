@@ -243,15 +243,6 @@ jobs:
           grep -q 'JSON.stringify(String(m.id))' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateDashboardOrderAlert,10000)' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateAttendanceMachineNumber,10000)' app/src/main/assets/index.html
-      - name: Remover bloco de apontamento técnico dos cartões de OS
-        working-directory: ${{ runner.temp }}/rvtec-src
-        run: |
-          python3 "$GITHUB_WORKSPACE/scripts/remove_embedded_technical_appointment_from_orders.py"
-          ! grep -q 'rvtec-pointing-summary' app/src/main/assets/index.html
-          ! grep -q 'Abrir apontamento técnico' app/src/main/assets/index.html
-          grep -q 'id="apontamentos"' app/src/main/assets/index.html
-          grep -q 'rvtec-ap-' app/src/main/assets/index.html
-
       - name: Aplicar navegação principal compacta aprovada
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
@@ -268,6 +259,15 @@ jobs:
           grep -q 'value="Melhoria"' app/src/main/assets/index.html
           grep -q 'ENCERRAR OS' app/src/main/assets/index.html
           ! grep -q 'onclick="finishOrder(' app/src/main/assets/index.html
+
+      - name: Remover bloco de apontamento técnico dos cartões de OS
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/remove_embedded_technical_appointment_from_orders.py"
+          ! grep -q 'rvtec-pointing-summary' app/src/main/assets/index.html
+          ! grep -q 'Abrir apontamento técnico' app/src/main/assets/index.html
+          grep -q 'id="apontamentos"' app/src/main/assets/index.html
+          grep -q 'rvtec-ap-' app/src/main/assets/index.html
 
       - name: Otimizar telas do fluxo Paradas, Ordens e Apontamentos
         working-directory: ${{ runner.temp }}/rvtec-src
