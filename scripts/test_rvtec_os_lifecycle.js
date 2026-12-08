@@ -114,4 +114,30 @@ function loadFunction(name, context) {
   assert.equal(context.db.stops[0].orderId, 7);
 }
 
-console.log('PASS: 5 testes funcionais das regras OS/Paradas.');
+// Fechamento pelo Apontamento simplificado encerra a parada e mantém a OS no histórico.
+{
+  const { context, values } = makeContext();
+  context.db.orders = [{
+    id: 9, stopId: 2, status: 'Em atendimento',
+    startedAt: '2026-12-08T10:00:00Z', technician: 'Técnico de teste'
+  }];
+  context.db.stops = [{
+    id: 2, orderId: 9, start: '2026-12-08T10:00:00Z', cause: 'Falha elétrica'
+  }];
+  Object.assign(values, {
+    apSimpleSolution_9: 'Substituído sensor e testado',
+    apSimpleParts_9: '', apSimpleTests_9: 'Teste aprovado',
+    apSimpleStock_9: '', apSimpleStockQty_9: ''
+  });
+  loadFunction('rvtecCloseSimpleOrder', context);
+  context.rvtecCloseSimpleOrder(9);
+  assert.equal(context.db.orders.length, 1);
+  assert.equal(context.db.orders[0].status, 'Concluída');
+  assert.ok(context.db.stops[0].end);
+  assert.equal(context.db.stops[0].machineReleased, true);
+  assert.equal(context.db.stops[0].orderId, 9);
+  assert.ok(context.db.orders[0].downtimeMinutes >= 0);
+}
+
+console.log('PASS: 6 testes funcionais das regras OS/Paradas.');
+
