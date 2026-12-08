@@ -97,7 +97,7 @@ save_stop_edit = """function saveStopEdit(id){
  let start=sd+'T'+st,end=(ed||et)?(ed+'T'+et):'';
  if((ed&&!et)||(!ed&&et))return alert('Preencha a data e a hora do término.');
  if(end&&new Date(end)<new Date(start))return alert('A hora de parada não pode ser anterior ao início.');
- const linked=db.orders.find(o=>(String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId))&&o.status!=='Concluída');
+ const linked=db.orders.find(o=>(String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId))&&String(o.status||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase()!=='concluida');
  if(end&&linked)return alert('Não é possível liberar a máquina: conclua primeiro a OS vinculada.');
  s.start=start;s.end=end?new Date(end).toISOString():null;s.cause=$('editStopCause').value.trim()||s.cause;s.solution=$('editStopSolution').value.trim();
  s.status=s.end?'Finalizada':'Aberta';s.machineReleased=!!s.end;
