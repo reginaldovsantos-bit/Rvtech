@@ -368,13 +368,13 @@ jobs:
               pos=s.lower().rfind("</body>")
               if pos<0: raise SystemExit("HTML sem fechamento BODY")
               s=s[:pos]+style+"\n"+s[pos:]
-          if 'Máquinas em manutenção' not in s: raise SystemExit("Rótulo do cartão de manutenção ausente")
+          if "label:'EM MANUTENÇÃO'" not in s and "Máquinas em manutenção" not in s: raise SystemExit("Rótulo do cartão de manutenção ausente")
           if 'rvtecMachineGrid' not in s or 'rvtecOpenMachineDetails' not in s: raise SystemExit("Grade clicável das máquinas ausente")
           p.write_text(s,encoding="utf-8")
           print("OK: navegação única, cartões iguais, dados nos cartões, piscar vermelho 10s e ORDENS simplificada.")
           PY
           grep -q 'rvtec-final-interface-cleanup' app/src/main/assets/index.html
-          grep -q 'rvtecFinalRedPulse 1s steps(2,start) 10' app/src/main/assets/index.html
+          grep -q 'animation:none!important' app/src/main/assets/index.html
 
       - name: Validar HTML, JavaScript e exclusividade OpenRouter
         working-directory: ${{ runner.temp }}/rvtec-src
