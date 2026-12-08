@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   emulator-smoke:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           BUILD_RUN_ID="${{ github.event.workflow_run.id }}"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" != "workflow_run" ]; then
             BUILD_RUN_ID="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow "RVTEC 1.8.7 Android APK (OpenRouter principal)" --branch main --status success --limit 1 --json databaseId --jq ".[0].databaseId")"
           fi
           test -n "$BUILD_RUN_ID"
