@@ -361,10 +361,10 @@ function rvtecRotateDashboardOrderAlert(){
   const key=String(st.machine);if(seen.has(key))return;seen.add(key);
   const m=(db.machines||[]).find(x=>String(x.id)===key);
   const order=(db.orders||[]).find(o=>String(o.machine)===key&&o.status!=='Concluída'&&o.status!=='Cancelada');
-  const raw=String(m?.code||m?.name||mname(st.machine)).trim(),match=raw.match(/\\\\d+/);
+  const raw=String(m?.code||m?.name||mname(st.machine)).trim(),match=raw.match(/\\d+/);
   const number=match?match[0]:raw||'—';
   const specialty=st.specialty||order?.specialty||'Especialidade não informada';
-  items.push('Máquina nº '+number+' — '+mname(st.machine)+'\\\\nEspecialidade: '+specialty);
+  items.push('Máquina nº '+number+' — '+mname(st.machine)+'\\nEspecialidade: '+specialty);
  });
  return items;
 }
@@ -387,7 +387,7 @@ function rvtecRotateDashboardOrderAlert(){
           old_attendance = """let rvtecAttendanceNumberIndex=0;
 function rvtecAttendanceMachineNumbers(){
  const list=(db.machines||[]).filter(m=>rvtecMachineState(m.id).key==='yellow');
- return list.map(m=>{const raw=String(m.code||'').trim()||String(m.name||'').trim();const match=raw.match(/\\\\d+/);return match?match[0]:raw||'Sem número';});
+ return list.map(m=>{const raw=String(m.code||'').trim()||String(m.name||'').trim();const match=raw.match(/\\d+/);return match?match[0]:raw||'Sem número';});
 }
 function rvtecRenderAttendanceMachineNumber(){
  const el=$('rvtecAttendanceMachineNames');if(!el)return;
@@ -406,10 +406,10 @@ function rvtecAttendanceMachineItems(){
  return (db.machines||[]).filter(m=>rvtecMachineState(m.id).key==='yellow').map(m=>{
   const order=rvtecStartedOrderForMachine(m.id)||(db.orders||[]).find(o=>String(o.machine)===String(m.id)&&o.status!=='Concluída'&&o.status!=='Cancelada');
   const stop=(db.stops||[]).find(st=>String(st.machine)===String(m.id)&&!st.end);
-  const raw=String(m.code||m.name||'').trim(),match=raw.match(/\\\\d+/),number=match?match[0]:raw||'—';
+  const raw=String(m.code||m.name||'').trim(),match=raw.match(/\\d+/),number=match?match[0]:raw||'—';
   const specialty=order?.specialty||order?.specialtyAtAcceptance||stop?.specialty||'Especialidade não informada';
   const technician=order?.technician||order?.assignee||order?.apontamentos?.find(a=>a.status==='parcial')?.technician||'Técnico não identificado';
-  return 'Máquina nº '+number+' — '+m.name+'\\\\nEspecialidade: '+specialty+'\\\\nTécnico: '+technician;
+  return 'Máquina nº '+number+' — '+m.name+'\\nEspecialidade: '+specialty+'\\nTécnico: '+technician;
  });
 }
 function rvtecRenderAttendanceMachineNumber(){
