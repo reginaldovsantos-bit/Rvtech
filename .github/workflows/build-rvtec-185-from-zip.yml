@@ -236,7 +236,9 @@ jobs:
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_two_requested_tasks.py"
-          grep -q 'rvtecHomeMaintenanceEntry' app/src/main/assets/index.html
+          ! grep -q 'rvtecHomeMaintenanceEntry' app/src/main/assets/index.html
+          ! grep -q 'rvtecHomeStartMaintenance' app/src/main/assets/index.html
+          ! grep -q 'rvtecHomeCloseOrder' app/src/main/assets/index.html
           grep -q 'JSON.stringify(String(m.id))' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateDashboardOrderAlert,10000)' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateAttendanceMachineNumber,10000)' app/src/main/assets/index.html
