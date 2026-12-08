@@ -30,6 +30,7 @@ on:
       - 'scripts/patch_rvtec_187_dashboard_equal_cards.py'
       - 'scripts/patch_rvtec_home_maintenance.py'
       - 'scripts/patch_rvtec_two_requested_tasks.py'
+      - 'scripts/remove_embedded_technical_appointment_from_orders.py'
       - 'scripts/patch_rvtec_187_compact_navigation.py'
       - 'scripts/optimize_rvtec_187_flow_screens.py'
       - 'scripts/automate_rvtec_187_stop_to_order.py'
@@ -242,6 +243,15 @@ jobs:
           grep -q 'JSON.stringify(String(m.id))' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateDashboardOrderAlert,10000)' app/src/main/assets/index.html
           grep -q 'setInterval(rvtecRotateAttendanceMachineNumber,10000)' app/src/main/assets/index.html
+      - name: Remover bloco de apontamento técnico dos cartões de OS
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/remove_embedded_technical_appointment_from_orders.py"
+          ! grep -q 'rvtec-pointing-summary' app/src/main/assets/index.html
+          ! grep -q 'Abrir apontamento técnico' app/src/main/assets/index.html
+          grep -q 'id="apontamentos"' app/src/main/assets/index.html
+          grep -q 'rvtec-ap-' app/src/main/assets/index.html
+
       - name: Aplicar navegação principal compacta aprovada
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
