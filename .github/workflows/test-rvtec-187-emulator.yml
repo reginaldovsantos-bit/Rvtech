@@ -65,9 +65,8 @@ jobs:
           emulator-boot-timeout: 1500
           script: |
             set -eu
-            APK="$GITHUB_WORKSPACE/test-output/RVTEC-1.8.7-debug.apk"
             adb wait-for-device
-            adb install -r "$APK"
+            adb install -r "$GITHUB_WORKSPACE/test-output/RVTEC-1.8.7-debug.apk"
             adb shell monkey -p com.rvtec.manutencao 1
             sleep 25
             adb shell pm path com.rvtec.manutencao | tee "$GITHUB_WORKSPACE/test-output/install-path.txt"
