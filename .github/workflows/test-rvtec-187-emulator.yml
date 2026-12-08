@@ -1,6 +1,9 @@
 name: RVTEC 1.8.7 - Emulator installation and smoke tests
 
 on:
+  push:
+    paths:
+      - ".github/workflows/test-rvtec-187-emulator.yml"
   workflow_run:
     workflows:
       - "RVTEC 1.8.7 Android APK (OpenRouter principal)"
@@ -64,10 +67,10 @@ jobs:
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           target: google_apis
           arch: x86_64
-          profile: pixel_2
+          profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           disable-animations: true
           emulator-boot-timeout: 1500
