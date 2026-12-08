@@ -216,7 +216,7 @@ jobs:
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/patch_rvtec_187_stopped_card_readability.py"
           grep -q 'rvtec-stopped-card-readable' app/src/main/assets/index.html
-          grep -q 'setInterval(rvtecRotateDashboardOrderAlert,60000)' app/src/main/assets/index.html
+          grep -q 'setInterval(rvtecRotateDashboardOrderAlert,10000)' app/src/main/assets/index.html
           grep -q 'font-size:17px' app/src/main/assets/index.html
 
       - name: Padronizar tamanho dos cartões do painel geral
