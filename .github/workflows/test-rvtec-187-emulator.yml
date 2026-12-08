@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rvtec-187-emulator-${{ github.ref }}
+  group: rvtec-187-emulator
   cancel-in-progress: true
 
 jobs:
