@@ -24,7 +24,7 @@ new1=r"""function rvtecStoppedCardItems(){
   const raw=String(m?.code||m?.name||mname(st.machine)).trim(),match=raw.match(/\d+/);
   const number=match?match[0]:raw||'—';
   const specialty=st.specialty||order?.specialty||'Especialidade não informada';
-  items.push('Máquina nº '+number+' — '+mname(st.machine)+'\nEspecialidade: '+specialty);
+  items.push('Máquina nº '+number+'\nEspecialidade: '+specialty);
  });
  return items;
 }
