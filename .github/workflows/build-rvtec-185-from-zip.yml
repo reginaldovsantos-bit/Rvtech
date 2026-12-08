@@ -42,13 +42,15 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: rvtec-android-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
+    # Builds from repair branches must not be blocked by GitHub Pages deployment protection.
+    # Only the main branch uses the protected Pages environment.
     environment:
-      name: github-pages
+      name: ${{ github.ref == 'refs/heads/main' && 'github-pages' || 'rvtec-build' }}
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
