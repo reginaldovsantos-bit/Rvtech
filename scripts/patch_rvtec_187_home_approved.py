@@ -43,7 +43,11 @@ grid_pattern=re.compile(r"grid\.innerHTML=machines\.map\(m=>\{.*?\}\)\.join\(''\
 grid_new="""grid.innerHTML=machines.map(m=>{
  const st=rvtecMachineState(m.id);counts[st.key]=(counts[st.key]||0)+1;
  const number=esc(rvtecMachineNumber(m)),name=esc(m.name||'Máquina sem nome');
- const specialty=esc(m.specialty||m.area||m.sector||'Especialidade não definida');
+ const activeOrder=(db.orders||[]).find(o=>String(o.machine)===String(m.id)&&!['Concluída','Cancelada'].includes(String(o.status||'')));
+ const activeStop=(db.stops||[]).find(x=>String(x.machine)===String(m.id)&&!x.end);
+ const latestOrder=[...(db.orders||[])].filter(o=>String(o.machine)===String(m.id)).sort((a,b)=>new Date(b.created||b.createdAt||0)-new Date(a.created||a.createdAt||0))[0];
+ const latestStop=[...(db.stops||[])].filter(x=>String(x.machine)===String(m.id)).sort((a,b)=>new Date(b.start||0)-new Date(a.start||0))[0];
+ const specialty=esc(activeOrder?.specialty||activeStop?.specialty||m.specialty||latestOrder?.specialty||latestStop?.specialty||'Especialidade não definida');
  return '<button type="button" class="rvtec-machine-tile rvtec-state-'+st.key+'" onclick="rvtecOpenMachineDetails('+JSON.stringify(String(m.id))+')" aria-label="Máquina '+number+', '+name+', '+specialty+'. Abrir indicadores e histórico"><strong>'+number+'</strong><span class="rvtec-machine-name">'+name+'</span><small class="rvtec-machine-specialty">'+specialty+'</small></button>';
 }).join('')||'<div class="empty">Cadastre uma máquina para visualizar o painel.</div>';"""
 html,count=grid_pattern.subn(lambda _:grid_new,html,count=1)
