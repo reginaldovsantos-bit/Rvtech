@@ -403,12 +403,30 @@ jobs:
 
       # Publicação Pages desativada neste build de teste; o objetivo é gerar somente o APK.
 
-      - name: Build debug APK with Gradle 8.9
-        uses: gradle/gradle-build-action@v3
+      - name: Set up Gradle 8.9 with dependency cache
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-          build-root-directory: ${{ runner.temp }}/rvtec-src
-          arguments: --no-daemon :app:assembleDebug
+          cache-read-only: false
+
+      - name: Build debug APK with retry for Maven rate limits
+        working-directory: ${{ runner.temp }}/rvtec-src
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Tentativa de compilação Gradle $attempt/3"
+            if gradle --no-daemon --max-workers=2 :app:assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Build interrompido; aguardando ${delay}s antes de repetir."
+              sleep "$delay"
+            fi
+          done
+          echo "Falha após 3 tentativas de compilação." >&2
+          exit 1
 
       - name: Verificar APK gerado (sem exigir validação de assinatura nesta etapa)
         working-directory: ${{ runner.temp }}/rvtec-src
