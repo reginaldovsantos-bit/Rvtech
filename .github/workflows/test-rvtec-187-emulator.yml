@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - ".github/workflows/test-rvtec-187-emulator.yml"
+  workflow_run:
+    workflows:
+      - "RVTEC 1.8.7 Android APK (OpenRouter principal)"
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -12,6 +16,7 @@ permissions:
 
 jobs:
   emulator-smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -31,7 +36,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh run download 47862983080 --repo "${GITHUB_REPOSITORY}" --name RVTEC-1.8.7-APK-TESTE-OpenRouter --dir "${RUNNER_TEMP}/rvtec-apk"
+          BUILD_RUN_ID="${{ github.event.workflow_run.id }}"
+          if [ "${{ github.event_name }}" != "workflow_run" ]; then
+            BUILD_RUN_ID="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow "RVTEC 1.8.7 Android APK (OpenRouter principal)" --branch main --status success --limit 1 --json databaseId --jq ".[0].databaseId")"
+          fi
+          test -n "$BUILD_RUN_ID"
+          echo "Usando APK do build que disparou o teste: $BUILD_RUN_ID"
+          gh run download "$BUILD_RUN_ID" --repo "${GITHUB_REPOSITORY}" --name RVTEC-1.8.7-APK-TESTE-OpenRouter --dir "${RUNNER_TEMP}/rvtec-apk"
           APK="$(find "${RUNNER_TEMP}/rvtec-apk" -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           mkdir -p test-output
@@ -56,26 +67,29 @@ jobs:
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           target: google_apis
           arch: x86_64
-          profile: pixel_2
+          profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           disable-animations: true
           emulator-boot-timeout: 1500
           script: |
             set -eu
             adb wait-for-device
+            # O emulator-runner já aguarda sys.boot_completed; verificar o Package Manager diretamente.
+            if ! adb shell pm list packages >/dev/null 2>&1; then
+              echo "Package Manager indisponível após o boot do emulador."
+              adb logcat -d -t 5000 > "$GITHUB_WORKSPACE/test-output/boot-logcat.txt" || true
+              exit 1
+            fi
             adb install -r "$GITHUB_WORKSPACE/test-output/RVTEC-1.8.7-debug.apk"
             adb shell monkey -p com.rvtec.manutencao 1
             sleep 25
             adb shell pm path com.rvtec.manutencao | tee "$GITHUB_WORKSPACE/test-output/install-path.txt"
             adb shell pidof com.rvtec.manutencao | tee "$GITHUB_WORKSPACE/test-output/app-pid.txt"
             adb logcat -d -t 12000 > "$GITHUB_WORKSPACE/test-output/logcat.txt"
-            if grep -E "FATAL EXCEPTION|Process: com.rvtec.manutencao.*has died" "$GITHUB_WORKSPACE/test-output/logcat.txt"; then
-              echo "Crash detected during launch smoke test"
-              exit 1
-            fi
+            if grep -Eq "FATAL EXCEPTION|Process: com.rvtec.manutencao.*has died" "$GITHUB_WORKSPACE/test-output/logcat.txt"; then echo "Crash detected during launch smoke test"; exit 1; fi
             adb shell screencap -p /sdcard/rvtec-home.png
             adb pull /sdcard/rvtec-home.png "$GITHUB_WORKSPACE/test-output/home-screen.png"
             adb uninstall com.rvtec.manutencao
@@ -91,7 +105,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.8.7-emulator-pixel_2
+          name: RVTEC-1.8.7-emulator-pixel_6
           path: test-output/
           if-no-files-found: warn
           retention-days: 14
