@@ -4,37 +4,77 @@ import re
 html = Path("app/src/main/assets/index.html")
 s = html.read_text(encoding="utf-8")
 
-# Repair the QR-print function as a whole. Earlier patches accidentally placed
-# CSS blocks inside its HTML string, causing invalid JavaScript.
-start = s.find("function rvtecPrintMachineQr(){")
-end = s.find("document.addEventListener('DOMContentLoaded'", start)
-if start < 0 or end < 0:
-    raise SystemExit("Não encontrei os limites da função de impressão QR.")
-region = s[start:end]
-styles = re.findall(r"<style\\b[^>]*>.*?</style\\s*>", region, re.I | re.S)
-replacement = """function rvtecPrintMachineQr(){
- const m=(db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId));
- if(!m)return;
- const url=rvtecMachineDossierUrl(m);
- const img='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(url);
- const w=window.open('','_blank');
- if(!w)return alert('Permita a abertura de janela para imprimir o QR Code.');
- w.onload=function(){w.print()};
- w.document.write('<html><head><title>QR '+rvtecMachineDossierEscape(m.name)+'</title></head><body style="font-family:Arial;text-align:center;padding:24px"><h2>'+rvtecMachineDossierEscape(m.name)+'</h2><img src="'+img+'" width="300"><p>Ficha técnica RVTEC</p><p>Identificador: '+rvtecMachineDossierEscape(m.id)+'</p></body></html>');
- w.document.close();
-}
-"""
-s = s[:start] + replacement + "\n" + s[end:]
+# Remove the accidental outer script wrapper. It was swallowing the stock CSS
+# and the v1.5.8 stock/OS JavaScript block.
+s, wrapper_count = re.subn(
+    r'<script>\s*/\* Integração antiga removida: OpenRouter é o único provedor\. \*/\s*',
+    '',
+    s,
+    count=1,
+    flags=re.I
+)
+if wrapper_count == 0 and 'Integração antiga removida: OpenRouter é o único provedor.' in s:
+    if re.search(r'<script>\s*/\* Integração antiga removida:', s, re.I):
+        raise SystemExit("Não foi possível reparar com segurança o wrapper de script.")
 
-# Remove the redundant outer script wrapper if present.
-bad_wrapper = '<script>\\n/* Integração antiga removida: OpenRouter é o único provedor. */\\n\\n\\n\\n\\n<script id="rvtec-v158-stock-os-patch">'
-s = s.replace(bad_wrapper, '<script id="rvtec-v158-stock-os-patch">', 1)
+def replace_function(source, name, replacement):
+    pattern = re.compile(
+        rf'^function\s+{re.escape(name)}\s*\([^\n]*\)\s*\{{.*?^\}}',
+        re.M | re.S
+    )
+    result, count = pattern.subn(replacement.rstrip(), source, count=1)
+    if count != 1:
+        raise SystemExit(f"Função {name} não localizada ou ambígua: {count}")
+    return result
 
-if styles:
-    head = re.search(r"</head\\s*>", s, re.I)
-    if not head:
-        raise SystemExit("Não encontrei o fechamento do head para recolocar os estilos.")
-    s = s[:head.start()] + "\\n" + "\\n".join(styles) + "\\n" + s[head.start():]
+# Closing an OS from the simplified Apontamento must also close its linked stop.
+old = "if(stop){stop.orderId=o.id;o.stopId=stop.id;o.downtimeEndAt=null;o.downtimeMinutes=null;}"
+new = """if(stop){
+   const stopStart=stop.start||o.downtimeStartAt||start;
+   stop.orderId=o.id;stop.stopId=stop.id;stop.end=stop.end||now;stop.status='Finalizada';
+   stop.solution=solution;stop.machineReleased=true;stop.releasedAt=stop.end;stop.releasedBy=technician;
+   o.stopId=stop.id;o.machineStopped=true;o.downtimeStartAt=o.downtimeStartAt||stopStart;
+   o.downtimeEndAt=stop.end;o.downtimeMinutes=Math.max(0,Math.round((new Date(stop.end)-new Date(stopStart))/60000));
+  }"""
+if old in s:
+    s = s.replace(old, new, 1)
+elif "stop.end=stop.end||now;stop.status='Finalizada'" not in s:
+    raise SystemExit("Trecho de fechamento da parada em rvtecCloseSimpleOrder não localizado.")
+
+# Manual release cannot bypass an open OS.
+finish_stop = """function finishStop(id){
+ let s=db.stops.find(x=>String(x.id)===String(id));if(!s||s.end)return;
+ const linked=db.orders.find(o=>(String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId))&&o.status!=='Concluída');
+ if(linked)return alert('Esta parada possui uma OS em aberto. Conclua o atendimento e o apontamento antes de liberar a máquina.');
+ if(!confirm('Confirma que a máquina foi testada e está liberada para operação? Ao confirmar, a sinalização ficará VERDE.'))return;
+ const now=new Date().toISOString();s.end=now;s.status='Finalizada';s.machineReleased=true;s.releasedBy=userProfile?.name||cloudUser?.email||'Técnico';s.releasedAt=now;
+ const order=db.orders.find(o=>String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId));
+ if(order){order.downtimeStartAt=order.downtimeStartAt||s.start;order.downtimeEndAt=now;order.downtimeMinutes=Math.max(0,Math.round((new Date(now)-new Date(order.downtimeStartAt))/60000));}
+ save();render();
+}"""
+s = replace_function(s, "finishStop", finish_stop)
+
+# General OS completion must finalize the linked stop even if machineStopped is stale.
+s = s.replace(
+    "if(o.machineStopped&&linkedStop&&!linkedStop.end){",
+    "if(linkedStop&&!linkedStop.end){",
+    1
+)
+s = s.replace(
+    "linkedStop.end=now;linkedStop.status='Finalizada';linkedStop.solution=solution;linkedStop.cause=linkedStop.cause||diagnosis;",
+    "linkedStop.end=now;linkedStop.status='Finalizada';linkedStop.solution=solution;linkedStop.cause=linkedStop.cause||diagnosis;linkedStop.machineReleased=true;linkedStop.releasedAt=now;linkedStop.releasedBy=o.technician||o.assignee||userProfile?.name||'Técnico';",
+    1
+)
+if "if(linkedStop&&!linkedStop.end){" not in s:
+    raise SystemExit("Não foi possível sincronizar o fechamento de rvtecFinishOrder.")
+
+# Validate repaired boundaries and state transitions.
+if re.search(r'<script>\s*/\* Integração antiga removida:', s, re.I):
+    raise SystemExit("Wrapper de script ainda presente.")
+if "stop.end=stop.end||now;stop.status='Finalizada'" not in s:
+    raise SystemExit("Fechamento da parada vinculada não aplicado.")
+if "Esta parada possui uma OS em aberto" not in s:
+    raise SystemExit("Bloqueio de liberação prematura não aplicado.")
 
 html.write_text(s, encoding="utf-8")
-print(f"OK: impressão QR reconstruída; {len(styles)} blocos CSS recolocados no head.")
+print("OK: limites HTML/JavaScript corrigidos; OS e parada sincronizadas; liberação prematura bloqueada.")
