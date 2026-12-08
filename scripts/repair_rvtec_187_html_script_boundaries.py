@@ -86,8 +86,8 @@ if old_link in s:
 elif new_link not in s:
     raise SystemExit("Busca da parada vinculada em rvtecFinishOrder não localizada.")
 s = s.replace(
-    "if(linkedStop&&!linkedStop.end){\\n  linkedStop.end=now;",
-    "if(linkedStop&&!linkedStop.end){\\n  o.stopId=linkedStop.id;o.machineStopped=true;linkedStop.orderId=o.id;\\n  linkedStop.end=now;",
+    "if(linkedStop&&!linkedStop.end){\n  linkedStop.end=now;",
+    "if(linkedStop&&!linkedStop.end){\n  o.stopId=linkedStop.id;o.machineStopped=true;linkedStop.orderId=o.id;\n  linkedStop.end=now;",
     1
 )
 if "if(linkedStop&&!linkedStop.end){\\n  o.stopId=linkedStop.id" not in s:
