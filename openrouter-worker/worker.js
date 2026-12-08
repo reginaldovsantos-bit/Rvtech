@@ -62,7 +62,29 @@ async function verifyRvtecUser(request, env) {
   const account = await lookup.json();
   const user = account.users && account.users[0];
   if (!user || user.disabled) throw new Error("Usuário RVTEC não autorizado.");
-  return { uid: user.localId };
+
+  // A autenticação identifica a conta; o perfil do Firestore decide se ela pode usar a IA.
+  // O ID token é reutilizado para que as regras Firestore permitam somente a leitura do próprio perfil.
+  const projectId = env.FIREBASE_PROJECT_ID || "rvtech-cfd2e";
+  const profileUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/rvtec_users/${encodeURIComponent(user.localId)}`;
+  const profileResponse = await fetch(profileUrl, {
+    headers: { Authorization: `Bearer ${idToken}` }
+  });
+  if (!profileResponse.ok) {
+    if (profileResponse.status === 404 || profileResponse.status === 403) {
+      throw new Error("Perfil RVTEC inexistente ou sem permissão.");
+    }
+    throw new Error("Não foi possível validar o perfil RVTEC (HTTP " + profileResponse.status + ").");
+  }
+  const profileDocument = await profileResponse.json();
+  const fields = profileDocument.fields || {};
+  const active = fields.active && fields.active.booleanValue === true;
+  const role = fields.role && fields.role.stringValue;
+  const allowedRoles = new Set(["admin", "supervisor", "electrician"]);
+  if (!active || !allowedRoles.has(role)) {
+    throw new Error("Perfil RVTEC inativo ou sem permissão para usar a IA.");
+  }
+  return { uid: user.localId, role };
 }
 
 function safeContext(context) {
