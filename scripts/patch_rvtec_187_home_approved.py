@@ -76,3 +76,13 @@ assert 'class="rvtec-machine-name"' in html
 assert 'rvtec-187-home-approved-fixes' in html
 path.write_text(html,encoding="utf-8")
 print("OK: tela inicial e cartões corrigidos; funções compartilhadas preservadas; conteúdo após fechamentos literais preservado.")
+
+# Últimas movimentações: combinar OS e paradas com data real, ordenar e limitar a cinco.
+recent_pattern=re.compile(r"let recent=\\[\\.\\.\\.db\\.stops[\\s\\S]*?\\$\\('recent'\\)\\.innerHTML=recent\\.length\\?recent\\.map\\(x=>`• \\$\\{esc\\(x\\)\\}`\\)\\.join\\('<br>'\\):'Nenhuma movimentação registrada\\.';")
+recent_new="""const recentItems=[
+ ...(db.stops||[]).map(x=>({time:new Date(x.start||x.created||0).getTime(),text:'Parada: '+mname(x.machine)+' — '+(x.cause||'Sem causa informada')})),
+ ...(db.orders||[]).map(x=>({time:new Date(x.created||x.createdAt||x.date||0).getTime(),text:'OS: '+mname(x.machine)+' — '+(x.status||'Sem status')}))
+].filter(x=>Number.isFinite(x.time)&&x.time>0).sort((a,b)=>b.time-a.time).slice(0,5);
+$('recent').innerHTML=recentItems.length?recentItems.map(x=>'• <b>'+new Date(x.time).toLocaleString('pt-BR')+'</b> — '+esc(x.text)).join('<br>'):'Nenhuma movimentação registrada.';"""
+html,nrecent=recent_pattern.subn(lambda _:recent_new,html,count=1)
+if nrecent!=1 and 'const recentItems=[' not in html: raise SystemExit('Bloco de últimas movimentações não localizado unicamente.')
