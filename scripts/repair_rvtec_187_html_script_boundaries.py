@@ -68,31 +68,6 @@ s = s.replace(
     "linkedStop.end=now;linkedStop.status='Finalizada';linkedStop.solution=solution;linkedStop.cause=linkedStop.cause||diagnosis;linkedStop.machineReleased=true;linkedStop.releasedAt=now;linkedStop.releasedBy=o.technician||o.assignee||userProfile?.name||'Técnico';",
     1
 )
-if "if(linkedStop&&!linkedStop.end){" not in s:
-    raise SystemExit("Não foi possível sincronizar o fechamento de rvtecFinishOrder.")
-
-# Normalize OS status before deciding whether a linked machine may be released.
-status_guard = "const linked=db.orders.find(o=>(String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId))&&o.status!=='Concluída');"
-status_guard_new = "const linked=db.orders.find(o=>(String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId))&&String(o.status||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase()!=='concluida');"
-s = s.replace(status_guard, status_guard_new, 1)
-finish_guard = "const linked=db.orders.find(o=>(String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId))&&o.status!=='Concluída');"
-s = s.replace(finish_guard, status_guard_new, 1)
-
-# General OS completion must find the linked stop by either foreign-key direction.
-old_link = "let linkedStop=db.stops.find(s=>String(s.id)===String(o.stopId));"
-new_link = "let linkedStop=db.stops.find(s=>String(s.id)===String(o.stopId)||String(s.orderId)===String(o.id));"
-if old_link in s:
-    s = s.replace(old_link, new_link, 1)
-elif new_link not in s:
-    raise SystemExit("Busca da parada vinculada em rvtecFinishOrder não localizada.")
-s = s.replace(
-    "if(linkedStop&&!linkedStop.end){\n  linkedStop.end=now;",
-    "if(linkedStop&&!linkedStop.end){\n  o.stopId=linkedStop.id;o.machineStopped=true;linkedStop.orderId=o.id;\n  linkedStop.end=now;",
-    1
-)
-if "if(linkedStop&&!linkedStop.end){\\n  o.stopId=linkedStop.id" not in s:
-    raise new Error("Expected escaped newline pattern missing.");
-
 
 # Editing a stop's end time must not release a machine while its OS is still open.
 save_stop_edit = """function saveStopEdit(id){
