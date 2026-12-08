@@ -41,7 +41,9 @@ style="""
 </style>
 """
 if 'id="rvtec-187-flow-screen-optimization"' not in h:
- h=h.replace("</body>",style+"\n</body>",1) if "</body>" in h else h+style
+ pos=h.rfind('</body>')
+ if pos<0: raise SystemExit('Fechamento final de body ausente')
+ h=h[:pos]+style+'\n'+h[pos:]
 for t in ['rvtec-187-flow-screen-optimization','rvtec-os-quick','rvtec-os-extra','rvtec-flow-hint','id="stopSolution"']:
  if t not in h: raise SystemExit("Validação falhou: "+t)
 p.write_text(h,encoding="utf-8")
