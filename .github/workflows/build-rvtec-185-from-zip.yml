@@ -403,7 +403,7 @@ jobs:
           p=Path("app/src/main/assets/index.html")
           s=p.read_text(encoding="utf-8")
           # Remove a regra legada que era acrescentada depois do fechamento do HTML e reativava o pulso.
-          s=re.sub(r"<style\\s+id=['\\"]rvtecStoppedMachinesCard-full-status['\\"][^>]*>.*?</style>", '', s, flags=re.I|re.S)
+          s=re.sub(r'<style\\s+id="rvtecStoppedMachinesCard-full-status"[^>]*>.*?</style>', '', s, flags=re.I|re.S)
           # A regra definitiva fica no fim do arquivo, depois de todos os estilos antigos.
           final_style = """
           <style id="rvtec-static-red-final">
@@ -422,7 +422,7 @@ jobs:
           }
           </style>
           """
-          s=re.sub(r"<style\\s+id=['\\"]rvtec-static-red-final['\\"][^>]*>.*?</style>", '', s, flags=re.I|re.S)
+          s=re.sub(r'<style\\s+id="rvtec-static-red-final"[^>]*>.*?</style>', '', s, flags=re.I|re.S)
           s=s.rstrip()+"\\n"+final_style+"\\n"
           if s.rfind('id="rvtec-static-red-final"') < s.rfind('id="rvtecStoppedMachinesCard-full-status"'):
               raise SystemExit("A regra final não ficou depois da regra legada")
