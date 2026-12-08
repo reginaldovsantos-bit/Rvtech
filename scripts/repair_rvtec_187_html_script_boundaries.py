@@ -90,6 +90,9 @@ s = s.replace(
     "if(linkedStop&&!linkedStop.end){\\n  o.stopId=linkedStop.id;o.machineStopped=true;linkedStop.orderId=o.id;\\n  linkedStop.end=now;",
     1
 )
+if "if(linkedStop&&!linkedStop.end){\\n  o.stopId=linkedStop.id" not in s:
+    raise new Error("Expected escaped newline pattern missing.");
+
 
 # Editing a stop's end time must not release a machine while its OS is still open.
 save_stop_edit = """function saveStopEdit(id){
