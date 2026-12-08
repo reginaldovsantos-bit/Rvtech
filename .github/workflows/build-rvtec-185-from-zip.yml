@@ -436,14 +436,17 @@ jobs:
           retention-days: 14
 
       - name: Preparar publicação da interface RVTEC 1.8.7
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Enviar interface RVTEC 1.8.7 para GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
       - name: Publicar interface RVTEC 1.8.7
+        if: github.event_name != 'pull_request'
         id: deployment
         uses: actions/deploy-pages@v4
 
