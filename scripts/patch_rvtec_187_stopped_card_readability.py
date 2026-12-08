@@ -31,7 +31,9 @@ css = """
 </style>
 """
 if 'id="rvtec-stopped-card-readable"' not in s:
-    s=s.replace('</body>',css+'\n</body>') if '</body>' in s else s+css
+    pos=s.rfind('</body>')
+    if pos<0: raise SystemExit('Fechamento final de body ausente')
+    s=s[:pos]+css+'\n'+s[pos:]
 import re
 old_match=re.search(r'setInterval[(]rvtecRotateDashboardOrderAlert,[0-9]+[)]',s)
 old=old_match.group(0) if old_match else None
