@@ -77,18 +77,9 @@ jobs:
           script: |
             set -eu
             adb wait-for-device
-            # Android pode informar boot concluído antes de iniciar o Package Manager.
-            PACKAGE_MANAGER_READY=0
-            for attempt in $(seq 1 60); do
-              if adb shell pm list packages >/dev/null 2>&1; then
-                PACKAGE_MANAGER_READY=1
-                break
-              fi
-              echo "Aguardando Package Manager (tentativa $attempt/60)..."
-              sleep 2
-            done
-            if [ "$PACKAGE_MANAGER_READY" -ne 1 ]; then
-              echo "Package Manager não ficou disponível após 120 segundos."
+            # O emulator-runner já aguarda sys.boot_completed; verificar o Package Manager diretamente.
+            if ! adb shell pm list packages >/dev/null 2>&1; then
+              echo "Package Manager indisponível após o boot do emulador."
               adb logcat -d -t 5000 > "$GITHUB_WORKSPACE/test-output/boot-logcat.txt" || true
               exit 1
             fi
