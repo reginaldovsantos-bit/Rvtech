@@ -551,3 +551,5 @@ jobs:
         uses: actions/deploy-pages@v4
 
 # Build de validação dos cartões completos RVTEC 1.8.7
+
+# Rebuild solicitado para validar os campos do cartão Atendimento.
