@@ -25,7 +25,7 @@ def replace_function(source, name, replacement):
             rf'^function\s+{re.escape(name)}\s*\([^\n]*\)\s*\{{.*?^\}}',
             re.M | re.S
         )
-    result, count = pattern.subn(replacement.rstrip(), source, count=1)
+    result, count = pattern.subn(lambda _match: replacement.rstrip(), source, count=1)
     if count != 1:
         raise SystemExit(f"Função {name} não localizada ou ambígua: {count}")
     return result
