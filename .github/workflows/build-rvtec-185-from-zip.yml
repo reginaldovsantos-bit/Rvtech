@@ -340,6 +340,95 @@ jobs:
           s=s.replace("setInterval(rvtecRotateDashboardOrderAlert,60000)","setInterval(rvtecRotateDashboardOrderAlert,10000)")
           s=s.replace("setInterval(rvtecRotateAttendanceMachineNumber,60000)","setInterval(rvtecRotateAttendanceMachineNumber,10000)")
           s=s.replace("<span>Máquinas paradas agora</span>","<span>Em manutenção</span>")
+          # Cartões: identificação completa sem alterar os registros nem o fluxo das OS.
+          old_stopped = """function rvtecUpdateDashboardOrderAlert(){
+ const card=$('rvtecStoppedMachinesCard'),nameEl=$('rvtecStoppedMachineName');
+ if(!card||!nameEl||!db)return;
+ const numbers=rvtecStoppedMachineNumbers();
+ card.classList.toggle('rvtec-order-alert',numbers.length>0);
+ if(!numbers.length){nameEl.textContent='';rvtecStoppedNumberIndex=0;return;}
+ rvtecStoppedNumberIndex=rvtecStoppedNumberIndex%numbers.length;
+ nameEl.textContent='🔴 MÁQUINA Nº '+numbers[rvtecStoppedNumberIndex];
+}
+function rvtecRotateDashboardOrderAlert(){
+ const numbers=rvtecStoppedMachineNumbers();
+ if(numbers.length>1)rvtecStoppedNumberIndex=(rvtecStoppedNumberIndex+1)%numbers.length;
+ rvtecUpdateDashboardOrderAlert();
+}"""
+          new_stopped = """function rvtecStoppedCardItems(){
+ const items=[];const seen=new Set();
+ (db.stops||[]).filter(st=>!st.end&&!rvtecStartedOrderForMachine(st.machine)).forEach(st=>{
+  const key=String(st.machine);if(seen.has(key))return;seen.add(key);
+  const m=(db.machines||[]).find(x=>String(x.id)===key);
+  const order=(db.orders||[]).find(o=>String(o.machine)===key&&o.status!=='Concluída'&&o.status!=='Cancelada');
+  const raw=String(m?.code||m?.name||mname(st.machine)).trim(),match=raw.match(/\\\\d+/);
+  const number=match?match[0]:raw||'—';
+  const specialty=st.specialty||order?.specialty||'Especialidade não informada';
+  items.push('Máquina nº '+number+' — '+mname(st.machine)+'\\\\nEspecialidade: '+specialty);
+ });
+ return items;
+}
+function rvtecUpdateDashboardOrderAlert(){
+ const card=$('rvtecStoppedMachinesCard'),nameEl=$('rvtecStoppedMachineName');
+ if(!card||!nameEl||!db)return;
+ const items=rvtecStoppedCardItems();
+ card.classList.toggle('rvtec-order-alert',items.length>0);
+ if(!items.length){nameEl.textContent='';rvtecStoppedNumberIndex=0;return;}
+ rvtecStoppedNumberIndex=rvtecStoppedNumberIndex%items.length;
+ nameEl.textContent=items[rvtecStoppedNumberIndex];
+}
+function rvtecRotateDashboardOrderAlert(){
+ const items=rvtecStoppedCardItems();
+ if(items.length>1)rvtecStoppedNumberIndex=(rvtecStoppedNumberIndex+1)%items.length;
+ rvtecUpdateDashboardOrderAlert();
+}"""
+          if old_stopped not in s: raise SystemExit("Função original do cartão Em manutenção não encontrada")
+          s=s.replace(old_stopped,new_stopped)
+          old_attendance = """let rvtecAttendanceNumberIndex=0;
+function rvtecAttendanceMachineNumbers(){
+ const list=(db.machines||[]).filter(m=>rvtecMachineState(m.id).key==='yellow');
+ return list.map(m=>{const raw=String(m.code||'').trim()||String(m.name||'').trim();const match=raw.match(/\\\\d+/);return match?match[0]:raw||'Sem número';});
+}
+function rvtecRenderAttendanceMachineNumber(){
+ const el=$('rvtecAttendanceMachineNames');if(!el)return;
+ const numbers=rvtecAttendanceMachineNumbers();
+ if(!numbers.length){el.textContent='Nenhuma máquina em atendimento';rvtecAttendanceNumberIndex=0;return;}
+ rvtecAttendanceNumberIndex=rvtecAttendanceNumberIndex%numbers.length;
+ el.textContent='Máquina nº '+numbers[rvtecAttendanceNumberIndex];
+}
+function rvtecRotateAttendanceMachineNumber(){
+ const numbers=rvtecAttendanceMachineNumbers();
+ if(numbers.length>1)rvtecAttendanceNumberIndex=(rvtecAttendanceNumberIndex+1)%numbers.length;
+ rvtecRenderAttendanceMachineNumber();
+}"""
+          new_attendance = """let rvtecAttendanceNumberIndex=0;
+function rvtecAttendanceMachineItems(){
+ return (db.machines||[]).filter(m=>rvtecMachineState(m.id).key==='yellow').map(m=>{
+  const order=rvtecStartedOrderForMachine(m.id)||(db.orders||[]).find(o=>String(o.machine)===String(m.id)&&o.status!=='Concluída'&&o.status!=='Cancelada');
+  const stop=(db.stops||[]).find(st=>String(st.machine)===String(m.id)&&!st.end);
+  const raw=String(m.code||m.name||'').trim(),match=raw.match(/\\\\d+/),number=match?match[0]:raw||'—';
+  const specialty=order?.specialty||order?.specialtyAtAcceptance||stop?.specialty||'Especialidade não informada';
+  const technician=order?.technician||order?.assignee||order?.apontamentos?.find(a=>a.status==='parcial')?.technician||'Técnico não identificado';
+  return 'Máquina nº '+number+' — '+m.name+'\\\\nEspecialidade: '+specialty+'\\\\nTécnico: '+technician;
+ });
+}
+function rvtecRenderAttendanceMachineNumber(){
+ const el=$('rvtecAttendanceMachineNames');if(!el)return;
+ const items=rvtecAttendanceMachineItems();
+ if(!items.length){el.textContent='Nenhuma máquina em atendimento';rvtecAttendanceNumberIndex=0;return;}
+ rvtecAttendanceNumberIndex=rvtecAttendanceNumberIndex%items.length;
+ el.textContent=items[rvtecAttendanceNumberIndex];
+}
+function rvtecRotateAttendanceMachineNumber(){
+ const items=rvtecAttendanceMachineItems();
+ if(items.length>1)rvtecAttendanceNumberIndex=(rvtecAttendanceNumberIndex+1)%items.length;
+ rvtecRenderAttendanceMachineNumber();
+}"""
+          if old_attendance not in s: raise SystemExit("Função original do cartão Atendimento não encontrada")
+          s=s.replace(old_attendance,new_attendance)
+          s=s.replace("#inicio .rvtec-stopped-machine-name{display:block!important;margin-top:6px!important;", "#inicio .rvtec-stopped-machine-name{display:block!important;white-space:pre-line!important;margin-top:6px!important;")
+          s=s.replace("#inicio .rvtec-stopped-machine-name{display:block!important;margin-top:6px!important;", "#inicio .rvtec-stopped-machine-name{display:block!important;white-space:pre-line!important;margin-top:6px!important;")
+          if "Especialidade: '+specialty" not in s or "Técnico: '+technician" not in s: raise SystemExit("Dados dos cartões não foram inseridos")
           import re
           s=re.sub(r"<style\s+id=['\"]rvtecStoppedMachinesCard-full-status['\"][^>]*>.*?</style>", "", s, flags=re.I|re.S)
           style = """
