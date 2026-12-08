@@ -71,6 +71,45 @@ s = s.replace(
 if "if(linkedStop&&!linkedStop.end){" not in s:
     raise SystemExit("Não foi possível sincronizar o fechamento de rvtecFinishOrder.")
 
+# Editing a stop's end time must not release a machine while its OS is still open.
+save_stop_edit = """function saveStopEdit(id){
+ let s=db.stops.find(x=>String(x.id)===String(id));if(!s)return;
+ let sd=$('editStartDate').value,st=$('editStartTime').value,ed=$('editEndDate').value,et=$('editEndTime').value;
+ if(!sd||!st)return alert('Informe a data e a hora de início.');
+ let start=sd+'T'+st,end=(ed||et)?(ed+'T'+et):'';
+ if((ed&&!et)||(!ed&&et))return alert('Preencha a data e a hora do término.');
+ if(end&&new Date(end)<new Date(start))return alert('A hora de parada não pode ser anterior ao início.');
+ const linked=db.orders.find(o=>(String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId))&&o.status!=='Concluída');
+ if(end&&linked)return alert('Não é possível liberar a máquina: conclua primeiro a OS vinculada.');
+ s.start=start;s.end=end?new Date(end).toISOString():null;s.cause=$('editStopCause').value.trim()||s.cause;s.solution=$('editStopSolution').value.trim();
+ s.status=s.end?'Finalizada':'Aberta';s.machineReleased=!!s.end;
+ if(s.end){s.releasedAt=s.end;s.releasedBy=userProfile?.name||cloudUser?.email||'Técnico';}
+ else{delete s.releasedAt;delete s.releasedBy;}
+ const order=db.orders.find(o=>String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId));
+ if(order){order.downtimeStartAt=start;order.downtimeEndAt=s.end;order.downtimeMinutes=s.end?Math.max(0,Math.round((new Date(s.end)-new Date(start))/60000)):null;}
+ editingStopId=null;save();render();
+}"""
+s = replace_function(s, "saveStopEdit", save_stop_edit)
+
+# The full Apontamento close path must leave release metadata consistent with the stop.
+s = s.replace(
+    "Object.assign(stop,{machine:o.machine,cause:d.cause,owner:d.technician,solution:d.solution,start:st,end:en,status:'Finalizada',orderId:o.id,source:'APONTAMENTO'});",
+    "Object.assign(stop,{machine:o.machine,cause:d.cause,owner:d.technician,solution:d.solution,start:st,end:en,status:'Finalizada',machineReleased:true,releasedAt:en,releasedBy:d.technician,orderId:o.id,source:'APONTAMENTO'});",
+    1
+)
+s = s.replace(
+    "if(linkedStop&&!linkedStop.end){linkedStop.end=d.end;linkedStop.status='Finalizada';linkedStop.solution=d.solution;}",
+    "if(linkedStop&&!linkedStop.end){linkedStop.end=d.end;linkedStop.status='Finalizada';linkedStop.solution=d.solution;linkedStop.machineReleased=true;linkedStop.releasedAt=d.end;linkedStop.releasedBy=d.technician;}",
+    1
+)
+
+# Never classify a negative test/solution as confirmed technical memory.
+s = s.replace(
+    "const validated=/aprovad|normal|funcionando|liberad|testad|produ[cç][aã]o/i.test(d.tests+' '+d.solution);",
+    "const validationText=d.tests+' '+d.solution;const rejected=/\\b(não|nao|sem|falhou|reprovad|não foi|nao foi|não está|nao esta)\\b/i.test(validationText);const validated=!rejected&&/\\b(aprovad|normal|funcionando|liberad|testad|produ[cç][aã]o)\\b/i.test(validationText);",
+    1
+)
+
 # Validate repaired boundaries and state transitions.
 if re.search(r'<script>\s*/\* Integração antiga removida:', s, re.I):
     raise SystemExit("Wrapper de script ainda presente.")
