@@ -46,3 +46,44 @@ for t in ['rvtec-187-flow-screen-optimization','rvtec-os-quick','rvtec-os-extra'
  if t not in h: raise SystemExit("Validação falhou: "+t)
 p.write_text(h,encoding="utf-8")
 print("OK: telas de Paradas, Ordens e Apontamentos otimizadas; registros preservados.")
+
+# Override final do cartão da aba Ordens: somente resumo, sem expandir detalhes.
+start = h.find('function rvtecToggleOrder(')
+if start < 0:
+    start = h.find('function rvtecRenderOrders(){')
+end = h.find('async function rvtecSubmitRequest(){', start)
+if start < 0 or end < 0:
+    raise SystemExit("Renderizador final de Ordens não localizado.")
+renderer = r"""
+function rvtecRenderOrders(){
+ const el=$('orderList');
+ if(!el)return;
+ const orders=Array.isArray(db.orders)?db.orders:[];
+ el.innerHTML=orders.length?orders.map(o=>{
+  const opened=o.created?new Date(o.created).toLocaleString('pt-BR'):'Não registrada';
+  const specialty=o.specialty||'Não definida';
+  const status=o.status||'Aberta';
+  return '<div class="item rvtec-order-summary"><div style="flex:1;min-width:0"><h3>OS #'+String(o.id).slice(-5)+' — '+esc(mname(o.machine))+'</h3><div class="rvtec-os-quick"><span class="rvtec-os-status '+(status==='Concluída'?'is-done':'is-open')+'">'+esc(status)+'</span><span><b>Especialidade:</b> '+esc(specialty)+'</span><span><b>Abertura:</b> '+esc(opened)+'</span></div></div></div>';
+ }).join(''):'<div class="empty">Nenhuma ordem cadastrada.</div>';
+ rvtecUpdateOsAlertPanel();
+}
+"""
+h = h[:start] + renderer + "\n" + h[end:]
+final_style = r"""<style id="rvtec-orders-static-cards">
+#orderList .item,#orderList .rvtec-order-summary{animation:none!important}
+#orderList .rvtec-os-alert,#orderList .rvtec-os-fixed{animation:none!important}
+</style>"""
+style_pattern = r'<style id="rvtec-orders-static-cards">[\s\S]*?</style>'
+if re.search(style_pattern, h):
+    h = re.sub(style_pattern, final_style, h, count=1)
+else:
+    h = h.replace('</body>', final_style + '\n</body>', 1)
+start = h.find('function rvtecRenderOrders(){')
+end = h.find('async function rvtecSubmitRequest(){', start)
+body = h[start:end]
+for token in ['OS #', 'mname(o.machine)', 'rvtec-os-status', 'Especialidade:', 'Abertura:', 'rvtecUpdateOsAlertPanel()']:
+    if token not in body: raise SystemExit('Validação falhou: ' + token)
+for forbidden in ['rvtec-os-toggle', 'rvtec-os-detail', 'rvtec-pointing-summary', 'rvtec-os-history', 'rvtec-os-actions', 'rvtec-os-extra', 'rvtec-alert-dot', 'rvtecToggleOrder']:
+    if forbidden in body: raise SystemExit('Conteúdo indevido em Ordens: ' + forbidden)
+p.write_text(h, encoding='utf-8')
+print('OK: aba Ordens com cinco informações, sem expansão, apontamento, histórico ou piscar.')
