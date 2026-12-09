@@ -4,6 +4,15 @@ import re
 p=Path("app/src/main/assets/index.html")
 s=p.read_text(encoding="utf-8")
 
+# Corrige abertura dos detalhes: IDs podem ser strings/UUIDs; nunca converter para Number.
+bad='onclick="rvtecOpenMachineDetails(${Number(m.id)})"'
+good='onclick="rvtecOpenMachineDetails(${JSON.stringify(String(m.id))})"'
+if bad in s:
+    s=s.replace(bad,good)
+elif 'onclick="rvtecOpenMachineDetails(${JSON.stringify(String(m.id))})"' not in s:
+    raise SystemExit("Renderização dos cartões de máquina não encontrada para corrigir o clique.")
+
+
 old1="""function rvtecUpdateDashboardOrderAlert(){
  const card=$('rvtecStoppedMachinesCard'),nameEl=$('rvtecStoppedMachineName');
  if(!card||!nameEl||!db)return;
