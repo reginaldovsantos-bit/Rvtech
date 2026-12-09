@@ -347,6 +347,13 @@ jobs:
           grep -q 'function rvtecAttendanceMachineItems' app/src/main/assets/index.html
           grep -q 'Técnico: '+technician app/src/main/assets/index.html || grep -q 'Técnico: ' app/src/main/assets/index.html
 
+      - name: Validar ação única de início de atendimento
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          grep -q 'id="rvtec-single-start-action"' app/src/main/assets/index.html
+          grep -q 'window.rvtecAcknowledgeOrder=startOnce' app/src/main/assets/index.html
+          grep -q 'window.rvtecStartOrder=startOnce' app/src/main/assets/index.html
+
       - name: Aplicar acabamento final aprovado da interface RVTEC
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
