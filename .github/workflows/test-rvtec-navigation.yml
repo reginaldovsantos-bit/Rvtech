@@ -2,7 +2,7 @@ name: RVTEC navigation and PARADA regression
 
 on:
   push:
-    branches: [fix/rvtec-navigation-audit-20261209]
+    branches: [fix/rvtec-navigation-audit-20261209, feature/rvtec-aba-parada-visual]
     paths:
       - 'index.html'
       - '.github/workflows/test-rvtec-navigation.yml'
