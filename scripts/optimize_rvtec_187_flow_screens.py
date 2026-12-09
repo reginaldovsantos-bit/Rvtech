@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 p=Path("app/src/main/assets/index.html")
 h=p.read_text(encoding="utf-8")
 old='<label>Observações</label><textarea id="stopNotes" placeholder="Informações adicionais..."></textarea><label>Ação corretiva</label><textarea id="stopSolution" placeholder="Descreva o serviço realizado para resolver a parada..."></textarea>'
