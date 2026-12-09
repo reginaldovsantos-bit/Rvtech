@@ -41,10 +41,10 @@ new1=r"""function rvtecStoppedCardItems(){
   return ['aberta','open','aguardando atendimento','aguardando técnico'].includes(status) && !o.startedAt && !o.finished;
  }).forEach(o=>{
   const m=(db.machines||[]).find(x=>String(x.id)===String(o.machine));
-  const raw=String(m?.code||m?.name||mname(o.machine)).trim(),match=raw.match(/\\d+/);
+  const raw=String(m?.code||m?.name||mname(o.machine)).trim(),match=raw.match(/\d+/);
   const number=match?match[0]:raw||'—';
   const specialty=o.specialty||'Especialidade não informada';
-  const label='Máquina nº '+number+'\\nEspecialidade: '+specialty;
+  const label='Máquina nº '+number+'\nEspecialidade: '+specialty;
   if(!items.includes(label))items.push(label);
  });
  return items;
