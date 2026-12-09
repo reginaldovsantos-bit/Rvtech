@@ -758,7 +758,7 @@ const homeCards=(db.machines||[]).map(m=>{
  const st=machineStates.get(String(m.id)),state=st?.state||'production';
  const specialty=st?.specialty||m.specialty||m.area||'Especialidade não definida',tech=st?.tech||'';
  const label=state==='stop'?'PARADA — AGUARDANDO TÉCNICO':state==='service'?'EM ATENDIMENTO':'LIBERADA / PRODUÇÃO';
- return '<article class="home-machine-status '+(state==='stop'?'is-stopped':state==='service'?'is-service':'is-production')+'"><div class="home-machine-status-main"><strong>MÁQUINA '+esc(mname(m.id))+'</strong><span>'+esc(specialty)+'</span></div><div class="home-machine-status-info"><b>'+label+'</b>'+(state==='service'?'<span>TÉCNICO: '+esc(tech||'Não identificado')+'</span>':state==='stop'?'<span>Aguardando início do atendimento</span>':'<span>Em produção</span>')+'</div></article>';
+ return '<article class="home-machine-status '+(state==='stop'?'is-stopped':state==='service'?'is-service':'is-production')+'" role="button" tabindex="0" aria-label="Abrir indicadores e histórico da máquina '+esc(mname(m.id))+'" onclick="rvtecOpenMachineDetails('+Number(m.id)+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();rvtecOpenMachineDetails('+Number(m.id)+')}"><div class="home-machine-status-main"><strong>MÁQUINA '+esc(mname(m.id))+'</strong><span>'+esc(specialty)+'</span></div><div class="home-machine-status-info"><b>'+label+'</b>'+(state==='service'?'<span>TÉCNICO: '+esc(tech||'Não identificado')+'</span>':state==='stop'?'<span>Aguardando início do atendimento</span>':'<span>Em produção</span>')+'</div></article>';
 }).join('');
 $('homeMachineStatusList').innerHTML=homeCards||'<div class="empty">Nenhuma máquina cadastrada.</div>';
 $('homeStoppedCard').classList.toggle('rvtec-home-stop',stoppedItems.length>0);$('homeServiceCard').classList.toggle('rvtec-home-service',serviceItems.length>0);$('homeProductionCard').classList.toggle('rvtec-home-running',productionItems.length>0);
@@ -1682,4 +1682,32 @@ function rvtecRenderAtendimento(){
 <style id="rvtec-ordens-clean-view-final">
 #orderList .item{animation:none!important;background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:none!important}
 </style>
+
+<script id="rvtec-machine-detail-modal">
+function rvtecCloseMachineDetails(){
+ const modal=document.getElementById('rvtecMachineDetailsModal');
+ if(modal)modal.remove();
+}
+function rvtecOpenMachineDetails(machineId){
+ const machine=(db.machines||[]).find(m=>String(m.id)===String(machineId));
+ if(!machine)return alert('Máquina não encontrada.');
+ rvtecCloseMachineDetails();
+ const now=Date.now(),start30=now-30*86400000;
+ const history=(db.stops||[]).filter(s=>String(s.machine)===String(machine.id)).sort((a,b)=>new Date(b.start)-new Date(a.start));
+ const recent=history.slice(0,20);
+ const inPeriod=history.filter(s=>new Date(s.start).getTime()>=start30);
+ const downtime=inPeriod.reduce((sum,s)=>sum+Math.max(0,((s.end?new Date(s.end).getTime():now)-Math.max(new Date(s.start).getTime(),start30))/3600000),0);
+ const failures=inPeriod.length,scheduled=Number(machine.hoursDay||24)*30,uptime=Math.max(0,scheduled-downtime);
+ const mtbf=failures?uptime/failures:null,mttr=failures?downtime/failures:null,availability=scheduled?uptime/scheduled*100:null;
+ const fmt=v=>v===null?'—':v.toFixed(1)+' h';
+ const historyHtml=recent.length?recent.map(s=>'<div class="item"><div><b>'+esc(s.cause||'Parada sem causa informada')+'</b><div class="muted">'+new Date(s.start).toLocaleString('pt-BR')+' • '+(s.end?'Finalizada: '+new Date(s.end).toLocaleString('pt-BR'):'EM ABERTO')+'<br>Especialidade: '+esc(s.specialty||'Não definida')+' • Responsável: '+esc(s.owner||'Não informado')+'<br>Duração: '+esc(duration(s))+'</div></div><span class="tag '+(s.end?'done':'open')+'">'+(s.end?'Finalizada':'Aberta')+'</span></div>').join(''):'<div class="empty">Nenhuma parada registrada para esta máquina.</div>';
+ const modal=document.createElement('div');
+ modal.id='rvtecMachineDetailsModal';
+ modal.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,25,41,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+ modal.innerHTML='<div role="dialog" aria-modal="true" aria-label="Indicadores e histórico da máquina" style="background:var(--card,#fff);color:var(--text,#203040);width:min(720px,100%);max-height:90vh;overflow:auto;border-radius:16px;padding:18px;box-shadow:0 15px 50px #0006"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">Máquina '+esc(mname(machine.id))+'</h2><button class="secondary" type="button" onclick="rvtecCloseMachineDetails()">Fechar ✕</button></div><p class="muted">'+esc(machine.sector||'Setor não informado')+' • Patrimônio: '+esc(machine.code||'Não informado')+'</p><h3>Indicadores — últimos 30 dias</h3><div class="grid"><div class="stat"><span>MTBF</span><strong>'+fmt(mtbf)+'</strong></div><div class="stat"><span>MTTR</span><strong>'+fmt(mttr)+'</strong></div><div class="stat"><span>Disponibilidade</span><strong>'+(availability===null?'—':availability.toFixed(1)+'%')+'</strong></div><div class="stat"><span>Paradas</span><strong>'+failures+'</strong></div><div class="stat"><span>Horas paradas</span><strong>'+downtime.toFixed(1)+' h</strong></div></div><h3 style="margin-top:18px">Histórico de paradas</h3>'+historyHtml+'<p class="muted">Exibindo até 20 registros mais recentes. Os dados não são alterados por esta consulta.</p></div>';
+ modal.addEventListener('click',e=>{if(e.target===modal)rvtecCloseMachineDetails()});
+ document.addEventListener('keydown',function closeOnEscape(e){if(e.key==='Escape'){rvtecCloseMachineDetails();document.removeEventListener('keydown',closeOnEscape)}});
+ document.body.appendChild(modal);
+}
+</script>
 </body></html>
