@@ -1087,23 +1087,20 @@ function rvtecUpdateOsAlertPanel(){
  if(waiting.length)rvtecBeepOsAlert();
 }
 function rvtecRenderOrders(){
- const el=$('orderList');if(!el)return;
- el.innerHTML=db.orders.length?db.orders.map(o=>{
-  const open=o.status!=='Concluída',ack=!!o.acknowledgedAt;
-  const cls=open?(ack?'rvtec-os-fixed':'rvtec-os-alert'):'';
-  const history=(o.history||[]).slice(0,8).map(x=>`${new Date(x.at).toLocaleString('pt-BR')} — ${esc(x.event)}${x.detail?' — '+esc(x.detail):''}`).join('<br>');
-  const elapsed=open?duration({start:o.created}):duration({start:o.created,end:o.finished});
-  return `<div class="item ${cls}"><div style="flex:1"><h3>${open?'<span class="rvtec-alert-dot"></span>':''}OS #${String(o.id).slice(-5)} — ${esc(mname(o.machine))}</h3><div class="muted">${esc(o.desc)}<br>Prioridade: ${esc(o.priority)} • Área: ${esc(o.area||'Não definida')} • ${esc(o.shift||rvtecShiftAt(o.created||new Date().toISOString()))}<br>Aberta: ${new Date(o.created).toLocaleString('pt-BR')} • ${open?'Parada/aberta há: '+elapsed:'Duração: '+elapsed}<br>Responsável: ${esc(o.assignee||'Aguardando aceite')}</div>
-  <div class="rvtec-os-detail rvtec-os-form">
-   <div class="rvtec-os-field rvtec-os-required"><label for="rvdiag${o.id}">1. Diagnóstico da falha <span>OBRIGATÓRIO</span></label><textarea id="rvdiag${o.id}" rows="3" placeholder="Descreva o defeito encontrado, alarme e causa identificada...">${esc(o.diagnosis||'')}</textarea></div>
-   <div class="rvtec-os-field"><label for="rvparts${o.id}">Peças utilizadas</label><textarea id="rvparts${o.id}" rows="3" placeholder="Informe peças e quantidades ou deixe em branco se não utilizou...">${esc(o.parts||'')}</textarea></div>
-   <div class="rvtec-os-field rvtec-os-required" style="grid-column:1/-1"><label for="rvwork${o.id}">2. Serviço executado <span>OBRIGATÓRIO</span></label><textarea id="rvwork${o.id}" rows="3" placeholder="Descreva o reparo realizado e os testes feitos antes de liberar a máquina...">${esc(o.workDone||'')}</textarea></div>
-   <div class="rvtec-os-hint">Preencha os dois campos obrigatórios e toque em Salvar apontamento. Depois, conclua a OS para registrar a liberação da máquina.</div>
-  </div>
-  <div class="rvtec-os-actions">${open&&!ack?`<button class="primary" onclick="rvtecAcknowledgeOrder(${o.id})">Confirmar recebimento / assumir</button>`:''}${open&&ack&&!o.startedAt?`<button class="secondary" onclick="rvtecStartOrder(${o.id})">Iniciar atendimento</button>`:''}<button class="secondary" onclick="rvtecSaveOrderDetails(${o.id})">Salvar apontamento técnico</button>${open?`<button class="primary" onclick="rvtecFinishOrder(${o.id})">Concluir e liberar máquina</button>`:''}</div>
-  <div class="rvtec-os-history"><strong>Responsáveis e horários</strong><br>Iniciada por: ${esc(o.startedBy||o.assignee||'Não registrado')}<br>Início: ${o.startedAt?new Date(o.startedAt).toLocaleString('pt-BR'):'Não registrado'}<br>Finalizada por: ${esc(o.finishedBy||'Não finalizada')}<br>Finalização: ${o.finished?new Date(o.finished).toLocaleString('pt-BR'):'Não finalizada'}<div class="rvtec-os-field"><label>Hora de início</label><input type="datetime-local" id="rvtimeStart${o.id}" value="${rvtecDateTimeLocal(o.startedAt)}"></div><div class="rvtec-os-field"><label>Hora de finalização</label><input type="datetime-local" id="rvtimeEnd${o.id}" value="${rvtecDateTimeLocal(o.finished)}"></div><button class="secondary" onclick="rvtecEditOrderTimes(${o.id})">Salvar horários</button></div>
-  <div class="rvtec-os-history"><strong>Histórico da OS</strong><br>${history||'Abertura registrada.'}${o.escalatedAt?'<br><strong>Escalonada:</strong> '+new Date(o.escalatedAt).toLocaleString('pt-BR'):''}</div>
-  </div><div style="text-align:right"><span class="tag ${o.status==='Concluída'?'done':'open'}">${esc(o.status)}</span></div></div>`;
+ const el=$('orderList');
+ if(!el)return;
+ const orders=Array.isArray(db.orders)?db.orders:[];
+ el.innerHTML=orders.length?orders.map(o=>{
+  const opened=o.created?new Date(o.created).toLocaleString('pt-BR'):'Não registrada';
+  const specialty=o.specialty||o.area||'Não definida';
+  const status=o.status||'Aberta';
+  return `<div class="item rvtec-order-summary">
+   <div style="flex:1;min-width:0">
+    <h3>OS #${String(o.id).slice(-5)} — ${esc(mname(o.machine))}</h3>
+    <div class="muted"><b>Especialidade:</b> ${esc(specialty)}<br><b>Abertura:</b> ${esc(opened)}</div>
+   </div>
+   <div style="text-align:right"><span class="tag ${status==='Concluída'?'done':'open'}">${esc(status)}</span></div>
+  </div>`;
  }).join(''):'<div class="empty">Nenhuma ordem cadastrada.</div>';
  rvtecUpdateOsAlertPanel();
 }
@@ -1621,37 +1618,7 @@ rvtecRenderOrders=function(){
 #orderList .item.rvtec-os-released{background:#16a34a!important;color:#fff!important;border:3px solid #166534!important;animation:none!important}
 #orderList .item.rvtec-os-open-red *,#orderList .item.rvtec-os-in-service *,#orderList .item.rvtec-os-released *{color:inherit!important}
 </style>
-<script id="rvtec-os-open-red-final-logic">
-(function(){
- function paintOpenOrders(){
-   const orders=Array.isArray(db?.orders)?db.orders:[];
-   const cards=[...document.querySelectorAll('#orderList .item')];
-   cards.forEach((card,index)=>{
-     const heading=card.querySelector('h3')?.textContent||'';
-     const idMatch=heading.match(/OS #([0-9]+)/i);
-     const order=idMatch?orders.find(o=>String(o.id).slice(-5)===idMatch[1]):orders[index];
-     if(!order)return;
-     card.classList.remove('rvtec-os-open-red','rvtec-os-in-service','rvtec-os-released');
-     card.classList.add(order.status==='Concluída'?'rvtec-os-released':order.startedAt?'rvtec-os-in-service':'rvtec-os-open-red');
-   });
- }
- const oldRender=window.render;
- if(typeof oldRender==='function'&&!oldRender.__rvtecOSRedFinal){
-   const wrapped=function(){oldRender.apply(this,arguments);paintOpenOrders();};
-   wrapped.__rvtecOSRedFinal=true;
-   window.render=wrapped;
- }
- const oldOrders=window.rvtecRenderOrders;
- if(typeof oldOrders==='function'&&!oldOrders.__rvtecOSRedFinal){
-   const wrapped=function(){oldOrders.apply(this,arguments);paintOpenOrders();};
-   wrapped.__rvtecOSRedFinal=true;
-   window.rvtecRenderOrders=wrapped;
- }
- window.rvtecPaintOpenOrders=paintOpenOrders;
- document.addEventListener('DOMContentLoaded',paintOpenOrders);
- setInterval(paintOpenOrders,1000);
-})();
-</script>
+
 
 
 <style id="rvtec-stop-card-final-10s">
@@ -1692,4 +1659,7 @@ function rvtecRenderAtendimento(){
 .rvtec-attendance-specialty,.rvtec-attendance-tech{font-size:16px;font-weight:900;margin:5px 0}
 </style>
 
+<style id="rvtec-ordens-clean-view-final">
+#orderList .item{animation:none!important;background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+</style>
 </body></html>
