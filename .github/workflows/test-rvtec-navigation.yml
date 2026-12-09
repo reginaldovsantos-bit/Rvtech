@@ -2,7 +2,7 @@ name: RVTEC navigation and PARADA regression
 
 on:
   push:
-    branches: [fix/rvtec-navigation-audit-20261209, feature/rvtec-aba-parada-visual]
+    branches: [fix/rvtec-navigation-audit-20261209, feature/rvtec-aba-parada-visual, fix/rvtec-machine-cards-open-details-20261209]
     paths:
       - 'index.html'
       - '.github/workflows/test-rvtec-navigation.yml'
@@ -58,5 +58,8 @@ jobs:
           if (!/function rvtecRenderParadaVisual\(\)/.test(html)) throw new Error('Renderizador da aba PARADA ausente.');
           const redStyle = html.match(/<style id=["']rvtec-parada-visual-static-red["']>([\s\S]*?)<\/style>/i);
           if (!redStyle || !/animation:none!important/.test(redStyle[1])) throw new Error('O vermelho estático da aba PARADA não está garantido.');
-          console.log('Navegação aprovada: ' + buttons.length + ' botões / ' + sections.length + ' seções. PARADA atualiza ao abrir e mantém vermelho sem piscar.');
+          if (!/function rvtecOpenMachineDetails\(machineId\)/.test(html)) throw new Error('Detalhes da máquina não possuem função de abertura.');
+          if (!/onclick="rvtecOpenMachineDetails\(/.test(html)) throw new Error('Cartões da situação das máquinas sem evento de toque.');
+          if (!/rvtecMachineDetailsModal/.test(html)) throw new Error('Modal de indicadores e histórico não encontrado.');
+          console.log('Navegação aprovada: ' + buttons.length + ' botões / ' + sections.length + ' seções. PARADA atualiza ao abrir, mantém vermelho sem piscar e cartões das máquinas abrem indicadores/histórico.');
           NODE
