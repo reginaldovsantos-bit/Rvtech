@@ -11,7 +11,7 @@ if bad in s:
 elif good not in s:
     raise SystemExit("Renderização dos cartões de máquina não encontrada.")
 
-# An open OS appears in the fixed red card until a technician accepts it.
+# An open OS stays red until the technician actually starts the service.
 start = s.find("function rvtecUpdateDashboardOrderAlert(){")
 rotate = s.find("function rvtecRotateDashboardOrderAlert(){", start)
 if start < 0 or rotate < 0:
@@ -22,7 +22,7 @@ if end < 2:
 red = r"""function rvtecStoppedCardItems(){
  const active=o=>!['concluída','concluida','cancelada','closed','finished'].includes(String(o.status||'').toLowerCase());
  const items=[];
- (db.orders||[]).filter(o=>active(o)&&!o.acknowledgedAt&&!o.acceptedAtOriginal&&String(o.status||'').toLowerCase()!=='em atendimento'&&!o.finished).forEach(o=>{
+ (db.orders||[]).filter(o=>active(o)&&!o.startedAt&&!o.finished).forEach(o=>{
   const m=(db.machines||[]).find(x=>String(x.id)===String(o.machine));
   const raw=String(m?.code||m?.name||mname(o.machine)).trim(),match=raw.match(/\d+/);
   const number=match?match[0]:raw||'—';
@@ -48,12 +48,12 @@ function rvtecRotateDashboardOrderAlert(){
 }"""
 s = s[:start] + red + s[end:]
 
-# Acceptance, not the later service-start action, moves an OS to yellow.
+# Only the service-start action moves an OS to yellow.
 old_started = """function rvtecStartedOrderForMachine(machineId){
  return (db.orders||[]).find(o=>!!o.startedAt&&String(o.machine)===String(machineId)&&o.status!=='Concluída'&&o.status!=='Cancelada');
 }"""
 new_started = """function rvtecStartedOrderForMachine(machineId){
- return (db.orders||[]).find(o=>String(o.machine)===String(machineId)&&o.status!=='Concluída'&&o.status!=='Cancelada'&&(!!o.acknowledgedAt||!!o.acceptedAtOriginal||String(o.status||'').toLowerCase()==='em atendimento'));
+ return (db.orders||[]).find(o=>!!o.startedAt&&String(o.machine)===String(machineId)&&o.status!=='Concluída'&&o.status!=='Cancelada');
 }"""
 if old_started in s:
     s = s.replace(old_started, new_started, 1)
@@ -69,12 +69,12 @@ yellow = r"""let rvtecAttendanceNumberIndex=0;
 function rvtecAttendanceMachineItems(){
  return (db.orders||[]).filter(o=>{
   const status=String(o.status||'').toLowerCase();
-  return !['concluída','concluida','cancelada','closed','finished'].includes(status)&&(!!o.acknowledgedAt||!!o.acceptedAtOriginal||status==='em atendimento');
+  return !['concluída','concluida','cancelada','closed','finished'].includes(status)&&!!o.startedAt;
  }).map(o=>{
   const m=(db.machines||[]).find(x=>String(x.id)===String(o.machine));
   const raw=String(m?.code||m?.name||mname(o.machine)).trim(),match=raw.match(/\d+/),number=match?match[0]:raw||'—';
   const specialty=o.specialtyAtAcceptance||o.specialty||o.area||'Especialidade não informada';
-  const technician=o.acceptedBy||o.assignee||o.startedBy||o.assignedTechnicianName||'Técnico não identificado';
+  const technician=o.acceptedBy||o.technician||o.assignee||o.startedBy||o.assignedTechnicianName||'Técnico não identificado';
   return {technician,machine:number,specialty};
  });
 }
@@ -109,7 +109,7 @@ if 'id="rvtec-dashboard-red-static"' not in s:
     s = s[:pos] + style + s[pos:] if pos >= 0 else s + style
 
 p.write_text(s, encoding="utf-8")
-print("OK: OS aberta fica no vermelho estático; aceite move para amarelo; cartões exibem os dados corretos.")
+print("OK: OS aberta fica vermelha até iniciar o serviço; aceite não muda para amarelo; cartões exibem os dados corretos.")
 
 # Ensure the red dashboard tile has no decorative white corner overlay.
 if 'id="rvtec-dashboard-red-static"' in s:
