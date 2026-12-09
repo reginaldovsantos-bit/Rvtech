@@ -35,15 +35,13 @@ if start<0 or end<0:
 end2=s.find("\n}",end)+2
 if end2<2: raise SystemExit("Fim da função de alternância não encontrado")
 new1=r"""function rvtecStoppedCardItems(){
+ const active=o=>!['concluída','concluida','cancelada','closed','finished'].includes(String(o.status||'').toLowerCase());
  const items=[];
- (db.orders||[]).filter(o=>{
-  const status=String(o.status||'').toLowerCase();
-  return ['aberta','open','aguardando atendimento','aguardando técnico'].includes(status) && !o.startedAt && !o.finished;
- }).forEach(o=>{
+ (db.orders||[]).filter(o=>active(o)&&!o.acknowledgedAt&&!o.acceptedAtOriginal&&String(o.status||'').toLowerCase()!=='em atendimento'&&!o.finished).forEach(o=>{
   const m=(db.machines||[]).find(x=>String(x.id)===String(o.machine));
   const raw=String(m?.code||m?.name||mname(o.machine)).trim(),match=raw.match(/\d+/);
   const number=match?match[0]:raw||'—';
-  const specialty=o.specialty||'Especialidade não informada';
+  const specialty=o.specialty||o.area||'Especialidade não informada';
   const label='Máquina nº '+number+'\nEspecialidade: '+specialty;
   if(!items.includes(label))items.push(label);
  });
@@ -66,8 +64,32 @@ function rvtecRotateDashboardOrderAlert(){
 s=s[:start]+new1+s[end2:]
 
 # Replace attendance card details to include all three requested fields.
-a=s.find("let rvtecAttendanceNumberIndex=0;")
-b=s.find("\n\nlet rvtecSelectedMachineId",a)
+a=s.find("let rvtecAttendanceNumberIndex=0;
+function rvtecAttendanceMachineItems(){
+ return (db.orders||[]).filter(o=>{
+  const status=String(o.status||'').toLowerCase();
+  return !['concluída','concluida','cancelada','closed','finished'].includes(status)&&(!!o.acknowledgedAt||!!o.acceptedAtOriginal||status==='em atendimento');
+ }).map(o=>{
+  const m=(db.machines||[]).find(x=>String(x.id)===String(o.machine));
+  const raw=String(m?.code||m?.name||mname(o.machine)).trim(),match=raw.match(/\d+/),number=match?match[0]:raw||'—';
+  const specialty=o.specialtyAtAcceptance||o.specialty||o.area||'Especialidade não informada';
+  const technician=o.assignee||o.technician||'Técnico não identificado';
+  return 'Técnico: '+technician+'\nMáquina nº '+number+'\nEspecialidade: '+specialty;
+ });
+}
+function rvtecRenderAttendanceMachineNumber(){
+ const el=$('rvtecAttendanceMachineNames');if(!el)return;
+ const items=rvtecAttendanceMachineItems();
+ if(!items.length){el.textContent='Nenhuma máquina em atendimento';rvtecAttendanceNumberIndex=0;return;}
+ rvtecAttendanceNumberIndex=rvtecAttendanceNumberIndex%items.length;
+ el.textContent=items[rvtecAttendanceNumberIndex];
+}
+function rvtecRotateAttendanceMachineNumber(){
+ const items=rvtecAttendanceMachineItems();
+ if(items.length>1)rvtecAttendanceNumberIndex=(rvtecAttendanceNumberIndex+1)%items.length;
+ rvtecRenderAttendanceMachineNumber();
+}
+let rvtecSelectedMachineId",a)
 if a<0 or b<0: raise SystemExit("Funções do cartão Atendimento não encontradas")
 new2=r"""let rvtecAttendanceNumberIndex=0;
 function rvtecAttendanceMachineItems(){
@@ -107,7 +129,15 @@ style=r"""
 </style>
 """
 if 'id="rvtec-dashboard-card-content-fix"' not in s:
-    pos=s.lower().rfind("</body>")
+    pos=s.lower().rfind("
+<style id="rvtec-dashboard-red-static">
+#rvtecStoppedMachinesCard,#rvtecStoppedMachinesCard.rvtec-order-alert,
+.rvtec-stop-card.rvtec-stop-red,.rvtec-machine-tile.rvtec-state-red{
+ animation:none!important;filter:none!important;transition:none!important;
+}
+#rvtecStoppedMachinesCard.rvtec-order-alert{background:#c62828!important;color:#fff!important}
+</style>
+</body>")
     if pos<0: s=s.rstrip()+"\n"+style
     else: s=s[:pos]+style+"\n"+s[pos:]
 p.write_text(s,encoding="utf-8")
