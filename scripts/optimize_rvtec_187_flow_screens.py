@@ -41,7 +41,8 @@ style="""
 </style>
 """
 if 'id="rvtec-187-flow-screen-optimization"' not in h:
- pos=h.rfind("</body>")\nh=h[:pos]+style+"\n"+h[pos:] if pos>=0 else h+style
+ pos=h.rfind("</body>")
+h=h[:pos]+style+"\n"+h[pos:] if pos>=0 else h+style
 for t in ['rvtec-187-flow-screen-optimization','rvtec-os-quick','rvtec-os-extra','rvtec-flow-hint','id="stopSolution"']:
  if t not in h: raise SystemExit("Validação falhou: "+t)
 p.write_text(h,encoding="utf-8")
@@ -77,7 +78,8 @@ style_pattern = r'<style id="rvtec-orders-static-cards">[\s\S]*?</style>'
 if re.search(style_pattern, h):
     h = re.sub(style_pattern, final_style, h, count=1)
 else:
-    pos = h.rfind('</body>')\n    h = h[:pos] + final_style + '\n' + h[pos:] if pos >= 0 else h + final_style
+    pos = h.rfind('</body>')
+    h = h[:pos] + final_style + '\n' + h[pos:] if pos >= 0 else h + final_style
 start = h.find('function rvtecRenderOrders(){')
 end = h.find('async function rvtecSubmitRequest(){', start)
 body = h[start:end]
