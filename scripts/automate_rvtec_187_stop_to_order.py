@@ -29,8 +29,8 @@ if old_reset in h: h=h.replace(old_reset,new_reset,1)
 elif "$('stopSpecialty').value='';" not in h: raise SystemExit("Limpeza do formulário não localizada.")
 
 # Valida que o diagnóstico foi incorporado ao registro da parada sem gerar OS automática.
-for(const token of ['id="stopSpecialty"','id="stopDiagnosis"','id="stopTests"','diagnosis:', 'tests:']){
- if(!content.includes(token)) raise SystemExit("Validação falhou: "+token)
-}
+for token in ['id="stopSpecialty"', 'id="stopDiagnosis"', 'id="stopTests"', 'diagnosis:', 'tests:']:
+    if token not in h:
+        raise SystemExit("Validação falhou: " + token)
 p.write_text(h,encoding="utf-8")
 print("OK: parada e diagnóstico integrados no mesmo registro; OS não é criada automaticamente.")
