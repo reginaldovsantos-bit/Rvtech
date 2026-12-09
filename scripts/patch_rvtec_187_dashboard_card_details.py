@@ -74,16 +74,17 @@ function rvtecAttendanceMachineItems(){
   const m=(db.machines||[]).find(x=>String(x.id)===String(o.machine));
   const raw=String(m?.code||m?.name||mname(o.machine)).trim(),match=raw.match(/\d+/),number=match?match[0]:raw||'—';
   const specialty=o.specialtyAtAcceptance||o.specialty||o.area||'Especialidade não informada';
-  const technician=o.assignee||o.technician||'Técnico não identificado';
-  return 'Técnico: '+technician+'\\nMáquina nº '+number+'\\nEspecialidade: '+specialty;
+  const technician=o.acceptedBy||o.assignee||o.startedBy||o.assignedTechnicianName||'Técnico não identificado';
+  return {technician,machine:number,specialty};
  });
 }
 function rvtecRenderAttendanceMachineNumber(){
  const el=$('rvtecAttendanceMachineNames');if(!el)return;
  const items=rvtecAttendanceMachineItems();
- if(!items.length){el.textContent='Nenhuma máquina em atendimento';rvtecAttendanceNumberIndex=0;return;}
+ if(!items.length){el.innerHTML='Nenhuma máquina em atendimento';rvtecAttendanceNumberIndex=0;return;}
  rvtecAttendanceNumberIndex=rvtecAttendanceNumberIndex%items.length;
- el.textContent=items[rvtecAttendanceNumberIndex];
+ const item=items[rvtecAttendanceNumberIndex];
+ el.innerHTML='<div class="rvtec-attendance-tech">TÉCNICO: '+esc(item.technician)+'</div><div class="rvtec-attendance-machine">MÁQUINA Nº '+esc(item.machine)+'</div><div class="rvtec-attendance-specialty">ESPECIALIDADE: '+esc(item.specialty)+'</div>';
 }
 function rvtecRotateAttendanceMachineNumber(){
  const items=rvtecAttendanceMachineItems();
@@ -109,3 +110,8 @@ if 'id="rvtec-dashboard-red-static"' not in s:
 
 p.write_text(s, encoding="utf-8")
 print("OK: OS aberta fica no vermelho estático; aceite move para amarelo; cartões exibem os dados corretos.")
+
+# Ensure the red dashboard tile has no decorative white corner overlay.
+if 'id="rvtec-dashboard-red-static"' in s:
+    s = s.replace('#rvtecStoppedMachinesCard.rvtec-order-alert{background:#c62828!important;color:#fff!important}',
+                  '#rvtecStoppedMachinesCard.rvtec-order-alert{background:#c62828!important;color:#fff!important}\n#rvtecStoppedMachinesCard:after,#rvtecStoppedMachinesCard.rvtec-order-alert:after{display:none!important;content:none!important}')
