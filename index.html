@@ -117,6 +117,7 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 @media(max-width:650px){nav{padding:9px 10px!important;gap:5px!important}nav button{padding:9px 11px!important;font-size:12px!important}}
 </style>
 
+<style id="rvtec-parada-visual-static-red">#paradaVisualList .rvtec-parada-visual-card{border-left:5px solid #c62828!important;animation:none!important}#paradaVisualList .rvtec-parada-visual-card .tag.stopped{background:#c62828!important;color:#fff!important;animation:none!important}</style>
 </head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
@@ -720,7 +721,7 @@ function rvtecRenderParadaVisual(){
   const order=(db.orders||[]).find(o=>(String(o.stopId)===String(s.id)||String(o.id)===String(s.orderId)||String(o.machine)===String(s.machine))&&String(o.status||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()!=='concluida');
   const tech=order?(order.startedBy||order.acceptedBy||order.assignee||order.assignedTechnicianName||order.technician||'Aguardando técnico'):'';
   const status=order?(order.startedAt||order.acceptedAt||order.status==='Em atendimento'?'EM ATENDIMENTO':'OS ABERTA'):'PARADA ABERTA';
-  return '<article class="item" style="border-left:5px solid #c62828"><div style="min-width:0;flex:1"><h3>'+esc(mname(s.machine))+'</h3><div class="muted"><b>Especialidade:</b> '+esc(s.specialty||(order?.specialty)||'Não definida')+'<br><b>Início:</b> '+(s.start?new Date(s.start).toLocaleString('pt-BR'):'Não informado')+'<br><b>Tempo parada:</b> '+esc(duration(s))+(tech?'<br><b>Técnico:</b> '+esc(tech):'')+'</div></div><span class="tag stopped">'+status+'</span></article>';
+  return '<article class="item rvtec-parada-visual-card"><div style="min-width:0;flex:1"><h3>'+esc(mname(s.machine))+'</h3><div class="muted"><b>Especialidade:</b> '+esc(s.specialty||(order?.specialty)||'Não definida')+'<br><b>Início:</b> '+(s.start?new Date(s.start).toLocaleString('pt-BR'):'Não informado')+'<br><b>Tempo parada:</b> '+esc(duration(s))+(tech?'<br><b>Técnico:</b> '+esc(tech):'')+'</div></div><span class="tag stopped">'+status+'</span></article>';
  }).join('');
 }
 function render(){
