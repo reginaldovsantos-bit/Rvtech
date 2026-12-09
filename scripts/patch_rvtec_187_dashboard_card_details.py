@@ -26,21 +26,18 @@ if start<0 or end<0:
 end2=s.find("\n}",end)+2
 if end2<2: raise SystemExit("Fim da função de alternância não encontrado")
 new1=r"""function rvtecStoppedCardItems(){
- const items=[];const seen=new Set();
- const add=(machineId,specialty)=>{
-  const key=String(machineId);if(!key||seen.has(key))return;
-  const active=(db.orders||[]).find(o=>String(o.machine)===key&&!!o.startedAt&&o.status!=='Concluída'&&o.status!=='Cancelada');
-  if(active)return;
-  const m=(db.machines||[]).find(x=>String(x.id)===key);
-  const raw=String(m?.code||m?.name||mname(machineId)).trim(),match=raw.match(/\d+/);
+ const items=[];
+ (db.orders||[]).filter(o=>{
+  const status=String(o.status||'').toLowerCase();
+  return ['aberta','open','aguardando atendimento','aguardando técnico'].includes(status) && !o.startedAt && !o.finished;
+ }).forEach(o=>{
+  const m=(db.machines||[]).find(x=>String(x.id)===String(o.machine));
+  const raw=String(m?.code||m?.name||mname(o.machine)).trim(),match=raw.match(/\\d+/);
   const number=match?match[0]:raw||'—';
-  const order=(db.orders||[]).find(o=>String(o.machine)===key&&o.status!=='Concluída'&&o.status!=='Cancelada');
-  const stop=(db.stops||[]).find(st=>String(st.machine)===key&&!st.end);
-  const spec=specialty||order?.specialty||stop?.specialty||'Especialidade não informada';
-  seen.add(key);items.push('Máquina nº '+number+'\nEspecialidade: '+spec);
- };
- (db.orders||[]).filter(o=>o.status!=='Concluída'&&o.status!=='Cancelada'&&!o.startedAt).forEach(o=>add(o.machine,o.specialty));
- (db.stops||[]).filter(st=>!st.end).forEach(st=>add(st.machine,st.specialty));
+  const specialty=o.specialty||'Especialidade não informada';
+  const label='Máquina nº '+number+'\\nEspecialidade: '+specialty;
+  if(!items.includes(label))items.push(label);
+ });
  return items;
 }
 function rvtecUpdateDashboardOrderAlert(){
