@@ -115,3 +115,28 @@ print("OK: OS aberta fica vermelha até iniciar o serviço; aceite não muda par
 if 'id="rvtec-dashboard-red-static"' in s:
     s = s.replace('#rvtecStoppedMachinesCard.rvtec-order-alert{background:#c62828!important;color:#fff!important}',
                   '#rvtecStoppedMachinesCard.rvtec-order-alert{background:#c62828!important;color:#fff!important}\n#rvtecStoppedMachinesCard:after,#rvtecStoppedMachinesCard.rvtec-order-alert:after{display:none!important;content:none!important}')
+
+
+# Unify the former "accept" and "start" actions into one technician action.
+# The final wrapper calls the existing start handler, preserving its permission and QR checks.
+unified = r"""
+<script id="rvtec-single-start-action">
+(function(){
+ function startOnce(id){
+  if(typeof window.rvtecStartFromApontamento==='function') return window.rvtecStartFromApontamento(id);
+  return alert('Não foi possível iniciar o atendimento. Atualize a tela e tente novamente.');
+ }
+ window.rvtecAcknowledgeOrder=startOnce;
+ window.rvtecStartOrder=startOnce;
+})();
+</script>
+"""
+if 'id="rvtec-single-start-action"' not in s:
+    pos=s.lower().rfind("</body>")
+    if pos < 0: raise SystemExit("HTML sem fechamento BODY para unificar os botões.")
+    s=s[:pos]+unified+"\\n"+s[pos:]
+# IA diagnosis is available after the single start action, not after a separate acceptance.
+s=s.replace("!o.acknowledgedAt)return alert('O diagnóstico IA fica disponível após aceitar a OS.')",
+            "!o.startedAt)return alert('O diagnóstico IA fica disponível após iniciar o atendimento.')")
+p.write_text(s, encoding="utf-8")
+print("OK: Aceitar e Iniciar executam a mesma ação; início registra técnico e horário.")
