@@ -134,7 +134,7 @@ unified = r"""
 if 'id="rvtec-single-start-action"' not in s:
     pos=s.lower().rfind("</body>")
     if pos < 0: raise SystemExit("HTML sem fechamento BODY para unificar os botões.")
-    s=s[:pos]+unified+"\\n"+s[pos:]
+    s=s[:pos]+unified+"\n"+s[pos:]
 # IA diagnosis is available after the single start action, not after a separate acceptance.
 s=s.replace("!o.acknowledgedAt)return alert('O diagnóstico IA fica disponível após aceitar a OS.')",
             "!o.startedAt)return alert('O diagnóstico IA fica disponível após iniciar o atendimento.')")
