@@ -1695,9 +1695,10 @@ function rvtecOpenMachineDetails(machineId){
  const now=Date.now(),start30=now-30*86400000;
  const history=(db.stops||[]).filter(s=>String(s.machine)===String(machine.id)).sort((a,b)=>new Date(b.start)-new Date(a.start));
  const recent=history.slice(0,20);
- const inPeriod=history.filter(s=>new Date(s.start).getTime()>=start30);
- const downtime=inPeriod.reduce((sum,s)=>sum+Math.max(0,((s.end?new Date(s.end).getTime():now)-Math.max(new Date(s.start).getTime(),start30))/3600000),0);
- const failures=inPeriod.length,scheduled=Number(machine.hoursDay||24)*30,uptime=Math.max(0,scheduled-downtime);
+ const overlapping=history.filter(s=>s.start&&new Date(s.start).getTime()<now&&(!s.end||new Date(s.end).getTime()>start30));
+ const downtime=overlapping.reduce((sum,s)=>sum+Math.max(0,(Math.min(s.end?new Date(s.end).getTime():now,now)-Math.max(new Date(s.start).getTime(),start30))/3600000),0);
+ const failures=history.filter(s=>s.start&&new Date(s.start).getTime()>=start30&&new Date(s.start).getTime()<=now).length;
+ const scheduled=Number(machine.hoursDay||24)*30,uptime=Math.max(0,scheduled-downtime);
  const mtbf=failures?uptime/failures:null,mttr=failures?downtime/failures:null,availability=scheduled?uptime/scheduled*100:null;
  const fmt=v=>v===null?'—':v.toFixed(1)+' h';
  const historyHtml=recent.length?recent.map(s=>'<div class="item"><div><b>'+esc(s.cause||'Parada sem causa informada')+'</b><div class="muted">'+new Date(s.start).toLocaleString('pt-BR')+' • '+(s.end?'Finalizada: '+new Date(s.end).toLocaleString('pt-BR'):'EM ABERTO')+'<br>Especialidade: '+esc(s.specialty||'Não definida')+' • Responsável: '+esc(s.owner||'Não informado')+'<br>Duração: '+esc(duration(s))+'</div></div><span class="tag '+(s.end?'done':'open')+'">'+(s.end?'Finalizada':'Aberta')+'</span></div>').join(''):'<div class="empty">Nenhuma parada registrada para esta máquina.</div>';
