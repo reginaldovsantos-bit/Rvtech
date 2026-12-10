@@ -2,7 +2,7 @@ from pathlib import Path
 p=Path("app/src/main/assets/index.html")
 s=p.read_text(encoding="utf-8")
 old = """data-machine-id="'+escText(m.id)+'" aria-label="""
-new = """data-machine-id="'+escText(m.id)+'" onclick="window.rvtecOpenMachineDetail(this.getAttribute('data-machine-id'))" aria-label="""
+new = """data-machine-id="'+escText(m.id)+'" onclick="window.rvtecOpenMachineDetail(this.dataset.machineId)" aria-label="""
 if old not in s:
     if new not in s:
         raise SystemExit("Marcação original dos cartões não encontrada; não foi feita alteração.")
