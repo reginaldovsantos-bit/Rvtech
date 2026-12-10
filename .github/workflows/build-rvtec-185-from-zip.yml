@@ -400,6 +400,14 @@ jobs:
         working-directory: ${{ runner.temp }}/rvtec-src
         run: python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_machine_cards_open.py"
 
+      - name: Criar aba Atendimento e fixar avisos vermelhos sem piscar
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_attendance_view_and_static_red.py"
+          grep -q 'id="atendimento"' app/src/main/assets/index.html
+          grep -q 'id="rvtec-static-red-status"' app/src/main/assets/index.html
+          grep -q 'id="rvtec-attendance-view-fix"' app/src/main/assets/index.html
+
       - name: Validar HTML, JavaScript e exclusividade OpenRouter
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
