@@ -31,6 +31,7 @@ on:
       - 'scripts/patch_rvtec_qr_webview.py'
       - 'scripts/repair_rvtec_187_html_script_boundaries.py'
       - 'scripts/patch_rvtec_187_dashboard_card_details.py'
+      - 'scripts/fix_rvtec_machine_cards_open.py'
       - 'scripts/vendor/qrcode.min.js'
 
 permissions:
@@ -393,6 +394,10 @@ jobs:
           grep -q 'rvtec-final-interface-cleanup' app/src/main/assets/index.html
           grep -q '<span>Em manutenção</span>' app/src/main/assets/index.html
           grep -q 'animation-name:none!important' app/src/main/assets/index.html
+
+      - name: Corrigir cartões de máquinas e abrir indicadores e histórico
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_machine_cards_open.py"
 
       - name: Validar HTML, JavaScript e exclusividade OpenRouter
         working-directory: ${{ runner.temp }}/rvtec-src
