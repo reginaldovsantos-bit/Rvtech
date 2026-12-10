@@ -400,6 +400,12 @@ jobs:
         working-directory: ${{ runner.temp }}/rvtec-src
         run: python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_machine_cards_open.py"
 
+      - name: Corrigir toque direto nos cartões de máquinas
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/fix_rvtec_machine_card_direct_click.py"
+          grep -q 'onclick="window.rvtecOpenMachineDetail' app/src/main/assets/index.html
+
       - name: Criar aba Atendimento e fixar avisos vermelhos sem piscar
         working-directory: ${{ runner.temp }}/rvtec-src
         run: |
