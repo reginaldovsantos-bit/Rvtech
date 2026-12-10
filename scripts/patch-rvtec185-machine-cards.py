@@ -37,3 +37,5 @@ if '</body>' not in s: raise SystemExit("Fechamento body não encontrado.")
 s=s.replace('</body>',modal+'\\n</body>',1)
 p.write_text(s,encoding="utf-8")
 print("Cartões clicáveis adicionados ao asset Android.")
+
+print('RVTEC 1.8.5 card patch ready for Android build.')
