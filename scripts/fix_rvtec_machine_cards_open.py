@@ -71,6 +71,48 @@ js = """
 })();
 </script>
 """
+
+# Aba Atendimento: painel de visualização das OS já iniciadas, sem duplicar apontamentos.
+nav_anchor = '<button data-tab="apontamentos"'
+if 'data-tab="atendimento"' not in s and nav_anchor in s:
+    s=s.replace(nav_anchor, '<button data-tab="atendimento" data-label="Atendimento">🧰 Atendimento</button>'+nav_anchor, 1)
+section_anchor = '<section id="apontamentos"'
+attendance_section = """
+<section id="atendimento" class="tab hidden">
+ <h2>Atendimento</h2>
+ <p class="muted">Visualização das OS em atendimento. O registro técnico e o encerramento continuam exclusivamente em Apontamentos.</p>
+ <div id="rvtecActiveAttendanceList"></div>
+</section>
+"""
+if 'id="atendimento"' not in s and section_anchor in s:
+    s=s.replace(section_anchor, attendance_section+section_anchor, 1)
+attendance_js = """
+ window.rvtecRenderAttendanceView=function(){
+  const el=document.getElementById('rvtecActiveAttendanceList');if(!el)return;
+  const active=(db.orders||[]).filter(o=>o.status!=='Concluída'&&!!o.startedAt)
+    .sort((a,b)=>new Date(a.startedAt)-new Date(b.startedAt));
+  if(!active.length){el.innerHTML='<div class="panel empty">Nenhuma máquina em atendimento no momento.</div>';return;}
+  el.innerHTML=active.map(o=>{
+   const m=(db.machines||[]).find(x=>String(x.id)===String(o.machine));
+   const tech=o.technician||o.assignee||'Técnico não informado';
+   return '<article class="panel" style="border-left:6px solid #e2b83f;margin:10px 0">'+
+    '<h3>'+escText(m?.name||('Máquina '+o.machine))+'</h3>'+
+    '<div><b>Especialidade:</b> '+escText(o.specialty||'Não informada')+'</div>'+
+    '<div><b>Técnico:</b> '+escText(tech)+'</div>'+
+    '<div><b>Início:</b> '+(o.startedAt?new Date(o.startedAt).toLocaleString('pt-BR'):'—')+'</div>'+
+    '<div><b>OS:</b> #'+escText(String(o.id).slice(-5))+' · '+escText(o.desc||'Sem descrição')+'</div>'+
+    '<div class="actions"><button class="primary" type="button" onclick="tab(\'apontamentos\');setTimeout(()=>document.getElementById(\'rvtec-ap-'+ '+o.id+' +\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'}),100)">Abrir OS</button></div>'+
+   '</article>';
+  }).join('');
+ };
+"""
+js_anchor = " window.rvtecRenderHomeMachineCards=function(){"
+if 'window.rvtecRenderAttendanceView=function' not in s and js_anchor in s:
+    s=s.replace(js_anchor, attendance_js+js_anchor, 1)
+s=s.replace("window.rvtecRenderHomeMachineCards();};", "window.rvtecRenderHomeMachineCards();window.rvtecRenderAttendanceView();};", 1)
+s=s.replace("document.addEventListener('DOMContentLoaded',window.rvtecRenderHomeMachineCards);", "document.addEventListener('DOMContentLoaded',function(){window.rvtecRenderHomeMachineCards();window.rvtecRenderAttendanceView();});", 1)
+s=s.replace("setTimeout(window.rvtecRenderHomeMachineCards,500);", "setTimeout(function(){window.rvtecRenderHomeMachineCards();window.rvtecRenderAttendanceView();},500);", 1)
+
 pos=s.lower().rfind("</body>")
 if pos<0: raise SystemExit("HTML sem fechamento BODY")
 s=s[:pos]+style+modal+js+s[pos:]
