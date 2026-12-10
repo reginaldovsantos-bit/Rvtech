@@ -76,3 +76,15 @@ if pos<0: raise SystemExit("HTML sem fechamento BODY")
 s=s[:pos]+style+modal+js+s[pos:]
 p.write_text(s,encoding="utf-8")
 print("Correção de cartões clicáveis e ficha de máquina adicionada.")
+
+# Regra permanente: os avisos vermelhos permanecem estáticos, sem animação.
+s=s.replace('</style>', '''
+/* RVTEC: vermelho fixo, sem piscar */
+nav button.rvtec-machine-stopped,
+#rvtecStoppedMachinesCard.rvtec-order-alert,
+#rvtecStoppedMachinesCard.rvtec-order-alert *,
+.rvtec-home-machine-card.stopped {
+ animation:none!important;
+}
+'''+ '</style>', 1)
+p.write_text(s,encoding="utf-8")
