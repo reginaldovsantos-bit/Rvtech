@@ -34,6 +34,7 @@ on:
       - 'scripts/patch_rvtec_187_dashboard_card_details.py'
       - 'scripts/fix_rvtec_machine_cards_open.py'
       - 'scripts/fix_rvtec_machine_card_direct_click.py'
+      - 'scripts/rvtec_187_single_machine_panel.py'
       - 'scripts/vendor/qrcode.min.js'
 
 permissions:
@@ -414,6 +415,16 @@ jobs:
           grep -q 'id="atendimento"' app/src/main/assets/index.html
           grep -q 'id="rvtec-static-red-status"' app/src/main/assets/index.html
           grep -q 'id="rvtec-attendance-view-fix"' app/src/main/assets/index.html
+
+      - name: Aplicar painel único e neutralizar cartões da tela inicial
+        working-directory: ${{ runner.temp }}/rvtec-src
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/rvtec_187_single_machine_panel.py"
+          grep -q 'id="painelMaquinas"' app/src/main/assets/index.html
+          grep -q 'id="rvtecUnifiedMachineStates"' app/src/main/assets/index.html
+          grep -q 'rvtecRenderUnifiedMachineStates();' app/src/main/assets/index.html
+          ! grep -q 'data-tab="atendimento"' app/src/main/assets/index.html
+          ! grep -q 'id="atendimento"' app/src/main/assets/index.html
 
       - name: Validar HTML, JavaScript e exclusividade OpenRouter
         working-directory: ${{ runner.temp }}/rvtec-src
