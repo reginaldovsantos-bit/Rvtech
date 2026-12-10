@@ -254,19 +254,11 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div id="rvtecOsAlertPanel" class="panel" style="display:none;border:2px solid #dc2626;background:#fff5f5">
  <strong id="rvtecOsAlertText">Há ordens aguardando atendimento.</strong>
  <div class="actions" style="margin-top:8px">
-  <button class="secondary" onclick="rvtecMuteOsSound()">Silenciar som por 10 minutos</button>
+  <button class="secondary" type="button" onclick="rvtecMuteOsSound()">Silenciar som por 10 minutos</button>
   <span id="rvtecOsSoundStatus" class="muted"></span>
  </div>
 </div>
-<div class="panel"><h3>Nova ordem de serviço</h3><div class="formgrid">
-<div><label>Máquina *</label><select id="orderMachine"></select></div>
-<div><label>Especialidade *</label><select id="orderSpecialty"><option value="">Selecione</option><option>Mecânica</option><option>Elétrica</option><option>Hidráulica</option><option>Pneumática</option><option>Melhorias</option><option>Outros</option></select></div>
-<div><label>Prioridade</label><select id="orderPriority"><option>Normal</option><option>Alta</option><option>Urgente</option><option>Baixa</option></select></div>
-<div><label>Solicitante</label><input id="orderRequester" placeholder="Nome"></div>
-<div><label>Área responsável</label><select id="orderArea"><option value="">Selecione a área</option><option>Mecânica</option><option>Elétrica</option><option>Pneumática</option><option>Hidráulica</option></select></div></div>
-<div><label>Prazo para assumir</label><select id="orderEscalation"><option value="10">10 minutos</option><option value="15" selected>15 minutos</option><option value="30">30 minutos</option><option value="60">60 minutos</option></select></div></div>
-<label>Descrição do serviço *</label><textarea id="orderDesc" placeholder="Descreva o serviço solicitado..."></textarea>
-<div class="actions"><button class="primary" onclick="addOrder()">Criar ordem</button></div></div><div id="orderList"></div>
+<div id="orderList"></div>
 </section>
 
 <section id="preventivas" class="tab hidden">
@@ -598,7 +590,7 @@ function saveRvtecSettings(){
 }
 function resetRvtecSettings(){if(!confirm('Restaurar as configurações visuais e do menu? Os dados de manutenção não serão apagados.'))return;db.settings={...RVTEC_DEFAULT_SETTINGS};saveRvtecSettings();}
 function rvtecBack(){let previous='inicio';while(rvtecTabHistory.length){const candidate=rvtecTabHistory.pop();if(candidate==='configuracoes'||rvtecSettings().menuVisibility[candidate]!==false){previous=candidate;break;}}if(rvtecCurrentTab!=='inicio'){tab(previous,false);return true;}if($('nav')?.classList.contains('open')){rvtecMenuToggle(false);return true;}return false;}
-function tab(id,addHistory=true){if(!cloudUser||!userProfile){appAccess(false);showLoginMessage('Faça login para acessar o RVTEC.');return;}if(id==='iaRvtec'&&(!cloudReady||!userProfile||!['admin','supervisor','electrician'].includes(userProfile.role))){showLoginMessage('A IA RVTEC está disponível para administrador, supervisor e eletricista.');return;}if(!document.getElementById(id)||!document.getElementById(id).classList.contains('tab'))return;if(id!=='configuracoes'&&rvtecSettings().menuVisibility[id]===false){alert('Esta tela está oculta. Reative-a em Configurações > Menu e telas.');return;}if(addHistory&&rvtecCurrentTab!==id)rvtecTabHistory.push(rvtecCurrentTab);rvtecCurrentTab=id;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));applyRvtecSettings();rvtecMenuToggle(false);render();if(id==='estoque')renderStock();if(id==='configuracoes')renderSettings();if(id==='graficos')renderCharts();if(id==='atendimento')rvtecRenderAtendimento();}
+function tab(id,addHistory=true){if(!cloudUser||!userProfile){appAccess(false);showLoginMessage('Faça login para acessar o RVTEC.');return;}if(id==='iaRvtec'&&(!cloudReady||!userProfile||!['admin','supervisor','electrician'].includes(userProfile.role))){showLoginMessage('A IA RVTEC está disponível para administrador, supervisor e eletricista.');return;}if(!document.getElementById(id)||!document.getElementById(id).classList.contains('tab'))return;if(id!=='configuracoes'&&rvtecSettings().menuVisibility[id]===false){alert('Esta tela está oculta. Reative-a em Configurações > Menu e telas.');return;}if(addHistory&&rvtecCurrentTab!==id)rvtecTabHistory.push(rvtecCurrentTab);rvtecCurrentTab=id;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));applyRvtecSettings();rvtecMenuToggle(false);render();if(id==='ordens'&&typeof rvtecRenderOrders==='function')rvtecRenderOrders();if(id==='estoque')renderStock();if(id==='configuracoes')renderSettings();if(id==='graficos')renderCharts();if(id==='atendimento')rvtecRenderAtendimento();}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function machineOptions(id){let opts=db.machines.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');$(id).innerHTML=opts||'<option value="">Cadastre uma máquina primeiro</option>'}
 function toLocalInput(value){if(!value)return '';let d=new Date(value);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
