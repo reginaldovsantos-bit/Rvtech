@@ -251,6 +251,20 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 
 <section id="ordens" class="tab hidden">
 <h2>Ordens de serviço</h2>
+<div id="rvtecOperatorOrderForm" class="panel" style="display:none">
+ <h3>Abrir ordem de serviço</h3>
+ <p class="muted">Abertura realizada pelo operador da máquina.</p>
+ <div class="formgrid">
+  <div><label>Máquina *</label><select id="orderMachine"></select></div>
+  <div><label>Especialidade *</label><select id="orderSpecialty"><option value="">Selecione</option><option>Elétrica</option><option>Mecânica</option><option>Hidráulica</option></select></div>
+  <div><label>Prioridade</label><select id="orderPriority"><option>Normal</option><option>Alta</option><option>Urgente</option></select></div>
+  <div><label>Setor</label><input id="orderArea" placeholder="Setor / linha"></div>
+ </div>
+ <label>Defeito / motivo da solicitação *</label>
+ <textarea id="orderDesc" placeholder="Descreva o problema da máquina..."></textarea>
+ <input id="orderRequester" type="hidden">
+ <div class="actions"><button class="primary" type="button" onclick="addOrder()">Abrir OS</button></div>
+</div>
 <div id="rvtecOsAlertPanel" class="panel" style="display:none;border:2px solid #dc2626;background:#fff5f5">
  <strong id="rvtecOsAlertText">Há ordens aguardando atendimento.</strong>
  <div class="actions" style="margin-top:8px">
@@ -397,6 +411,7 @@ function appAccess(yes){document.body.classList.toggle('authenticated',!!yes);$(
 function canEditData(){return !!userProfile&&['admin','supervisor','electrician'].includes(userProfile.role);}
 function applyPermissions(){
  const role=userProfile?.role||'';
+ const operatorForm=$('rvtecOperatorOrderForm');if(operatorForm)operatorForm.style.display=role==='production'?'':'none';
  document.querySelectorAll('[data-write]').forEach(el=>{el.style.display=canEditData()?'':'none'});
  document.querySelectorAll('nav button').forEach(el=>{if(el.dataset.tab==='usuarios')el.style.display=role==='admin'?'':'none'});const cloudTab=$('adminCloudTab');if(cloudTab)cloudTab.style.display=role==='admin'?'':'none';
  const aiTab=document.querySelector('nav button[data-tab="iaRvtec"]');if(aiTab)aiTab.style.display=role==='production'?'none':'';const ai=$('accountInfo');if(ai)ai.textContent=cloudUser?(cloudUser.email+' • '+(roleNames[role]||role)):'';const adminPanel=$('adminUsers');if(adminPanel)adminPanel.style.display=role==='admin'?'block':'none';
@@ -590,9 +605,10 @@ function saveRvtecSettings(){
 }
 function resetRvtecSettings(){if(!confirm('Restaurar as configurações visuais e do menu? Os dados de manutenção não serão apagados.'))return;db.settings={...RVTEC_DEFAULT_SETTINGS};saveRvtecSettings();}
 function rvtecBack(){let previous='inicio';while(rvtecTabHistory.length){const candidate=rvtecTabHistory.pop();if(candidate==='configuracoes'||rvtecSettings().menuVisibility[candidate]!==false){previous=candidate;break;}}if(rvtecCurrentTab!=='inicio'){tab(previous,false);return true;}if($('nav')?.classList.contains('open')){rvtecMenuToggle(false);return true;}return false;}
-function tab(id,addHistory=true){if(!cloudUser||!userProfile){appAccess(false);showLoginMessage('Faça login para acessar o RVTEC.');return;}if(id==='iaRvtec'&&(!cloudReady||!userProfile||!['admin','supervisor','electrician'].includes(userProfile.role))){showLoginMessage('A IA RVTEC está disponível para administrador, supervisor e eletricista.');return;}if(!document.getElementById(id)||!document.getElementById(id).classList.contains('tab'))return;if(id!=='configuracoes'&&rvtecSettings().menuVisibility[id]===false){alert('Esta tela está oculta. Reative-a em Configurações > Menu e telas.');return;}if(addHistory&&rvtecCurrentTab!==id)rvtecTabHistory.push(rvtecCurrentTab);rvtecCurrentTab=id;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));applyRvtecSettings();rvtecMenuToggle(false);render();if(id==='ordens'&&typeof rvtecRenderOrders==='function')rvtecRenderOrders();if(id==='estoque')renderStock();if(id==='configuracoes')renderSettings();if(id==='graficos')renderCharts();if(id==='atendimento')rvtecRenderAtendimento();}
+function tab(id,addHistory=true){if(!cloudUser||!userProfile){appAccess(false);showLoginMessage('Faça login para acessar o RVTEC.');return;}if(id==='iaRvtec'&&(!cloudReady||!userProfile||!['admin','supervisor','electrician'].includes(userProfile.role))){showLoginMessage('A IA RVTEC está disponível para administrador, supervisor e eletricista.');return;}if(!document.getElementById(id)||!document.getElementById(id).classList.contains('tab'))return;if(id!=='configuracoes'&&rvtecSettings().menuVisibility[id]===false){alert('Esta tela está oculta. Reative-a em Configurações > Menu e telas.');return;}if(addHistory&&rvtecCurrentTab!==id)rvtecTabHistory.push(rvtecCurrentTab);rvtecCurrentTab=id;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));applyRvtecSettings();rvtecMenuToggle(false);render();if(id==='ordens'){rvtecPopulateOrderMachine();if(typeof rvtecRenderOrders==='function')rvtecRenderOrders();}if(id==='estoque')renderStock();if(id==='configuracoes')renderSettings();if(id==='graficos')renderCharts();if(id==='atendimento')rvtecRenderAtendimento();}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function machineOptions(id){let opts=db.machines.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');$(id).innerHTML=opts||'<option value="">Cadastre uma máquina primeiro</option>'}
+function rvtecPopulateOrderMachine(){if($('orderMachine'))machineOptions('orderMachine')}
 function toLocalInput(value){if(!value)return '';let d=new Date(value);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 function editMachine(id){editingMachineId=id;render()}
 function cancelMachineEdit(){editingMachineId=null;render()}
@@ -664,7 +680,7 @@ function removeStop(id){let s=db.stops.find(x=>x.id===id);if(!s)return;let reaso
 function editStop(id){editingStopId=id;render()}
 function cancelStopEdit(){editingStopId=null;render()}
 function saveStopEdit(id){let s=db.stops.find(x=>x.id===id);if(!s)return;let sd=$('editStartDate').value,st=$('editStartTime').value,ed=$('editEndDate').value,et=$('editEndTime').value;if(!sd||!st)return alert('Informe a data e a hora de início.');let start=sd+'T'+st;let end=(ed||et)?(ed+'T'+et):'';if((ed&&!et)||(!ed&&et))return alert('Preencha a data e a hora do término.');if(end&&new Date(end)<new Date(start))return alert('A hora de parada não pode ser anterior ao início.');s.start=start;s.end=end?new Date(end).toISOString():null;s.cause=$('editStopCause').value.trim()||s.cause;s.solution=$('editStopSolution').value.trim();s.status=s.end?'Finalizada':'Aberta';editingStopId=null;save()}
-function addOrder(){let machine=+$('orderMachine').value,desc=$('orderDesc').value.trim(),specialty=$('orderSpecialty')?.value||'';if(!machine||!desc||!specialty)return alert('Preencha máquina, especialidade e descrição.');db.orders.unshift({id:Date.now(),machine,specialty,priority:$('orderPriority').value,requester:$('orderRequester').value,area:$('orderArea').value,desc,status:'Aberta',created:new Date().toISOString()});$('orderDesc').value='';$('orderRequester').value='';$('orderArea').value='';$('orderSpecialty').value='';save()}
+function addOrder(){if(!userProfile||userProfile.role!=='production')return alert('Somente o operador pode abrir uma OS.');let machine=+$('orderMachine').value,desc=$('orderDesc').value.trim(),specialty=$('orderSpecialty')?.value||'';if(!machine||!desc||!specialty)return alert('Preencha máquina, especialidade e descrição.');const actor=rvtecCurrentActor();const order={id:Date.now(),machine,specialty,priority:$('orderPriority').value,requester:actor.name,area:$('orderArea').value.trim(),desc,status:'Aberta',created:new Date().toISOString(),openedBy:actor.name};db.orders.unshift(order);rvtecOrderLog(order,'OS aberta pelo operador',actor.name);$('orderDesc').value='';$('orderArea').value='';$('orderSpecialty').value='';$('orderPriority').value='Normal';save();alert('OS aberta e enviada para Atendimento.');}
 function rvtecCanCloseOrder(o){
  if(!userProfile||userProfile.role!=='electrician'){alert('Somente um técnico pode concluir uma OS.');return false;}
  return true;
