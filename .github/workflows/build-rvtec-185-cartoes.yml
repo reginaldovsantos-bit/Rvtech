@@ -1,17 +1,40 @@
-name: Build RVTEC 1.8.5 - cartões clicáveis
+name: RVTEC 1.8.5 APK instalável - cartões corrigidos
 on:
   push:
     branches: [fix/1.8.5-cartoes-maquinas-click]
     paths:
       - '.github/workflows/build-rvtec-185-cartoes.yml'
-      - 'app/**'
-      - 'assets/**'
-      - 'index.html'
+      - 'scripts/patch-rvtec185-machine-cards.py'
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Extrair projeto Android 1.8.5 OpenRouter
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rvtec"
+          unzip -q RVTEC_1.8.5_ANDROID_OPENROUTER_CI.zip -d "$RUNNER_TEMP/rvtec"
+          test -f "$RUNNER_TEMP/rvtec/settings.gradle"
+          test -f "$RUNNER_TEMP/rvtec/app/src/main/assets/index.html"
+          test -f "$RUNNER_TEMP/rvtec/app/src/main/AndroidManifest.xml"
+      - name: Corrigir cartões de máquinas
+        run: |
+          set -euo pipefail
+          cp scripts/patch-rvtec185-machine-cards.py "$RUNNER_TEMP/rvtec/patch.py"
+          cd "$RUNNER_TEMP/rvtec"
+          python3 patch.py
+      - name: Validar versão e integração OpenRouter
+        working-directory: ${{ runner.temp }}/rvtec
+        run: |
+          set -euo pipefail
+          grep -q "versionCode 185" app/build.gradle
+          grep -q "versionName '1.8.5'" app/build.gradle
+          grep -q "applicationId 'com.rvtec.manutencao'" app/build.gradle
+          grep -q "rvtec-openrouter.reginaldovsantos.workers.dev" app/src/main/assets/index.html
+          grep -q "rvtecOpenMachineCard" app/src/main/assets/index.html
+          grep -q "rvtecMachineCardModal" app/src/main/assets/index.html
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,14 +45,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Prepare Android assets
+      - name: Compilar e verificar APK
+        working-directory: ${{ runner.temp }}/rvtec
         run: |
-          mkdir -p app/src/main/assets
-          if [ -f 'assets/NR-12%20116.pdf' ]; then cp 'assets/NR-12%20116.pdf' 'app/src/main/assets/NR-12 116.pdf'; fi
-      - name: Build debug APK
-        run: gradle assembleDebug
+          set -euo pipefail
+          gradle --no-daemon --stacktrace assembleDebug
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/badging.txt"
+          grep -q "package: name='com.rvtec.manutencao'" "$RUNNER_TEMP/badging.txt"
+          grep -q "versionName='1.8.5'" "$RUNNER_TEMP/badging.txt"
+          grep -q "versionCode='185'" "$RUNNER_TEMP/badging.txt"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/sha256.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.8.5-CARTOES-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: RVTEC-1.8.5-CARTOES-CLICAVEIS-APK
+          path: ${{ runner.temp }}/rvtec/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
