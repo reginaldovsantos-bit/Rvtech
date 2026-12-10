@@ -87,6 +87,7 @@ attendance_section = """
 if 'id="atendimento"' not in s and section_anchor in s:
     s=s.replace(section_anchor, attendance_section+section_anchor, 1)
 attendance_js = """
+ window.rvtecGoToApontamento=function(id){tab('apontamentos');setTimeout(function(){document.getElementById('rvtec-ap-'+id)?.scrollIntoView({behavior:'smooth',block:'start'});},100);};
  window.rvtecRenderAttendanceView=function(){
   const el=document.getElementById('rvtecActiveAttendanceList');if(!el)return;
   const active=(db.orders||[]).filter(o=>o.status!=='Concluída'&&!!o.startedAt)
