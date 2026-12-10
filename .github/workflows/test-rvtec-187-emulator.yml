@@ -78,11 +78,7 @@ jobs:
             set -eu
             adb wait-for-device
             # O emulator-runner já aguarda sys.boot_completed; verificar o Package Manager diretamente.
-            if ! adb shell pm list packages >/dev/null 2>&1; then
-              echo "Package Manager indisponível após o boot do emulador."
-              adb logcat -d -t 5000 > "$GITHUB_WORKSPACE/test-output/boot-logcat.txt" || true
-              exit 1
-            fi
+            adb shell pm list packages >/dev/null 2>&1 || (echo "Package Manager indisponível após o boot do emulador."; adb logcat -d -t 5000 > "$GITHUB_WORKSPACE/test-output/boot-logcat.txt" || true; exit 1)
             adb install -r "$GITHUB_WORKSPACE/test-output/RVTEC-1.8.7-debug.apk"
             adb shell monkey -p com.rvtec.manutencao 1
             sleep 25
