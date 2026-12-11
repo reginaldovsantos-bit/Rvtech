@@ -1,4 +1,4 @@
-name: Publicar RVTEC 1.8.5 no navegador
+name: Publicar RVTEC 1.8.7 corrigido no navegador
 
 on:
   push:
@@ -31,13 +31,10 @@ jobs:
       - name: Extrair interface 1.8.5 e aplicar cores de situação
         run: |
           set -euo pipefail
-          test -f RVTEC_1.8.5_SEM_BOTAO_MENU.zip
-          mkdir -p /tmp/rvtec185 site
-          unzip -q RVTEC_1.8.5_SEM_BOTAO_MENU.zip -d /tmp/rvtec185
-          INDEX="$(find /tmp/rvtec185 -type f -name index.html -print -quit)"
-          test -n "$INDEX"
-          cp -a "$(dirname "$INDEX")/." site/
-          test -s site/index.html
+          INDEX="build-input/rvtec-1.8.7-painel-maquinas.html"
+          test -s "$INDEX"
+          mkdir -p site
+          cp "$INDEX" site/index.html
           python3 - <<'PY'
           from pathlib import Path
           p=Path("site/index.html")
