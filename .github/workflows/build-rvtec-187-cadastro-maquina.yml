@@ -302,7 +302,47 @@ jobs:
               s=s[:body_end]+polish+'\n'+s[body_end:]
           # Remove os escapes literais que estavam sendo inseridos entre os scripts.
           s=s.replace("+'\\\\\\\\n'+s[body_end:]", "+'\\\\n'+s[body_end:]")
-          p.write_text(s)
+          # Tarefa 10: modo tela ampla em todas as telas autenticadas.
+          # Esconde cabeçalho e navegação fixa, mantendo um botão flutuante para abrir o menu
+          # e preservando o botão Voltar nativo e os botões Voltar internos de cada módulo.
+          fullscreen = r"""
+          <script id="rvtec-fullscreen-all-screens">
+          (function(){
+            function install(){
+              if(document.getElementById('rvtecFullscreenMenu')) return;
+              const btn=document.createElement('button');
+              btn.id='rvtecFullscreenMenu';
+              btn.type='button';
+              btn.textContent='☰ Menu';
+              btn.setAttribute('aria-label','Abrir menu de navegação');
+              btn.addEventListener('click',()=>{
+                if(typeof window.rvtecMenuToggle==='function') window.rvtecMenuToggle(true);
+                else document.getElementById('nav')?.classList.add('open');
+              });
+              document.body.appendChild(btn);
+              const style=document.createElement('style');
+              style.textContent=
+                'body.authenticated>header,body.authenticated>#rvtecQuickNav{display:none!important}'+
+                'body.authenticated>main{padding:10px 12px 24px!important;margin:0!important;max-width:none!important;width:100%!important}'+
+                'body.authenticated #nav{z-index:10000}'+
+                '#rvtecFullscreenMenu{display:none;position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9998;border:0;border-radius:999px;padding:12px 17px;background:#102b4d;color:#fff;font-size:14px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.25)}'+
+                'body.authenticated #rvtecFullscreenMenu{display:block}'+
+                'body.authenticated main>.tab{min-height:calc(100dvh - 34px)}'+
+                '@media(min-width:700px){body.authenticated>main{padding:18px 22px 30px!important}}';
+              document.head.appendChild(style);
+            }
+            if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install,{once:true});
+            else install();
+            const observer=new MutationObserver(install);
+            observer.observe(document.documentElement,{attributes:true,attributeFilter:['class'],subtree:true});
+          })();
+          </script>
+          """
+          if 'id="rvtec-fullscreen-all-screens"' not in s:
+              if '</body>' not in s: raise SystemExit('Fim do body não localizado para modo tela ampla.')
+              body_end=s.rfind('</body>')
+              s=s[:body_end]+fullscreen+'\n'+s[body_end:]
+                    p.write_text(s)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q 'id="cadastroMaquina"' "$PROJECT_DIR/app/src/main/assets/index.html"
