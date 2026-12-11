@@ -413,30 +413,6 @@ jobs:
               s=s[:body_end]+fullscreen+'\n'+s[body_end:]
           p.write_text(s)
 
-          # Tarefa 11: corrigir captura da câmera no Android 10+ usando URI de saída.
-          java=Path('/tmp/rvtec-src/rvtec_visual_only/recovered-187/app/src/main/java/com/rvtec/manutencao/MainActivity.java')
-          j=java.read_text()
-          if 'private Uri cameraPhotoUri;' not in j:
-              j=j.replace('    private Bitmap selectedPartPhoto;','    private Bitmap selectedPartPhoto;\n    private Uri cameraPhotoUri;')
-          if 'private Uri cameraPhotoUri;' not in j:
-              j=j.replace('    private Bitmap selectedPartPhoto;','    private Bitmap selectedPartPhoto;\\n    private Uri cameraPhotoUri;')
-          j=j.replace('if (resultCode != RESULT_OK || data == null) {','if (resultCode != RESULT_OK || (data == null && (requestCode != PHOTO_CAMERA || cameraPhotoUri == null))) {',1)
-          j=j.replace('if (requestCode == PHOTO_CAMERA && data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) {','if (requestCode == PHOTO_CAMERA && data != null && data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) {',1)
-          j=j.replace('Uri uri = data.getData();','Uri uri = requestCode == PHOTO_CAMERA ? cameraPhotoUri : data.getData();',1)
-          j=j.replace('if (uri == null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {','if (uri == null && data != null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {',1)
-          j=j.replace('''                        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);''','''                        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                          if (android.os.Build.VERSION.SDK_INT >= 29) {
-                              android.content.ContentValues values = new android.content.ContentValues();
-                              values.put(MediaStore.Images.Media.DISPLAY_NAME, "RVTEC_peca_" + System.currentTimeMillis() + ".jpg");
-                              values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                              cameraPhotoUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                              if (cameraPhotoUri == null) throw new IllegalStateException("Não foi possível preparar o arquivo da foto.");
-                              camera.putExtra(MediaStore.EXTRA_OUTPUT, cameraPhotoUri);
-                              camera.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                              camera.setClipData(ClipData.newUri(getContentResolver(), "Foto RVTEC", cameraPhotoUri));
-                          }''',1)
-          java.write_text(j)
-          java.write_text(j)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q 'id="cadastroMaquina"' "$PROJECT_DIR/app/src/main/assets/index.html"
