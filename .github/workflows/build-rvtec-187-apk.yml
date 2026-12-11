@@ -1,0 +1,59 @@
+name: RVTEC 1.8.7 - Build APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "RVTEC_1.8.7_ORDENS_SIMPLIFICADA_ESPECIALIDADE_PRIORIDADE.zip"
+      - ".github/workflows/build-rvtec-187-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar componentes Android
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extrair fonte RVTEC 1.8.7 enviada
+        run: |
+          mkdir -p /tmp/rvtec-src
+          unzip -q RVTEC_1.8.7_ORDENS_SIMPLIFICADA_ESPECIALIDADE_PRIORIDADE.zip -d /tmp/rvtec-src
+          test -f /tmp/rvtec-src/recovered-187/settings.gradle
+          test -f /tmp/rvtec-src/recovered-187/app/build.gradle
+          echo "PROJECT_DIR=/tmp/rvtec-src/recovered-187" >> "$GITHUB_ENV"
+
+      - name: Compilar APK Debug
+        run: |
+          cd "$PROJECT_DIR"
+          gradle --no-daemon assembleDebug
+
+      - name: Verificar APK gerado
+        run: |
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          mkdir -p output
+          cp "$APK" output/RVTEC-1.8.7-debug.apk
+          sha256sum output/RVTEC-1.8.7-debug.apk
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.8.7-APK-Android
+          path: output/RVTEC-1.8.7-debug.apk
+          if-no-files-found: error
+          retention-days: 14
