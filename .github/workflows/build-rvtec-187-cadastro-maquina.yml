@@ -30,7 +30,7 @@ jobs:
           run-id: 48723347603
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: /tmp/original-apk
-      - name: Recuperar HTML original e aplicar somente tarefas 1 e 2
+      - name: Recuperar HTML original e aplicar tarefas 1 a 4
         run: |
           set -e
           mkdir -p /tmp/rvtec-src /tmp/original
@@ -70,6 +70,27 @@ jobs:
           s=s.replace("const RVTEC_TAB_LABELS={inicio:", "const RVTEC_TAB_LABELS={cadastroMaquina:'Cadastro Máquina',inicio:",1)
           s=s.replace("const RVTEC_DEFAULT_ICONS={inicio:", "const RVTEC_DEFAULT_ICONS={cadastroMaquina:'＋',inicio:",1)
           if 'id="cadastroMaquina"' not in s or marker not in s: raise SystemExit('Validação estrutural falhou.')
+          # Tarefa 3: oculta somente a lista de cartões grandes de cadastro/edição.
+          # Os registros continuam no banco e os cartões quadrados do painel permanecem.
+          if 'id="machineList"' not in s: raise SystemExit('Lista machineList não localizada.')
+          # Tarefa 4: apenas aparência do Painel de Máquinas, sem tocar em dados ou lógica.
+          visual='''<style id="rvtec-task3-task4-visual">
+          /* Tarefa 3 — retirar da tela os cartões grandes; manter cadastro e dados. */
+          #maquinas #machineList{display:none!important}
+          /* Tarefa 4 — cartões do painel no padrão visual da tela inicial, com cores por estado. */
+          #painelMaquinas .rvtec-dashboard-state-card{border-radius:15px!important;min-height:112px;padding:15px!important;box-shadow:var(--shadow)!important;animation:none!important;filter:none!important}
+          #painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-red{background:#fff0f0!important;border:1px solid #efb8b8!important;border-left:5px solid #c62828!important;color:#8f2020!important}
+          #painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-red .rvtec-dashboard-card-title,#painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-red>strong{color:#8f2020!important}
+          #painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-yellow{background:#fff7dc!important;border:1px solid #ead38a!important;border-left:5px solid #d6a514!important;color:#765400!important}
+          #painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-yellow .rvtec-dashboard-card-title,#painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-yellow>strong{color:#765400!important}
+          #painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-green{background:#eaf7ef!important;border:1px solid #b8ddc6!important;border-left:5px solid #23834a!important;color:#176b3d!important}
+          #painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-green .rvtec-dashboard-card-title,#painelMaquinas .rvtec-dashboard-state-card.rvtec-panel-state-green>strong{color:#176b3d!important}
+          #painelMaquinas .rvtec-panel-machine-list{border-top-color:currentColor!important;opacity:.9}
+          #painelMaquinas .rvtec-panel-machine-list button{color:inherit!important}
+          </style>'''
+          if 'id="rvtec-task3-task4-visual"' not in s:
+              if '</head>' not in s: raise SystemExit('Fim do head não localizado para estilos.')
+              s=s.replace('</head>',visual+'\\n</head>',1)
           p.write_text(s)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
