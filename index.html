@@ -133,7 +133,7 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 <div id="navShade" onclick="rvtecMenuToggle(false)"></div>
 <nav id="nav">
 <button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="cadastroMaquina" data-label="Cadastro Máquina">＋ Cadastro Máquina</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="atendimento" data-label="Atendimento">🧑‍🔧 Atendimento</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
-</nav>
+<button data-tab="painelMaquinas" data-label="Painel de Máquinas">🏭 Painel de Máquinas</button><button data-tab="solicitacoes" data-label="Solicitações">📨 Solicitações</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button></nav>
 <style id="rvtec-stop-alert-style">
 @keyframes rvtecStopBlink{0%,49%{background:#b91c1c;color:#fff;box-shadow:0 0 0 2px #fecaca}50%,100%{background:#fff;color:#b91c1c;box-shadow:0 0 0 2px #b91c1c}}
 nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2px solid #b91c1c;font-weight:900}
@@ -253,6 +253,29 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="panel"><h3>Lista para WhatsApp</h3><p class="muted">Gera uma mensagem com as paradas e seus horários para compartilhar no grupo.</p><div class="actions"><button class="whatsapp" onclick="shareStopsWhatsApp()">WhatsApp — compartilhar lista</button></div></div><div id="stopList"></div>
 </section>
 
+<section id="painelMaquinas" class="tab hidden"><h2>Painel de Máquinas</h2><p class="muted">Monitoramento das máquinas e das ordens de serviço existentes.</p><div id="rvtecUnifiedMachineStates"><div class="empty">Carregando painel de máquinas...</div></div></section>
+<section id="solicitacoes" class="tab hidden">
+<h2>Solicitações de manutenção</h2>
+<div class="panel" id="requestCreatePanel">
+ <h3>Abrir solicitação</h3>
+ <div class="formgrid">
+  <div><label for="requestMachine">Máquina *</label><input id="requestMachine" type="text" maxlength="100" placeholder="Ex.: Extrusora 108"></div>
+  <div><label for="requestPriority">Prioridade</label><select id="requestPriority"><option>Normal</option><option>Alta</option><option>Urgente</option><option>Baixa</option></select></div>
+ </div>
+ <label for="requestDescription">O que aconteceu? *</label>
+ <textarea id="requestDescription" rows="3" maxlength="1200" placeholder="Descreva o problema observado, sem tentar indicar a causa técnica."></textarea>
+ <label for="requestArea">Setor / área</label>
+ <select id="requestArea"><option value="">Selecione</option><option>Produção</option><option>Elétrica</option><option>Mecânica</option><option>Pneumática</option><option>Hidráulica</option></select>
+ <div class="actions"><button class="primary" onclick="rvtecSubmitRequest()">Enviar solicitação</button></div>
+ <p id="requestMessage" class="muted" aria-live="polite"></p>
+</div>
+<div class="panel"><div class="actions"><button class="secondary" onclick="rvtecLoadRequests()">Atualizar solicitações</button></div><div id="requestList"><div class="muted">Carregando solicitações...</div></div></div>
+</section>
+<section id="apontamentos" class="tab hidden">
+<h2>Apontamentos técnicos</h2>
+<p class="muted">Selecione uma OS existente, registre o atendimento uma única vez e conclua por aqui. Esta tela não cria ordens.</p>
+<div id="rvtecApontamentosList"></div>
+</section>
 <section id="ordens" class="tab hidden">
 <h2>Ordens de serviço</h2>
 <div id="rvtecOsAlertPanel" class="panel" style="display:none;border:2px solid #dc2626;background:#fff5f5">
@@ -575,9 +598,9 @@ const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso som
 const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 $('stopStart').value=nowLocal();
 const RVTEC_DEFAULT_SETTINGS={appName:'Manutenção Industrial',schedule:'',shift:'',theme:'dark',accent:'#2496e8',chartStyle:'bar',chartType:'machineStops',menuVisibility:{},icons:{}};
-const RVTEC_TAB_LABELS={cadastroMaquina:'Cadastro Máquina',inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',atendimento:'Atendimento',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
+const RVTEC_TAB_LABELS={painelMaquinas:'Painel de Máquinas',solicitacoes:'Solicitações',apontamentos:'Apontamentos',cadastroMaquina:'Cadastro Máquina',inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',atendimento:'Atendimento',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
 const RVTEC_ICON_OPTIONS=['⌂','📷','▦','⏱','👥','⚙️','🩺','📚','🤖','🧾','🛠️','📄','📊','☁️','🔧','💡','🏭','📈','🧰','🔍'];
-const RVTEC_DEFAULT_ICONS={cadastroMaquina:'＋',inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',atendimento:'🧰',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
+const RVTEC_DEFAULT_ICONS={painelMaquinas:'🏭',solicitacoes:'📨',apontamentos:'📝',cadastroMaquina:'＋',inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',atendimento:'🧰',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
 let rvtecCurrentTab='inicio',rvtecTabHistory=[];
 function rvtecSettings(){return {...RVTEC_DEFAULT_SETTINGS,...(db.settings||{}),menuVisibility:{...(db.settings?.menuVisibility||{})},icons:{...(db.settings?.icons||{})}};}
 function applyRvtecSettings(){
@@ -602,7 +625,7 @@ function saveRvtecSettings(){
 }
 function resetRvtecSettings(){if(!confirm('Restaurar as configurações visuais e do menu? Os dados de manutenção não serão apagados.'))return;db.settings={...RVTEC_DEFAULT_SETTINGS};saveRvtecSettings();}
 function rvtecBack(){let previous='inicio';while(rvtecTabHistory.length){const candidate=rvtecTabHistory.pop();if(candidate==='configuracoes'||rvtecSettings().menuVisibility[candidate]!==false){previous=candidate;break;}}if(rvtecCurrentTab!=='inicio'){tab(previous,false);return true;}if($('nav')?.classList.contains('open')){rvtecMenuToggle(false);return true;}return false;}
-function tab(id,addHistory=true){if(!cloudUser||!userProfile){appAccess(false);showLoginMessage('Faça login para acessar o RVTEC.');return;}if(id==='iaRvtec'&&(!cloudReady||!userProfile||!['admin','supervisor','electrician'].includes(userProfile.role))){showLoginMessage('A IA RVTEC está disponível para administrador, supervisor e eletricista.');return;}if(!document.getElementById(id)||!document.getElementById(id).classList.contains('tab'))return;if(id!=='configuracoes'&&rvtecSettings().menuVisibility[id]===false){alert('Esta tela está oculta. Reative-a em Configurações > Menu e telas.');return;}if(addHistory&&rvtecCurrentTab!==id)rvtecTabHistory.push(rvtecCurrentTab);rvtecCurrentTab=id;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));applyRvtecSettings();rvtecMenuToggle(false);render();if(id==='estoque')renderStock();if(id==='configuracoes')renderSettings();if(id==='graficos')renderCharts();if(id==='atendimento')rvtecRenderAtendimento();}
+function tab(id,addHistory=true){if(!cloudUser||!userProfile){appAccess(false);showLoginMessage('Faça login para acessar o RVTEC.');return;}if(id==='iaRvtec'&&(!cloudReady||!userProfile||!['admin','supervisor','electrician'].includes(userProfile.role))){showLoginMessage('A IA RVTEC está disponível para administrador, supervisor e eletricista.');return;}if(!document.getElementById(id)||!document.getElementById(id).classList.contains('tab'))return;if(id!=='configuracoes'&&rvtecSettings().menuVisibility[id]===false){alert('Esta tela está oculta. Reative-a em Configurações > Menu e telas.');return;}if(addHistory&&rvtecCurrentTab!==id)rvtecTabHistory.push(rvtecCurrentTab);rvtecCurrentTab=id;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));applyRvtecSettings();rvtecMenuToggle(false);render();if(id==='estoque')renderStock();if(id==='configuracoes')renderSettings();if(id==='graficos')renderCharts();if(id==='atendimento')rvtecRenderAtendimento();if(id==='apontamentos')rvtecRenderApontamentos();if(id==='solicitacoes')rvtecLoadRequests();if(id==='painelMaquinas'&&typeof window.rvtecRenderUnifiedMachineStates==='function')window.rvtecRenderUnifiedMachineStates();}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function machineOptions(id){let opts=db.machines.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');$(id).innerHTML=opts||'<option value="">Cadastre uma máquina primeiro</option>'}
 function toLocalInput(value){if(!value)return '';let d=new Date(value);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
@@ -1666,6 +1689,209 @@ function rvtecRenderAtendimento(){
 <style id="rvtec-ordens-clean-view-final">
 #orderList .item{animation:none!important;background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:none!important}
 </style>
+<script id="rvtec-165-apontamentos">
+function rvtecRenderApontamentos(){
+ const el=$('rvtecApontamentosList');if(!el)return;
+ const open=(db.orders||[]).filter(o=>o.status!=='Concluída');
+ if(!open.length){el.innerHTML='<div class="panel empty">Não há OS abertas para atendimento.</div>';return;}
+ el.innerHTML=open.map(o=>{
+  const started=!!o.startedAt;
+  const tech=o.technician||o.assignee||userProfile?.name||cloudUser?.email||'Técnico';
+  const stock=(db.stock||[]).filter(p=>p.active!==false);
+  const stockOptions=stock.map(p=>`<option value="${esc(String(p.id))}">${esc(p.name)}${p.code?' ('+esc(p.code)+')':''} — disponível: ${Number(p.qty||0)}</option>`).join('');
+  return `<div class="panel rvtec-ap-card" id="rvtec-ap-${o.id}">
+   <h3>OS #${String(o.id).slice(-5)} — ${esc(mname(o.machine))}</h3>
+   ${o.qrAttendanceMode === 'without_qr' ? '<div id="rvtec-machine-122-no-qr-label" style="display:inline-block;margin:8px 0;padding:8px 12px;border:2px solid #b45309;background:#fff7ed;color:#9a3412;border-radius:8px;font-weight:900;letter-spacing:.3px">ATENDIMENTO SEM QR CODE</div><div class="muted">Autorizado por: '+esc(o.qrException?.supervisorName||'Supervisor')+' • Técnico: '+esc(o.qrException?.technicianName||o.technician||o.assignee||'Não informado')+' • Motivo: '+esc(o.qrException?.reason||'Não informado')+'</div>' : ''}
+   <div class="muted">${esc(o.desc||'Sem descrição')} • Especialidade: ${esc(o.specialty||'Não definida')} • ${esc(o.status)}</div>
+   <details style="margin-top:10px"><summary><strong>Histórico da OS</strong> <span class="muted">(opcional)</span></summary><div class="muted" style="margin-top:8px">${(o.history||[]).map(x=>new Date(x.at).toLocaleString('pt-BR')+' — '+esc(x.event)+(x.detail?' — '+esc(x.detail):'')).join('<br>')||'Abertura registrada.'}</div></details>
+   ${!started?`<div class="rvtec-ap-actions" style="margin-top:14px"><button class="primary" type="button" onclick="rvtecStartFromApontamento(${o.id})">INICIAR ATENDIMENTO</button></div>`:`<div class="muted" style="margin-top:12px">Técnico: ${esc(tech)}<br>Início: ${new Date(o.startedAt).toLocaleString('pt-BR')}</div>
+   <div style="margin-top:14px"><label>O que foi feito? *</label><textarea id="apSimpleSolution_${o.id}" rows="3" placeholder="Descreva o serviço realizado...">${esc(o.solution||o.workDone||'')}</textarea></div>
+   <details style="margin-top:12px"><summary><strong>Peças utilizadas</strong> <span class="muted">(opcional)</span></summary>
+    <div style="margin-top:10px"><label>Peças / materiais utilizados</label><textarea id="apSimpleParts_${o.id}" rows="2" placeholder="Descreva as peças utilizadas...">${esc(o.partsNotes||'')}</textarea></div>
+   </details>
+   <details style="margin-top:12px"><summary><strong>Testes e medições</strong> <span class="muted">(opcional)</span></summary>
+    <div style="margin-top:10px"><label>Teste realizado, valor, unidade e resultado</label><textarea id="apSimpleTests_${o.id}" rows="3" placeholder="Ex.: tensão 380 V; corrente 3,2 A; temperatura 185 °C; resultado aprovado.">${esc(o.tests||'')}</textarea></div>
+   </details>
+   <details style="margin-top:12px"><summary><strong>Baixa no estoque</strong> <span class="muted">(opcional)</span></summary>
+    <div style="margin-top:10px"><label>Peça cadastrada no estoque</label><select id="apSimpleStock_${o.id}"><option value="">Não realizar baixa</option>${stockOptions}</select></div>
+    <div style="margin-top:8px"><label>Quantidade para baixa</label><input id="apSimpleStockQty_${o.id}" type="number" min="0.001" step="0.001" value="1" /></div>
+    <p class="muted" style="margin:8px 0 0">O estoque só será descontado se uma peça for selecionada e a baixa for confirmada no encerramento.</p>
+   </details>
+   <div class="rvtec-ap-actions" style="margin-top:12px"><button class="primary" type="button" onclick="rvtecCloseSimpleOrder(${o.id})">ENCERRAR OS</button></div>`}
+  </div>`;
+ }).join('');
+}
+function rvtecCloseSimpleOrder(id){
+ const field=$('apSimpleSolution_'+id),o=db.orders.find(x=>String(x.id)===String(id));
+ if(!o||o.status==='Concluída')return;
+ if(!canEditData())return alert('Seu perfil não tem permissão para concluir a OS.');
+ const solution=field?.value.trim()||'';
+ if(!solution)return alert('Descreva o que foi feito antes de encerrar.');
+ const parts=$('apSimpleParts_'+id)?.value.trim()||'';
+ const tests=$('apSimpleTests_'+id)?.value.trim()||'';
+ const stockId=$('apSimpleStock_'+id)?.value||'';
+ const stockQty=Number($('apSimpleStockQty_'+id)?.value||0);
+ const part=stockId?(db.stock||[]).find(x=>String(x.id)===String(stockId)):null;
+ if(stockId&&(!part||!Number.isFinite(stockQty)||stockQty<=0))return alert('Confira a peça e a quantidade para baixa.');
+ if(part&&Number(part.qty||0)<stockQty)return alert('Saldo insuficiente. Nenhuma alteração foi realizada.');
+ if(part&&(o.stockUsage||[]).some(u=>!u.reversedAt&&String(u.stockId)===String(part.id)&&String(u.sourceKey||'')===('apontamento-'+o.id)))return alert('A baixa desta peça já foi registrada nesta OS.');
+ const stop=db.stops.find(x=>String(x.id)===String(o.stopId)&&!x.end)||db.stops.find(x=>String(x.orderId)===String(o.id)&&!x.end);
+ const now=new Date().toISOString(),start=o.startedAt||now,technician=o.technician||o.assignee||userProfile?.name||cloudUser?.email||'Técnico';
+ const confirmText=part?`Encerrar a OS e baixar ${stockQty} unidade(s) de ${part.name} do estoque?`:'Encerrar a OS?';
+ if(!confirm(confirmText))return;
+ const snapshot=JSON.stringify(db);
+ try{
+  o.technician=technician;o.assignee=technician;o.serviceStartAt=start;o.serviceEndAt=now;o.finished=now;o.returnedAt=now;
+  o.findings=o.findings||o.desc||'';o.cause=o.cause||o.desc||'';o.diagnosis=o.cause;o.solution=solution;o.workDone=solution;o.tests=tests;o.partsNotes=parts;
+  o.serviceMinutes=Math.max(0,Math.round((new Date(now)-new Date(start))/60000));
+  if(stop){stop.orderId=o.id;o.stopId=stop.id;o.downtimeEndAt=null;o.downtimeMinutes=null;}
+  if(part){part.qty=Number(part.qty||0)-stockQty;part.updatedAt=now;o.stockUsage=o.stockUsage||[];o.stockUsage.push({id:'usage-'+o.id+'-'+Date.now(),stockId:part.id,name:part.name,code:part.code||'',qty:stockQty,at:now,by:technician,sourceKey:'apontamento-'+o.id});if(typeof rvtecStockMove==='function')rvtecStockMove('CONSUMO',part,stockQty,{orderId:o.id,source:'apontamento'});}
+  o.status='Concluída';o.apontamentos=o.apontamentos||[];o.apontamentos.push({id:'ap-'+Date.now(),technician,start,end:now,solution,partsNotes:parts,tests,stockUsage:part?[{stockId:part.id,name:part.name,qty:stockQty}]:[],status:'concluido',updatedAt:now});
+  rvtecOrderLog(o,'OS encerrada',`Técnico: ${technician} • Serviço: ${solution}${tests?' • Testes: '+tests:''}${parts?' • Peças: '+parts:''}${part?' • Baixa: '+stockQty+' × '+part.name:''}`);save();
+  rvtecRenderOrders();rvtecRenderApontamentos();render();if(typeof renderStock==='function')renderStock();
+  alert('OS encerrada. Apontamento, testes, peças e estoque atualizados conforme as opções selecionadas.');
+ }catch(e){const restored=JSON.parse(snapshot);Object.keys(db).forEach(k=>delete db[k]);Object.assign(db,restored);try{localStorage.setItem(KEY,snapshot);}catch(_){}alert('Não foi possível salvar o encerramento: '+(e.message||e));}
+}
+function rvtecApLocal(value){if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+function rvtecApParseDate(value,label,required=true){
+ if(!value){if(required)throw new Error('Informe '+label+'.');return null;}
+ const d=new Date(value);if(Number.isNaN(d.getTime()))throw new Error('Confira '+label+'.');return d.toISOString();
+}
+function rvtecApRead(id){
+ const get=k=>$('ap'+k+'_'+id)?.value?.trim()||'';
+ const acceptedAt=rvtecApParseDate(get('AcceptedAt'),'data/hora do aceite',false);
+ const start=rvtecApParseDate(get('Start'),'início do atendimento');
+ const end=rvtecApParseDate(get('End'),'fim do atendimento',false);
+ const stopped=get('Stopped')==='yes';
+ const stopStart=stopped?rvtecApParseDate(get('StopStart'),'início da parada'):null;
+ const stopEnd=stopped?rvtecApParseDate(get('StopEnd'),'fim da parada',false):null;
+ if(end&&new Date(end)<new Date(start))throw new Error('O fim do atendimento não pode ser anterior ao início.');
+ if(stopEnd&&new Date(stopEnd)<new Date(stopStart))throw new Error('O fim da parada não pode ser anterior ao início.');
+ if(stopEnd&&end&&new Date(stopEnd)>new Date(end))throw new Error('O fim da parada não pode ser posterior ao fim do atendimento.');
+ const stockId=get('Stock'),stockQty=Number(get('StockQty')||0);
+ const stockPart=stockId?(db.stock||[]).find(x=>String(x.id)===String(stockId)):null;
+ if(stockId&&(!stockPart||!Number.isFinite(stockQty)||stockQty<=0))throw new Error('Confira a peça e a quantidade de estoque.');
+ return {get,acceptedAt,start,end,stopped,stopStart,stopEnd,stockId,stockQty,stockPart,technician:get('Tech'),participants:get('Team').split(',').map(x=>x.trim()).filter(Boolean),findings:get('Findings'),cause:get('Cause'),tests:get('Tests'),solution:get('Solution'),parts:get('Parts')};
+}
+function rvtecSavePartialApontamento(id){
+ if(!canEditData())return alert('Seu perfil não tem permissão para editar apontamentos.');
+ const o=db.orders.find(x=>String(x.id)===String(id));if(!o||o.status==='Concluída')return;
+ let d;try{d=rvtecApRead(id);}catch(e){return alert(e.message);}
+ if(d.stockPart&&Number(d.stockPart.qty||0)<d.stockQty)return alert('Saldo insuficiente para a quantidade informada.');
+ if(d.acceptedAt){o.acknowledgedAt=d.acceptedAt;if(o.acknowledgedAt!==o.acceptedAtOriginal)o.acceptanceEditedAt=new Date().toISOString();}
+ o.technician=d.technician||o.technician;o.assignee=o.technician;o.participants=d.participants;
+ o.serviceStartAt=d.start;o.startedAt=o.startedAt||d.start;
+ o.findings=d.findings;o.diagnosis=d.cause;o.cause=d.cause;o.tests=d.tests;o.solution=d.solution;o.workDone=d.solution;o.partsNotes=d.parts;
+ o.machineStopped=d.stopped;o.downtimeStartAt=d.stopStart;o.downtimeEndAt=d.stopEnd;
+ let stop=db.stops.find(x=>String(x.id)===String(o.stopId));
+ if(d.stopped&&d.stopStart){if(!stop){stop={id:Date.now()+Math.random(),machine:o.machine,cause:d.cause||o.desc||'Parada em atendimento',owner:d.technician||o.technician||'',start:d.stopStart,end:d.stopEnd,status:d.stopEnd?'Finalizada':'Aberta',shift:o.shift||rvtecShiftAt(d.stopStart),orderId:o.id,source:'APONTAMENTO_PARCIAL'};db.stops.unshift(stop);o.stopId=stop.id;}else{stop.start=d.stopStart;stop.end=d.stopEnd||null;stop.status=stop.end?'Finalizada':'Aberta';stop.orderId=o.id;}}
+ if(!d.stopped&&stop&&!stop.end){stop.end=new Date().toISOString();stop.status='Finalizada';stop.notes=(stop.notes||'')+' • Encerrada ao registrar máquina em operação no apontamento parcial';}
+ o.apontamentos=o.apontamentos||[];
+ const entryId=o.activeApontamentoId||('ap-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+ const entry={id:entryId,technician:d.technician||o.technician||'',participants:d.participants,start:d.start,end:d.end||null,machineStopped:d.stopped,downtimeStartAt:d.stopStart,downtimeEndAt:d.stopEnd,findings:d.findings,cause:d.cause,tests:d.tests,solution:d.solution,partsNotes:d.parts,updatedAt:new Date().toISOString(),status:'parcial'};
+ const ix=o.apontamentos.findIndex(x=>String(x.id)===String(entryId));if(ix>=0)o.apontamentos[ix]=entry;else o.apontamentos.push(entry);o.activeApontamentoId=entryId;
+ rvtecOrderLog(o,'Apontamento parcial salvo','Dados do atendimento, condição da máquina e horários preservados.');save();alert('Apontamento parcial salvo. A OS continua aberta.');
+}
+function rvtecCloseFromApontamento(id){
+ if(!canEditData())return alert('Seu perfil não tem permissão para concluir a OS.');
+ const o=db.orders.find(x=>String(x.id)===String(id));if(!o||o.status==='Concluída')return;
+ let d;try{d=rvtecApRead(id);}catch(e){return alert(e.message);}
+ if(!d.technician||!d.end||!d.cause||!d.solution)return alert('Preencha técnico, início e fim do atendimento, diagnóstico/causa e solução.');
+ if(d.stopped&&!d.stopEnd)return alert('Informe o fim da parada para liberar a máquina.');
+ if(d.stockPart&&Number(d.stockPart.qty||0)<d.stockQty)return alert('Saldo insuficiente. Nenhuma alteração foi realizada.');
+ if(d.stockPart&&(o.stockUsage||[]).some(u=>!u.reversedAt&&String(u.stockId)===String(d.stockPart.id)&&String(u.sourceKey||'')===('apontamento-'+o.id)))return alert('Esta baixa de estoque já foi registrada nesta OS.');
+ if(!confirm('Salvar o apontamento e encerrar a OS #'+String(id).slice(-5)+'?'))return;
+ // Snapshot para rollback se a persistência local falhar durante o commit.
+ const rollbackSnapshot=JSON.stringify(db);
+ // Preparar todas as alterações em memória antes de efetivar qualquer baixa.
+ const now=new Date().toISOString(),partsText=d.stockPart?[d.parts,`${d.stockQty} × ${d.stockPart.name}${d.stockPart.code?' ('+d.stockPart.code+')':''}`].filter(Boolean).join('\n'):d.parts;
+ const linkedStop=db.stops.find(x=>String(x.id)===String(o.stopId))||db.stops.find(x=>String(x.machine)===String(o.machine)&&!x.end);
+ const st=d.stopped?d.stopStart:null,en=d.stopped?d.stopEnd:null;
+ // Commit local coordenado: todos os campos são validados antes deste bloco.
+ o.technician=d.technician;o.assignee=d.technician;o.participants=d.participants;
+ if(d.acceptedAt){o.acknowledgedAt=d.acceptedAt;if(o.acknowledgedAt!==o.acceptedAtOriginal)o.acceptanceEditedAt=now;}
+ o.serviceStartAt=d.start;o.serviceEndAt=d.end;o.startedAt=o.startedAt||d.start;o.findings=d.findings;o.diagnosis=d.cause;o.cause=d.cause;o.tests=d.tests;o.solution=d.solution;o.workDone=d.solution;o.partsNotes=partsText;o.machineStopped=d.stopped;
+ o.serviceMinutes=Math.max(0,Math.round((new Date(d.end)-new Date(d.start))/60000));
+ if(d.stopped){let stop=linkedStop;if(!stop){stop={id:Date.now()+Math.random(),machine:o.machine,start:st,status:'Finalizada',shift:o.shift||rvtecShiftAt(st),source:'APONTAMENTO'};db.stops.unshift(stop);}Object.assign(stop,{machine:o.machine,cause:d.cause,owner:d.technician,solution:d.solution,start:st,end:en,status:'Finalizada',orderId:o.id,source:'APONTAMENTO'});o.stopId=stop.id;o.downtimeStartAt=st;o.downtimeEndAt=en;o.downtimeMinutes=Math.max(0,Math.round((new Date(en)-new Date(st))/60000));}
+ else{o.downtimeMinutes=0;o.downtimeStartAt=null;o.downtimeEndAt=null;if(linkedStop&&!linkedStop.end){linkedStop.end=d.end;linkedStop.status='Finalizada';linkedStop.solution=d.solution;}}
+ if(d.stockPart){d.stockPart.qty=Number(d.stockPart.qty||0)-d.stockQty;d.stockPart.updatedAt=now;o.stockUsage=o.stockUsage||[];o.stockUsage.push({id:'usage-'+o.id+'-'+Date.now(),stockId:d.stockPart.id,name:d.stockPart.name,code:d.stockPart.code||'',qty:d.stockQty,at:now,by:d.technician,sourceKey:'apontamento-'+o.id});if(typeof rvtecStockMove==='function')rvtecStockMove('consumo',d.stockPart,d.stockQty,{orderId:o.id,source:'apontamento'});}
+ o.apontamentos=o.apontamentos||[];const entryId=o.activeApontamentoId||('ap-'+Date.now());const entry={id:entryId,technician:d.technician,participants:d.participants,start:d.start,end:d.end,machineStopped:d.stopped,downtimeStartAt:st,downtimeEndAt:en,findings:d.findings,cause:d.cause,tests:d.tests,solution:d.solution,partsNotes:partsText,updatedAt:now,status:'concluido'};const ix=o.apontamentos.findIndex(x=>String(x.id)===String(entryId));if(ix>=0)o.apontamentos[ix]=entry;else o.apontamentos.push(entry);o.activeApontamentoId=null;
+ o.status='Concluída';o.finished=d.end;o.returnedAt=d.end;o.history=o.history||[];
+ rvtecOrderLog(o,'Apontamento técnico concluído',`Técnico: ${d.technician} • Atendimento: ${o.serviceMinutes} min • Parada: ${o.downtimeMinutes||0} min • Causa: ${d.cause} • Solução: ${d.solution}`);
+ // Memória não presume validação funcional: exige confirmação de retorno/teste registrada pelo técnico.
+ const validated=/aprovad|normal|funcionando|liberad|testad|produ[cç][aã]o/i.test(d.tests+' '+d.solution);
+ if(validated){db.technicalMemory=db.technicalMemory||[];if(!db.technicalMemory.some(m=>String(m.orderId)===String(o.id)))db.technicalMemory.unshift({id:Date.now()+Math.random(),orderId:o.id,machine:o.machine,part:'',code:'',symptom:d.findings||o.desc||'',tests:d.tests,cause:d.cause,solution:d.solution,validatedBy:d.technician,validatedAt:d.end,outcome:'resolved',recurrence:'unknown',occurrences:1});}
+ db.diagnostics=db.diagnostics||[];if(!db.diagnostics.some(x=>String(x.orderId)===String(o.id)))db.diagnostics.unshift({id:Date.now()+Math.random(),orderId:o.id,machine:o.machine,part:'',code:'',symptom:d.findings||o.desc||'',tests:d.tests,cause:d.cause,solution:d.solution,validation:validated?'confirmed':'pending',owner:d.technician,date:d.end});
+ try{save();}catch(e){
+  // Reverte OS, parada, memória, diagnóstico e saldo local para impedir estado parcial.
+  const restored=JSON.parse(rollbackSnapshot);
+  Object.keys(db).forEach(k=>delete db[k]);Object.assign(db,restored);
+  try{localStorage.setItem(KEY,rollbackSnapshot);}catch(_){}
+  rvtecRenderOrders();rvtecRenderApontamentos();render();
+  alert('Falha ao persistir. Nenhuma baixa deve ser considerada concluída; os dados locais foram restaurados. Verifique espaço e sincronização antes de tentar novamente: '+(e.message||e));return;
+ }
+ rvtecRenderOrders();rvtecRenderApontamentos();renderTechnicalMemory();render();alert('Apontamento salvo e OS encerrada. Histórico e indicadores atualizados.');
+}
+// O contexto operacional é enviado pelo cliente OpenRouter.
+</script>
+<script id="rvtec-restored-solicitations">
+async function rvtecSubmitRequest(){
+ if(userProfile?.role!=='production'||!cloudUser)return alert('Somente o perfil Produção pode abrir solicitações.');
+ const machine=$('requestMachine')?.value.trim(),description=$('requestDescription')?.value.trim();
+ if(!machine||!description)return alert('Selecione a máquina e descreva o problema.');
+ const message=$('requestMessage');if(message)message.textContent='Enviando solicitação...';
+ try{
+  const ref=await rvtecStore.collection('rvtec_solicitacoes').add({
+   machine,machineName:machine,description,priority:$('requestPriority').value,
+   area:$('requestArea').value||'Não informada',status:'Pendente',createdBy:cloudUser.uid,
+   requesterName:userProfile.name||cloudUser.email,requesterEmail:cloudUser.email,
+   createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  $('requestDescription').value='';if(message)message.textContent='Solicitação enviada. Protocolo: '+ref.id.slice(-6).toUpperCase()+'.';
+  await rvtecLoadRequests();
+ }catch(e){if(message)message.textContent='Não foi possível enviar. Verifique se as regras de segurança da coleção rvtec_solicitacoes já foram publicadas. '+firebaseError(e);console.error(e);}
+}
+let rvtecRequestLoading=false;
+async function rvtecLoadRequests(){
+ const el=$('requestList');if(!el||!cloudUser||!userProfile||rvtecRequestLoading)return;
+ rvtecRequestLoading=true;
+ try{
+  let query=rvtecStore.collection('rvtec_solicitacoes');
+  if(userProfile.role==='production')query=query.where('createdBy','==',cloudUser.uid);
+  const snap=await query.orderBy('createdAt','desc').limit(100).get();
+  const requests=snap.docs.map(d=>({id:d.id,...d.data()}));
+  el.innerHTML=requests.length?requests.map(r=>{
+   const canConvert=['admin','supervisor','electrician'].includes(userProfile.role)&&r.status==='Pendente';
+   return '<div class="item"><div style="flex:1"><h3>'+esc(r.machineName||mname(r.machine))+' — '+esc(r.priority||'Normal')+'</h3><div class="muted">'+esc(r.description)+'<br>Solicitante: '+esc(r.requesterName||r.requesterEmail||'Operador')+' • Área: '+esc(r.area||'Não informada')+'<br>Protocolo: '+esc(r.id.slice(-6).toUpperCase())+' • '+(r.createdAt?.toDate?r.createdAt.toDate().toLocaleString('pt-BR'):'Enviada recentemente')+'</div></div><span class="tag '+(r.status==='Pendente'?'open':'done')+'">'+esc(r.status||'Pendente')+'</span>'+(canConvert?'<div class="actions"><button class="primary" onclick="rvtecConvertRequestToOrder(\''+r.id+'\')">Gerar ordem de serviço</button></div>':'')+'</div>';
+  }).join(''):'<div class="empty">Nenhuma solicitação encontrada.</div>';
+ }catch(e){el.innerHTML='<div class="empty">Falha ao carregar solicitações: '+esc(firebaseError(e))+'</div>';console.error(e);}
+ finally{rvtecRequestLoading=false;}
+}
+const rvtecConvertingRequests=new Set();
+async function rvtecConvertRequestToOrder(requestId){
+ if(!['admin','supervisor','electrician'].includes(userProfile?.role))return alert('Sem permissão para converter solicitações.');
+ if(rvtecConvertingRequests.has(requestId))return;
+ rvtecConvertingRequests.add(requestId);
+ const ref=rvtecStore.collection('rvtec_solicitacoes').doc(requestId);
+ try{
+  const snap=await ref.get();if(!snap.exists)return alert('Solicitação não encontrada.');
+  const req=snap.data();
+  if(req.status!=='Pendente'&&req.status!=='Convertida em OS')return alert('Esta solicitação já foi atendida.');
+  let o=db.orders.find(x=>String(x.requestId)===String(requestId));
+  if(!o){
+   if(req.status!=='Pendente')return alert('A solicitação já foi convertida. Atualize a lista para localizar a OS.');
+   const created=new Date().toISOString(),id=Date.now(),shift=rvtecShiftAt(created);
+   o={id,machine:req.machine,priority:req.priority||'Normal',requester:req.requesterName||req.requesterEmail||'Operador',area:req.area||'Não definida',desc:req.description,status:'Aberta',created,shift,escalationMinutes:15,acknowledgedAt:null,assignee:null,startedAt:null,finished:null,diagnosis:'',parts:'',workDone:'',history:[],requestId};
+   rvtecOrderLog(o,'OS criada a partir de solicitação','Protocolo '+requestId.slice(-6).toUpperCase());
+   db.orders.unshift(o);save();
+  }
+  if(req.status==='Pendente')await ref.update({status:'Convertida em OS',convertedOrderId:o.id,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:cloudUser.uid});
+  alert('OS #'+String(o.id).slice(-5)+' vinculada à solicitação.');await rvtecLoadRequests();tab('ordens');
+ }catch(e){alert('Falha ao converter: '+firebaseError(e));console.error(e);}
+ finally{rvtecConvertingRequests.delete(requestId);}
+}
+
+</script>
 </body></html>
 <!-- RVTEC build trigger: painel supervisor visual polish -->
 
