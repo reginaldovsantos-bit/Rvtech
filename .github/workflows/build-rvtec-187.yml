@@ -27,18 +27,22 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Extract recovered Android source
+      - name: Extract and locate Android project
+        id: source
         run: |
           mkdir -p /tmp/rvtec187
           unzip -q RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip -d /tmp/rvtec187
-          test -f /tmp/rvtec187/recovered-187/app/src/main/java/com/rvtec/manutencao/MainActivity.java
-          test -f /tmp/rvtec187/recovered-187/app/src/main/assets/index.html
+          PROJECT_DIR="$(dirname "$(find /tmp/rvtec187 -name settings.gradle -type f -print -quit)")"
+          test -n "$PROJECT_DIR"
+          test -f "$PROJECT_DIR/app/src/main/java/com/rvtec/manutencao/MainActivity.java"
+          test -f "$PROJECT_DIR/app/src/main/assets/index.html"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Android project: $PROJECT_DIR"
       - name: Compile debug APK
-        working-directory: /tmp/rvtec187/recovered-187
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon -p "${{ steps.source.outputs.project_dir }}" assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: RVTEC-1.8.7-DEBUG-APK
-          path: /tmp/rvtec187/recovered-187/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.source.outputs.project_dir }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
