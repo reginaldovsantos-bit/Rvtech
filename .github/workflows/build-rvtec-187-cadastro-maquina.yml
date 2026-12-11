@@ -227,7 +227,7 @@ jobs:
               machines.forEach(m=>{
                 const orders=typeof rvtecActiveOrdersForMachine==='function'?rvtecActiveOrdersForMachine(m.id):[];
                 const order=orders.find(o=>typeof rvtecOrderIsAccepted==='function'&&rvtecOrderIsAccepted(o))||orders[0]||null;
-                const key=order?(order.startedAt||order.serviceStartAt?'yellow':'red'):'green';
+                const key=order?(typeof rvtecOrderIsAccepted==='function'&&rvtecOrderIsAccepted(order)?'yellow':'red'):'green';
                 groups[key].push({machine:m,order});
               });
               const labels={red:'AGUARDANDO MANUTENÇÃO',yellow:'EM ATENDIMENTO',green:'LIBERADA'};
