@@ -1,0 +1,62 @@
+name: RVTEC navigation and PARADA regression
+
+on:
+  push:
+    branches: [fix/rvtec-navigation-audit-20261209, feature/rvtec-aba-parada-visual]
+    paths:
+      - 'index.html'
+      - '.github/workflows/test-rvtec-navigation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  navigation-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate inline JavaScript syntax
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          let checked = 0;
+          for (const [, attrs, body] of scripts) {
+            if (/\bsrc\s*=/.test(attrs) || !body.trim()) continue;
+            new Function(body);
+            checked++;
+          }
+          if (!checked) throw new Error('Nenhum script inline foi validado.');
+          console.log('Sintaxe aprovada: ' + checked + ' scripts inline.');
+          NODE
+      - name: Validate navigation targets and PARADA rendering
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const buttons = [...html.matchAll(/<button\b([^>]*)data-tab=["']([^"']+)["'][^>]*>/gi)].map(m => m[2]);
+          const sections = [...html.matchAll(/<section\b([^>]*)>/gi)]
+            .filter(m => /\bclass=["'][^"']*\btab\b[^"']*["']/.test(m[1]))
+            .map(m => (m[1].match(/\bid=["']([^"']+)["']/) || [])[1])
+            .filter(Boolean);
+          const duplicates = values => values.filter((v, i) => values.indexOf(v) !== i);
+          const missing = buttons.filter(id => !sections.includes(id));
+          if (duplicates(buttons).length) throw new Error('Há destinos duplicados no menu: ' + duplicates(buttons).join(', '));
+          if (duplicates(sections).length) throw new Error('Há IDs de seção duplicados: ' + duplicates(sections).join(', '));
+          if (missing.length) throw new Error('Botões sem seção correspondente: ' + missing.join(', '));
+          const tabFn = html.match(/function tab\(id,addHistory=true\)\{([\s\S]*?)\n\}/);
+          if (!tabFn) throw new Error('Função central tab(id) não encontrada.');
+          if (!/render\(\);if\(id===['"]paradaVisual['"]\)rvtecRenderParadaVisual\(\)/.test(tabFn[1])) {
+            throw new Error('A aba PARADA não atualiza a lista ao ser aberta.');
+          }
+          if (!/function rvtecRenderParadaVisual\(\)/.test(html)) throw new Error('Renderizador da aba PARADA ausente.');
+          const redStyle = html.match(/<style id=["']rvtec-parada-visual-static-red["']>([\s\S]*?)<\/style>/i);
+          if (!redStyle || !/animation:none!important/.test(redStyle[1])) throw new Error('O vermelho estático da aba PARADA não está garantido.');
+          console.log('Navegação aprovada: ' + buttons.length + ' botões / ' + sections.length + ' seções. PARADA atualiza ao abrir e mantém vermelho sem piscar.');
+          NODE
