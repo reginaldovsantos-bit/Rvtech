@@ -1164,11 +1164,16 @@ function rvtecStoppedMachineNumbers(){
 function rvtecUpdateDashboardOrderAlert(){
  const card=$('rvtecStoppedMachinesCard'),nameEl=$('rvtecStoppedMachineName');
  if(!card||!nameEl||!db)return;
- const numbers=rvtecStoppedMachineNumbers();
+ const machines=rvtecRedStoppedMachines();
+ const numbers=[...new Set(machines.map(item=>{
+  const machine=(db.machines||[]).find(m=>String(m.id)===String(item.id));
+  const raw=String(machine?.code||machine?.name||item.name||'').trim();
+  const match=raw.match(/\\d+/);
+  return match?match[0]:raw||'Sem número';
+ }))];
  card.classList.toggle('rvtec-order-alert',numbers.length>0);
- if(!numbers.length){nameEl.textContent='';rvtecStoppedNumberIndex=0;return;}
- rvtecStoppedNumberIndex=rvtecStoppedNumberIndex%numbers.length;
- nameEl.textContent='MÁQUINA Nº '+numbers[rvtecStoppedNumberIndex];
+ nameEl.textContent=numbers.length?numbers.map(n=>'MÁQUINA Nº '+n).join(' • '):'Nenhuma máquina aguardando atendimento';
+ rvtecStoppedNumberIndex=0;
 }
 function rvtecRotateDashboardOrderAlert(){
  const numbers=rvtecStoppedMachineNumbers();
@@ -1201,10 +1206,9 @@ function rvtecAttendanceMachineNumbers(){
 }
 function rvtecRenderAttendanceMachineNumber(){
  const el=$('rvtecAttendanceMachineNames');if(!el)return;
- const numbers=rvtecAttendanceMachineNumbers();
- if(!numbers.length){el.textContent='Nenhuma máquina em atendimento';rvtecAttendanceNumberIndex=0;return;}
- rvtecAttendanceNumberIndex=rvtecAttendanceNumberIndex%numbers.length;
- el.textContent='Máquina nº '+numbers[rvtecAttendanceNumberIndex];
+ const numbers=[...new Set(rvtecAttendanceMachineNumbers())];
+ el.textContent=numbers.length?numbers.map(n=>'Máquina nº '+n).join(' • '):'Nenhuma máquina em atendimento';
+ rvtecAttendanceNumberIndex=0;
 }
 function rvtecRotateAttendanceMachineNumber(){
  const numbers=rvtecAttendanceMachineNumbers();
@@ -2144,8 +2148,7 @@ window.rvtecSaveOrderDetails=function(id){
 };
 window.rvtecFinishOrder=function(id){const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;tab('apontamentos');setTimeout(()=>document.getElementById('rvtec-ap-'+o.id)?.scrollIntoView({behavior:'smooth',block:'start'}),80);alert('Use Apontamentos Técnicos para concluir a OS.');};
 
-if(!window.rvtecDashboardOrderAlertTimer){window.rvtecDashboardOrderAlertTimer=setInterval(rvtecRotateDashboardOrderAlert,10000);}
-if(!window.rvtecAttendanceNumberTimer){window.rvtecAttendanceNumberTimer=setInterval(rvtecRotateAttendanceMachineNumber,10000);}
+// Os cartões exibem todas as máquinas simultaneamente; não há alternância.
 </script>
 
 
