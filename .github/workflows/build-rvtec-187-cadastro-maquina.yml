@@ -180,7 +180,69 @@ jobs:
           if 'id="rvtec-settings-accordion-organizer"' not in s:
               if '</body>' not in s: raise SystemExit('Fim do body não localizado para organização de Configurações.')
               s=s.replace('</body>',organizer+'\\n</body>',1)
-                    p.write_text(s)
+          # Tarefa 7: painel de supervisor em formato de monitor, com quadrados coloridos
+          # por máquina. Usa somente as OS existentes; não altera aceite, encerramento ou status.
+          supervisor = r"""
+          <script id="rvtec-supervisor-monitor-panel">
+          (function(){
+            const original=window.rvtecRenderUnifiedMachineStates;
+            window.rvtecRenderUnifiedMachineStates=function(){
+              const host=document.getElementById('rvtecUnifiedMachineStates');
+              if(!host || !Array.isArray(window.db?.machines)) return;
+              const machines=typeof rvtecUniqueDashboardMachines==='function'?rvtecUniqueDashboardMachines():db.machines;
+              const groups={red:[],yellow:[],green:[]};
+              machines.forEach(m=>{
+                const orders=typeof rvtecActiveOrdersForMachine==='function'?rvtecActiveOrdersForMachine(m.id):[];
+                const order=orders.find(o=>typeof rvtecOrderIsAccepted==='function'&&rvtecOrderIsAccepted(o))||orders[0]||null;
+                const key=order?(order.startedAt||order.serviceStartAt?'yellow':'red'):'green';
+                groups[key].push({machine:m,order});
+              });
+              const labels={red:'AGUARDANDO MANUTENÇÃO',yellow:'EM ATENDIMENTO',green:'LIBERADA'};
+              const summary=[['red','Aguardando',groups.red.length],['yellow','Em atendimento',groups.yellow.length],['green','Liberadas',groups.green.length]];
+              const summaryHtml=summary.map(([key,label,count])=>'<div class="rvtec-supervisor-summary rvtec-supervisor-'+key+'"><span>'+label+'</span><strong>'+count+'</strong></div>').join('');
+              const cards=['red','yellow','green'].flatMap(key=>groups[key].map(({machine:m,order:o})=>{
+                const number=typeof rvtecMachineNumber==='function'?rvtecMachineNumber(m):m.name||'Máquina';
+                const tech=o?(o.technician||o.assignee||'Técnico não identificado'):'';
+                const specialty=o?(o.specialty||o.area||'Especialidade não definida'):(m.specialty||m.area||'');
+                const started=o&&(o.startedAt||o.serviceStartAt);
+                const elapsed=started?Math.max(0,Math.floor((Date.now()-new Date(started).getTime())/60000)):0;
+                const elapsedText=started?Math.floor(elapsed/60)+'h '+String(elapsed%60).padStart(2,'0')+'min':'';
+                return '<article class="rvtec-supervisor-machine rvtec-supervisor-'+key+'">'+
+                  '<div class="rvtec-supervisor-machine-type">'+String(m.sector||'MÁQUINA').toUpperCase()+'</div>'+
+                  '<strong class="rvtec-supervisor-machine-number">'+String(number)+'</strong>'+
+                  (o?'<div class="rvtec-supervisor-specialty">'+String(specialty).toUpperCase()+'</div>'+
+                    (key==='yellow'?'<div class="rvtec-supervisor-tech">Técnico: '+String(tech)+'</div>':'<div class="rvtec-supervisor-waiting">Aguardando técnico</div>')+
+                    (elapsedText?'<div class="rvtec-supervisor-time">'+elapsedText+'</div>':''):
+                    '<div class="rvtec-supervisor-released">✓ LIBERADA</div>')+
+                  '<div class="rvtec-supervisor-status">'+labels[key]+'</div></article>';
+              })).join('');
+              host.innerHTML='<div class="rvtec-supervisor-summary-grid">'+summaryHtml+'</div><div class="rvtec-supervisor-card-grid">'+(cards||'<div class="empty">Nenhuma máquina cadastrada.</div>')+'</div>';
+            };
+            const style=document.createElement('style');
+            style.textContent=
+              '#painelMaquinas .rvtec-supervisor-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 20px}'+
+              '#painelMaquinas .rvtec-supervisor-summary{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:14px;font-weight:900;font-size:clamp(14px,1.5vw,22px)}'+
+              '#painelMaquinas .rvtec-supervisor-summary strong{font-size:clamp(26px,3vw,42px)}'+
+              '#painelMaquinas .rvtec-supervisor-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}'+
+              '#painelMaquinas .rvtec-supervisor-machine{min-height:190px;border-radius:15px;border:2px solid rgba(255,255,255,.9);padding:14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.18);gap:7px}'+
+              '#painelMaquinas .rvtec-supervisor-red{background:#c90000!important;color:#fff!important;border-color:#ffb5b5!important}'+
+              '#painelMaquinas .rvtec-supervisor-yellow{background:#ffd400!important;color:#171717!important;border-color:#fff0a0!important}'+
+              '#painelMaquinas .rvtec-supervisor-green{background:#07852d!important;color:#fff!important;border-color:#a6edba!important}'+
+              '#painelMaquinas .rvtec-supervisor-machine-type{font-weight:900;font-size:clamp(13px,1.2vw,18px)}'+
+              '#painelMaquinas .rvtec-supervisor-machine-number{font-size:clamp(36px,4vw,58px);line-height:1.05;font-weight:1000}'+
+              '#painelMaquinas .rvtec-supervisor-specialty,#painelMaquinas .rvtec-supervisor-tech,#painelMaquinas .rvtec-supervisor-waiting,#painelMaquinas .rvtec-supervisor-released{font-size:clamp(13px,1.2vw,17px);font-weight:900}'+
+              '#painelMaquinas .rvtec-supervisor-status{font-size:11px;font-weight:1000;letter-spacing:.5px;border-top:1px solid currentColor;padding-top:6px;width:100%}'+
+              '#painelMaquinas .rvtec-supervisor-time{font-weight:900;font-size:13px}'+
+              '@media(max-width:600px){#painelMaquinas .rvtec-supervisor-summary-grid{grid-template-columns:1fr}#painelMaquinas .rvtec-supervisor-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#painelMaquinas .rvtec-supervisor-machine{min-height:165px}}';
+            document.head.appendChild(style);
+            document.addEventListener('DOMContentLoaded',()=>{if(typeof window.rvtecRenderUnifiedMachineStates==='function')window.rvtecRenderUnifiedMachineStates();});
+          })();
+          </script>
+          """
+          if 'id="rvtec-supervisor-monitor-panel"' not in s:
+              if '</body>' not in s: raise SystemExit('Fim do body não localizado para painel supervisor.')
+              s=s.replace('</body>',supervisor+'\\n</body>',1)
+          p.write_text(s)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q 'id="cadastroMaquina"' "$PROJECT_DIR/app/src/main/assets/index.html"
