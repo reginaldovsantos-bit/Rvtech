@@ -222,12 +222,19 @@ jobs:
             window.rvtecRenderUnifiedMachineStates=function(){
               const host=document.getElementById('rvtecUnifiedMachineStates');
               if(!host || typeof db==='undefined' || !Array.isArray(db.machines)) return;
-              const machines=typeof rvtecUniqueDashboardMachines==='function'?rvtecUniqueDashboardMachines():db.machines;
+              const machines=(db.machines||[]).filter((m,i,a)=>a.findIndex(x=>String(x.id)===String(m.id))===i);
               const groups={red:[],yellow:[],green:[]};
               machines.forEach(m=>{
-                const orders=typeof rvtecActiveOrdersForMachine==='function'?rvtecActiveOrdersForMachine(m.id):[];
-                const order=orders.find(o=>typeof rvtecOrderIsAccepted==='function'&&rvtecOrderIsAccepted(o))||orders[0]||null;
-                const key=order?(typeof rvtecOrderIsAccepted==='function'&&rvtecOrderIsAccepted(order)?'yellow':'red'):'green';
+                const orders=(db.orders||[]).filter(o=>{
+                  if(o.status==='Concluída'||o.status==='Cancelada'||o.finished)return false;
+                  const machineId=String(o.machine??'');
+                  const sameId=machineId===String(m.id);
+                  const sameName=typeof mname==='function'&&String(mname(o.machine))===String(m.name);
+                  return sameId||sameName;
+                }).sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));
+                const order=orders[0]||null;
+                const accepted=!!(order&&(order.acknowledgedAt||order.acceptedAt||order.status==='Em atendimento'||order.startedAt||order.serviceStartAt));
+                const key=order?(accepted?'yellow':'red'):'green';
                 groups[key].push({machine:m,order});
               });
               const labels={red:'AGUARDANDO MANUTENÇÃO',yellow:'EM ATENDIMENTO',green:'LIBERADA'};
