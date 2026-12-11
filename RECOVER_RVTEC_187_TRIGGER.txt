@@ -1,2 +1,1 @@
-Trigger source recovery workflow for original RVTEC 1.8.7 package.
-Recovery requested to apply approved RVTEC 1.8.7 tasks only; no application code changed by this trigger.
+Trigger exact Panel 1.8.7 source recovery workflow.
