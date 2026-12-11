@@ -216,68 +216,90 @@ jobs:
           # Tarefa 7: painel de supervisor em formato de monitor, com quadrados coloridos
           # por máquina. Usa somente as OS existentes; não altera aceite, encerramento ou status.
           supervisor = r"""
-          <script id="rvtec-supervisor-monitor-panel">
           (function(){
-            const original=window.rvtecRenderUnifiedMachineStates;
-            window.rvtecRenderUnifiedMachineStates=function(){
+            const KEY='rvtecSupervisorIntervalSeconds';
+            const DEFAULT_SECONDS=30;
+            let timer=null;
+            const indexes={red:0,yellow:0,green:0};
+            const groups={red:[],yellow:[],green:[]};
+            function intervalSeconds(){
+              try{const n=Number(localStorage.getItem(KEY));return [5,10,15,30,45,60].includes(n)?n:DEFAULT_SECONDS;}catch(e){return DEFAULT_SECONDS;}
+            }
+            function machineNumber(m){
+              return typeof rvtecMachineNumber==='function'?rvtecMachineNumber(m):m.name||m.number||'Máquina';
+            }
+            function render(){
               const host=document.getElementById('rvtecUnifiedMachineStates');
               if(!host || typeof db==='undefined' || !Array.isArray(db.machines)) return;
-              const machines=(db.machines||[]).filter((m,i,a)=>a.findIndex(x=>String(x.id)===String(m.id))===i);
-              const groups={red:[],yellow:[],green:[]};
-              machines.forEach(m=>{
+              const next={red:[],yellow:[],green:[]};
+              (db.machines||[]).filter((m,i,a)=>a.findIndex(x=>String(x.id)===String(m.id))===i).forEach(m=>{
                 const orders=(db.orders||[]).filter(o=>{
                   if(o.status==='Concluída'||o.status==='Cancelada'||o.finished)return false;
-                  const machineId=String(o.machine??'');
-                  const sameId=machineId===String(m.id);
-                  const sameName=typeof mname==='function'&&String(mname(o.machine))===String(m.name);
-                  return sameId||sameName;
+                  return String(o.machine??'')===String(m.id)||(typeof mname==='function'&&String(mname(o.machine))===String(m.name));
                 }).sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));
                 const order=orders[0]||null;
                 const accepted=!!(order&&(order.acknowledgedAt||order.acceptedAt||order.status==='Em atendimento'||order.startedAt||order.serviceStartAt));
-                const key=order?(accepted?'yellow':'red'):'green';
-                groups[key].push({machine:m,order});
+                next[order?(accepted?'yellow':'red'):'green'].push({machine:m,order});
               });
-              const labels={red:'AGUARDANDO MANUTENÇÃO',yellow:'EM ATENDIMENTO',green:'LIBERADA'};
-              const summary=[['red','Aguardando',groups.red.length],['yellow','Em atendimento',groups.yellow.length],['green','Liberadas',groups.green.length]];
-              const summaryHtml=summary.map(([key,label,count])=>'<div class="rvtec-supervisor-summary rvtec-supervisor-'+key+'"><span>'+label+'</span><strong>'+count+'</strong></div>').join('');
-              const cards=['red','yellow','green'].flatMap(key=>groups[key].map(({machine:m,order:o})=>{
-                const number=typeof rvtecMachineNumber==='function'?rvtecMachineNumber(m):m.name||'Máquina';
-                const tech=o?(o.technician||o.assignee||'Técnico não identificado'):'';
-                const specialty=o?(o.specialty||o.area||'Especialidade não definida'):(m.specialty||m.area||'');
-                const started=o&&(o.startedAt||o.serviceStartAt);
-                const elapsed=started?Math.max(0,Math.floor((Date.now()-new Date(started).getTime())/60000)):0;
-                const elapsedText=started?Math.floor(elapsed/60)+'h '+String(elapsed%60).padStart(2,'0')+'min':'';
-                return '<article class="rvtec-supervisor-machine rvtec-supervisor-'+key+'">'+
-                  '<div class="rvtec-supervisor-machine-type">'+esc(String(m.sector||'MÁQUINA').toUpperCase())+'</div>'+
-                  '<strong class="rvtec-supervisor-machine-number">'+esc(String(number))+'</strong>'+
-                  (o?'<div class="rvtec-supervisor-specialty">'+esc(String(specialty).toUpperCase())+'</div>'+
-                    (key==='yellow'?'<div class="rvtec-supervisor-tech">Técnico: '+esc(String(tech))+'</div>':'<div class="rvtec-supervisor-waiting">Aguardando técnico</div>')+
-                    (elapsedText?'<div class="rvtec-supervisor-time">'+elapsedText+'</div>':''):
-                    '<div class="rvtec-supervisor-released">✓ LIBERADA</div>')+
-                  '<div class="rvtec-supervisor-status">'+labels[key]+'</div></article>';
-              })).join('');
-              host.innerHTML='<div class="rvtec-supervisor-summary-grid">'+summaryHtml+'</div><div class="rvtec-supervisor-card-grid">'+(cards||'<div class="empty">Nenhuma máquina cadastrada.</div>')+'</div>';
-            };
+              Object.keys(groups).forEach(k=>{groups[k].length=0;groups[k].push(...next[k]);if(indexes[k]>=groups[k].length)indexes[k]=0;});
+              const config=document.getElementById('configuracoes');
+              if(config&&!document.getElementById('rvtec-supervisor-interval-setting')){
+                const panel=document.createElement('div');panel.className='panel';panel.id='rvtec-supervisor-interval-setting';
+                panel.innerHTML='<h3>Alternância do Painel do Supervisor</h3><label for="rvtecSupervisorInterval">Tempo para alternar as máquinas</label><select id="rvtecSupervisorInterval"><option value="5">5 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="30">30 segundos</option><option value="45">45 segundos</option><option value="60">60 segundos</option></select><p class="muted">Padrão: 30 segundos. O tempo escolhido será salvo neste aparelho.</p>';
+                config.appendChild(panel);
+                const select=panel.querySelector('select');select.value=String(intervalSeconds());
+                select.addEventListener('change',()=>{try{localStorage.setItem(KEY,String(Number(select.value)));}catch(e){};restartTimer();render();});
+              }
+              const labels={red:'AGUARDANDO',yellow:'EM ATENDIMENTO',green:'LIBERADAS'};
+              const titles={red:'Aguardando',yellow:'Em atendimento',green:'Liberadas'};
+              const hostHtml=['red','yellow','green'].map(key=>{
+                const list=groups[key],item=list.length?list[indexes[key]%list.length]:null;
+                let detail='<div class="rvtec-supervisor-empty">Nenhuma máquina</div>';
+                if(item){
+                  const m=item.machine,o=item.order;
+                  const number=machineNumber(m);
+                  const specialty=o?(o.specialty||o.area||'Especialidade não informada'):(m.specialty||m.area||'');
+                  const tech=o?(o.technician||o.assignee||o.acceptedBy||o.startedBy||'Técnico não identificado'):'';
+                  detail='<div class="rvtec-supervisor-machine-info"><div class="rvtec-supervisor-sector">'+esc(String(m.sector||'MÁQUINA').toUpperCase())+'</div><strong class="rvtec-supervisor-number">'+esc(String(number))+'</strong>'+
+                    (specialty?'<div class="rvtec-supervisor-specialty">'+esc(String(specialty).toUpperCase())+'</div>':'')+
+                    (key==='yellow'?'<div class="rvtec-supervisor-tech">Técnico: '+esc(String(tech))+'</div>':'')+
+                    (key==='red'?'<div class="rvtec-supervisor-tech">Aguardando atendimento</div>':'')+
+                    (key==='green'?'<div class="rvtec-supervisor-tech">✓ LIBERADA</div>':'')+
+                    '<div class="rvtec-supervisor-position">'+(indexes[key]+1)+' de '+list.length+'</div></div>';
+                }
+                return '<article class="rvtec-supervisor-summary rvtec-supervisor-'+key+'"><div class="rvtec-supervisor-summary-head"><span>'+titles[key]+'</span><strong>'+list.length+'</strong></div>'+detail+'</article>';
+              }).join('');
+              host.innerHTML='<div class="rvtec-supervisor-summary-grid">'+hostHtml+'</div>';
+            }
+            function rotate(){
+              ['red','yellow','green'].forEach(k=>{if(groups[k].length>1)indexes[k]=(indexes[k]+1)%groups[k].length;});
+              render();
+            }
+            function restartTimer(){
+              if(timer)clearInterval(timer);
+              timer=setInterval(rotate,intervalSeconds()*1000);
+            }
+            window.rvtecRenderUnifiedMachineStates=render;
             const style=document.createElement('style');
             style.textContent=
-              '#painelMaquinas .rvtec-supervisor-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 20px}'+
-              '#painelMaquinas .rvtec-supervisor-summary{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:14px;font-weight:900;font-size:clamp(14px,1.5vw,22px)}'+
-              '#painelMaquinas .rvtec-supervisor-summary strong{font-size:clamp(26px,3vw,42px)}'+
-              '#painelMaquinas .rvtec-supervisor-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}'+
-              '#painelMaquinas .rvtec-supervisor-machine{min-height:190px;border-radius:15px;border:2px solid rgba(255,255,255,.9);padding:14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.18);gap:7px}'+
-              '#painelMaquinas .rvtec-supervisor-red{background:#c90000!important;color:#fff!important;border-color:#ffb5b5!important}'+
-              '#painelMaquinas .rvtec-supervisor-yellow{background:#ffd400!important;color:#171717!important;border-color:#fff0a0!important}'+
-              '#painelMaquinas .rvtec-supervisor-green{background:#07852d!important;color:#fff!important;border-color:#a6edba!important}'+
-              '#painelMaquinas .rvtec-supervisor-machine-type{font-weight:900;font-size:clamp(13px,1.2vw,18px)}'+
-              '#painelMaquinas .rvtec-supervisor-machine-number{font-size:clamp(36px,4vw,58px);line-height:1.05;font-weight:1000}'+
-              '#painelMaquinas .rvtec-supervisor-specialty,#painelMaquinas .rvtec-supervisor-tech,#painelMaquinas .rvtec-supervisor-waiting,#painelMaquinas .rvtec-supervisor-released{font-size:clamp(13px,1.2vw,17px);font-weight:900}'+
-              '#painelMaquinas .rvtec-supervisor-status{font-size:11px;font-weight:1000;letter-spacing:.5px;border-top:1px solid currentColor;padding-top:6px;width:100%}'+
-              '#painelMaquinas .rvtec-supervisor-time{font-weight:900;font-size:13px}'+
-              '@media(max-width:600px){#painelMaquinas .rvtec-supervisor-summary-grid{grid-template-columns:1fr}#painelMaquinas .rvtec-supervisor-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#painelMaquinas .rvtec-supervisor-machine{min-height:165px}}';
+              '#painelMaquinas .rvtec-supervisor-summary-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin:10px 0 18px!important;align-items:stretch}'+
+              '#painelMaquinas .rvtec-supervisor-summary{box-sizing:border-box!important;min-width:0!important;height:clamp(150px,21vw,205px)!important;min-height:0!important;max-height:205px!important;border-radius:15px!important;padding:10px 9px!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:5px!important;overflow:hidden!important;box-shadow:0 3px 10px rgba(20,45,75,.12)!important}'+
+              '#painelMaquinas .rvtec-supervisor-red{background:#c90000!important;color:#fff!important}'+
+              '#painelMaquinas .rvtec-supervisor-yellow{background:#ffd400!important;color:#171717!important}'+
+              '#painelMaquinas .rvtec-supervisor-green{background:#07852d!important;color:#fff!important}'+
+              '#painelMaquinas .rvtec-supervisor-summary-head{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:clamp(11px,1.5vw,17px);font-weight:900;white-space:nowrap}'+
+              '#painelMaquinas .rvtec-supervisor-summary-head strong{font-size:clamp(19px,2.5vw,29px);line-height:1}'+
+              '#painelMaquinas .rvtec-supervisor-machine-info{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;overflow:hidden}'+
+              '#painelMaquinas .rvtec-supervisor-sector{font-size:clamp(9px,1.1vw,13px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}'+
+              '#painelMaquinas .rvtec-supervisor-number{font-size:clamp(25px,4vw,42px);line-height:1.05;font-weight:1000}'+
+              '#painelMaquinas .rvtec-supervisor-specialty,#painelMaquinas .rvtec-supervisor-tech{font-size:clamp(9px,1.1vw,13px);font-weight:850;line-height:1.2;overflow-wrap:anywhere}'+
+              '#painelMaquinas .rvtec-supervisor-position{font-size:9px;font-weight:800;opacity:.85;margin-top:2px}'+
+              '#painelMaquinas .rvtec-supervisor-empty{flex:1;display:flex;align-items:center;justify-content:center;font-size:clamp(10px,1.1vw,13px);font-weight:800}'+
+              '@media(max-width:600px){#painelMaquinas .rvtec-supervisor-summary-grid{gap:7px!important}#painelMaquinas .rvtec-supervisor-summary{height:150px!important;padding:8px 6px!important;border-radius:12px!important}#painelMaquinas .rvtec-supervisor-summary-head{font-size:11px}#painelMaquinas .rvtec-supervisor-summary-head strong{font-size:21px}#painelMaquinas .rvtec-supervisor-number{font-size:29px}}';
             document.head.appendChild(style);
-            if(typeof window.rvtecRenderUnifiedMachineStates==='function')window.rvtecRenderUnifiedMachineStates();
+            render();restartTimer();
+            document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();restartTimer();}});
           })();
-          </script>
           """
           if 'id="rvtec-supervisor-monitor-panel"' not in s:
               if '</body>' not in s: raise SystemExit('Fim do body não localizado para painel supervisor.')
