@@ -4,8 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "RVTEC_1.8.7_ORDENS_SIMPLIFICADA_ESPECIALIDADE_PRIORIDADE.zip"
-      - "rvtec_panel_machines_visual.patch"
+      - "RVTEC_1.8.7_PAINEL_MAQUINAS_VISUAL.zip"
       - ".github/workflows/build-rvtec-187-apk.yml"
 
 permissions:
@@ -32,17 +31,13 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      - name: Extrair fonte-base RVTEC 1.8.7
+      - name: Extrair fonte enviado - Painel de Máquinas
         run: |
           mkdir -p /tmp/rvtec-src
-          unzip -q RVTEC_1.8.7_ORDENS_SIMPLIFICADA_ESPECIALIDADE_PRIORIDADE.zip -d /tmp/rvtec-src
-          test -f /tmp/rvtec-src/recovered-187/settings.gradle
-          test -f /tmp/rvtec-src/recovered-187/app/build.gradle
-
-      - name: Aplicar atualização visual do Painel de Máquinas
-        run: |
-          patch --batch --forward -p0 -d /tmp/rvtec-src < rvtec_panel_machines_visual.patch
-          PROJECT_DIR=/tmp/rvtec-src/recovered-187
+          unzip -q RVTEC_1.8.7_PAINEL_MAQUINAS_VISUAL.zip -d /tmp/rvtec-src
+          PROJECT_DIR=/tmp/rvtec-src/rvtec_visual_only/recovered-187
+          test -f "$PROJECT_DIR/settings.gradle"
+          test -f "$PROJECT_DIR/app/build.gradle"
           test -f "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q "rvtecUniqueDashboardMachines" "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q "rvtec-dashboard-state-card" "$PROJECT_DIR/app/src/main/assets/index.html"
@@ -59,13 +54,13 @@ jobs:
           APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           mkdir -p output
-          cp "$APK" output/RVTEC-1.8.7-debug.apk
-          sha256sum output/RVTEC-1.8.7-debug.apk
+          cp "$APK" output/RVTEC-1.8.7-PAINEL-MAQUINAS.apk
+          sha256sum output/RVTEC-1.8.7-PAINEL-MAQUINAS.apk
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.8.7-APK-Android
-          path: output/RVTEC-1.8.7-debug.apk
+          name: RVTEC-1.8.7-PAINEL-MAQUINAS-APK
+          path: output/RVTEC-1.8.7-PAINEL-MAQUINAS.apk
           if-no-files-found: error
           retention-days: 14
