@@ -112,7 +112,75 @@ jobs:
           if 'id="rvtec-task3-task4-visual"' not in s:
               if '</head>' not in s: raise SystemExit('Fim do head não localizado para estilos.')
               s=s.replace('</head>',visual+'\\n</head>',1)
-          p.write_text(s)
+          # Tarefa 5: centraliza Cadastro Máquina e Cadastro de Usuário dentro de Configurações.
+          # Tarefa 6: transforma as seções de Configurações em painéis recolhíveis com setas.
+          organizer = r"""
+          <script id="rvtec-settings-accordion-organizer">
+          (function(){
+            function setup(){
+              const settings=document.getElementById('configuracoes');
+              if(!settings || settings.dataset.rvtecOrganizer==='1') return;
+              settings.dataset.rvtecOrganizer='1';
+              const makeAccordion=(title,content,id)=>{
+                const details=document.createElement('details');
+                details.className='panel rvtec-settings-accordion';
+                if(id) details.id=id;
+                const summary=document.createElement('summary');
+                summary.className='rvtec-settings-summary';
+                const label=document.createElement('span'); label.textContent=title;
+                const arrow=document.createElement('span'); arrow.className='rvtec-settings-arrow'; arrow.setAttribute('aria-hidden','true'); arrow.textContent='⌄';
+                summary.append(label,arrow); details.append(summary);
+                content.classList.add('rvtec-settings-accordion-content');
+                details.append(content);
+                return details;
+              };
+              const machineTab=document.getElementById('cadastroMaquina');
+              if(machineTab){
+                const formPanel=machineTab.querySelector('.panel');
+                if(formPanel) settings.append(makeAccordion('Cadastro de Máquina',formPanel,'settingsCadastroMaquina'));
+                const nav=document.querySelector('[data-tab="cadastroMaquina"]');
+                if(nav) nav.remove();
+                machineTab.remove();
+              }
+              const users=document.getElementById('adminUsers');
+              if(users){
+                users.style.margin='0';
+                users.style.maxWidth='none';
+                settings.append(makeAccordion('Cadastro de Usuário',users,'settingsCadastroUsuario'));
+              }
+              const panels=Array.from(settings.querySelectorAll(':scope > .panel:not(.rvtec-settings-accordion)'));
+              panels.forEach(panel=>{
+                const heading=panel.querySelector(':scope > h3');
+                if(!heading) return;
+                const title=heading.textContent.trim();
+                const body=document.createElement('div');
+                body.className='rvtec-settings-accordion-content';
+                while(heading.nextSibling) body.appendChild(heading.nextSibling);
+                panel.removeChild(heading);
+                panel.append(body);
+                const accordion=makeAccordion(title,body);
+                panel.replaceWith(accordion);
+              });
+              const style=document.createElement('style');
+              style.textContent=
+                '#configuracoes .rvtec-settings-accordion{padding:0!important;overflow:hidden}'+
+                '#configuracoes .rvtec-settings-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:16px;margin:0;font-weight:800;color:var(--text)}'+
+                '#configuracoes .rvtec-settings-summary::-webkit-details-marker{display:none}'+
+                '#configuracoes .rvtec-settings-arrow{font-size:22px;line-height:1;transition:transform .18s ease;color:var(--text)}'+
+                '#configuracoes details[open]>.rvtec-settings-summary .rvtec-settings-arrow{transform:rotate(180deg)}'+
+                '#configuracoes .rvtec-settings-accordion-content{padding:0 16px 16px}'+
+                '#configuracoes .rvtec-settings-accordion-content>.panel{margin:0}';
+              document.head.appendChild(style);
+            }
+            if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup,{once:true});
+            else setup();
+          })();
+          </script>
+          """
+          if 'id="rvtec-settings-accordion-organizer"' not in s:
+              if '</body>' not in s: raise SystemExit('Fim do body não localizado para organização de Configurações.')
+              s=s.replace('</body>',organizer+'\\n</body>',1)
+                    p.write_text(s)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q 'id="cadastroMaquina"' "$PROJECT_DIR/app/src/main/assets/index.html"
