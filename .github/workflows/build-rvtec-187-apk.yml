@@ -49,12 +49,18 @@ jobs:
           cd "$PROJECT_DIR"
           gradle --no-daemon assembleDebug
 
-      - name: Verificar APK gerado
+      - name: Assinar APK para instalação
         run: |
+          set -e
           APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/rvtec-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools/35.0.0" -type f -name apksigner | head -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/rvtec-debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$RUNNER_TEMP/RVTEC-1.8.7-PAINEL-MAQUINAS-signed.apk" "$APK"
+          "$APKSIGNER" verify --verbose "$RUNNER_TEMP/RVTEC-1.8.7-PAINEL-MAQUINAS-signed.apk"
           mkdir -p output
-          cp "$APK" output/RVTEC-1.8.7-PAINEL-MAQUINAS.apk
+          cp "$RUNNER_TEMP/RVTEC-1.8.7-PAINEL-MAQUINAS-signed.apk" output/RVTEC-1.8.7-PAINEL-MAQUINAS.apk
           sha256sum output/RVTEC-1.8.7-PAINEL-MAQUINAS.apk
 
       - name: Publicar APK
@@ -64,5 +70,3 @@ jobs:
           path: output/RVTEC-1.8.7-PAINEL-MAQUINAS.apk
           if-no-files-found: error
           retention-days: 14
-
-# Reexecutar compilacao solicitada para o ZIP visual 1.8.7.
