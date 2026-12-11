@@ -302,7 +302,7 @@ jobs:
               s=s[:body_end]+polish+'\n'+s[body_end:]
           # Remove os escapes literais que estavam sendo inseridos entre os scripts.
           s=s.replace("+'\\\\\\\\n'+s[body_end:]", "+'\\\\n'+s[body_end:]")
-                    p.write_text(s)
+          p.write_text(s)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q 'id="cadastroMaquina"' "$PROJECT_DIR/app/src/main/assets/index.html"
