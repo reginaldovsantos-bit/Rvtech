@@ -1,0 +1,96 @@
+--- recovered-187/app/src/main/assets/index.html
++++ recovered-187/app/src/main/assets/index.html
+@@ -1181,9 +1181,22 @@
+  if(orders.length)return {key:'red',label:'OS ABERTA'};
+  return {key:'green',label:'EM OPERAÇÃO'};
+ }
++// Fonte única de máquinas para os dois painéis: elimina cadastros repetidos pelo número/código ou nome.
++function rvtecUniqueDashboardMachines(){
++ const unique=new Map();
++ (Array.isArray(db.machines)?db.machines:[]).forEach(m=>{
++  if(!m||m.id===undefined||m.id===null)return;
++  const raw=String(m.code||m.name||'').trim().toLocaleLowerCase('pt-BR');
++  const digits=raw.match(/\d+/);
++  const key=digits?'num:'+digits[0]:'name:'+raw.replace(/\s+/g,' ');
++  if(!key||key==='name:')return;
++  if(!unique.has(key))unique.set(key,m);
++ });
++ return [...unique.values()];
++}
+ let rvtecAttendanceNumberIndex=0;
+ function rvtecAttendanceMachineNumbers(){
+- const list=(db.machines||[]).filter(m=>rvtecMachineState(m.id).key==='yellow');
++ const list=rvtecUniqueDashboardMachines().filter(m=>rvtecMachineState(m.id).key==='yellow');
+  return list.map(m=>{const raw=String(m.code||'').trim()||String(m.name||'').trim();const match=raw.match(/\d+/);return match?match[0]:raw||'Sem número';});
+ }
+ function rvtecRenderAttendanceMachineNumber(){
+@@ -1230,12 +1243,10 @@
+ 
+ function rvtecRenderUnifiedMachineStates(){
+  const host=document.getElementById('rvtecUnifiedMachineStates');if(!host)return;
+- const machines=Array.isArray(db.machines)?db.machines:[],unique=new Map();
+- machines.forEach(m=>{if(m&&m.id!==undefined&&m.id!==null&&!unique.has(String(m.id)))unique.set(String(m.id),m);});
+  const groups={red:[],yellow:[],green:[]};
+- unique.forEach(m=>{const state=rvtecMachineState(m.id);(groups[state.key]||groups.green).push(m);});
++ rvtecUniqueDashboardMachines().forEach(m=>{const state=rvtecMachineState(m.id);(groups[state.key]||groups.green).push(m);});
+  const defs=[['red','OS abertas — aguardando atendimento'],['yellow','Em atendimento'],['green','Máquinas liberadas']];
+- host.innerHTML=defs.map(([key,label])=>{const list=groups[key];const rows=list.length?list.map(m=>`<li><button type="button" onclick="tab('maquinas');rvtecOpenMachineDetails(${JSON.stringify(String(m.id))})">${esc(rvtecMachineNumber(m))} — ${esc(m.name||'Máquina')}</button></li>`).join(''):'<li class="muted">Nenhuma máquina</li>';return `<article class="rvtec-unified-state-card ${key}"><h3>${label}</h3><div class="rvtec-state-count">${list.length}</div><ul>${rows}</ul></article>`;}).join('');
++ host.innerHTML=defs.map(([key,label])=>{const list=groups[key];const names=list.length?list.map(m=>`<li><button type="button" onclick="tab('maquinas');rvtecOpenMachineDetails(${JSON.stringify(String(m.id))})">${esc(rvtecMachineNumber(m))} — ${esc(m.name||'Máquina')}</button></li>`).join(''):'<li class="muted">Nenhuma máquina</li>';return `<article class="stat rvtec-dashboard-state-card rvtec-panel-state-${key}"><span class="rvtec-dashboard-card-title">${label}</span><strong>${list.length}</strong><ul class="rvtec-panel-machine-list">${names}</ul></article>`;}).join('');
+ }
+ 
+ function rvtecRenderMachineOverview(){
+@@ -1282,11 +1293,12 @@
+ let openStops=db.stops.filter(s=>!s.end);
+ let today=new Date();let todayKey=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+ let todayStops=db.stops.filter(s=>{let d=new Date(s.start);return d.getFullYear()===today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate()});
+-let stoppedMachines=rvtecRedStoppedMachines().length;
++let dashboardMachines=rvtecUniqueDashboardMachines();
++let stoppedMachines=dashboardMachines.filter(m=>rvtecMachineState(m.id).key==='red').length;
+ let overduePrev=db.preventives.filter(p=>p.date&&p.date<todayKey).length;
+ $('sMachines').textContent=db.machines.length;
+ $('sStoppedMachines').textContent=stoppedMachines;
+-const attendanceMachines=db.machines.filter(m=>rvtecMachineState(m.id).key==='yellow');
++const attendanceMachines=dashboardMachines.filter(m=>rvtecMachineState(m.id).key==='yellow');
+ $('sAttendanceMachines').textContent=attendanceMachines.length;
+ $('rvtecAttendanceMachinesCard').classList.toggle('attendance-active',attendanceMachines.length>0);
+ rvtecRenderAttendanceMachineNumber();
+@@ -2579,21 +2591,28 @@
+ </style>
+ 
+ <style id="rvtec-home-neutral-cards">
++/* Painel de Máquinas: somente padronização visual com os cartões do Início.
++   Nenhuma regra de estado, contagem ou fluxo operacional é alterada aqui. */
++#painelMaquinas .rvtec-unified-state-grid{display:grid;grid-template-columns:1fr;gap:11px}
++#painelMaquinas .rvtec-dashboard-state-card{background:var(--card,#fff)!important;color:var(--text,#17324d)!important;border:1px solid var(--line,#d5e0ea)!important;border-radius:15px!important;box-shadow:var(--shadow)!important;min-height:112px;padding:15px!important;animation:none!important;filter:none!important}
++#painelMaquinas .rvtec-dashboard-state-card:after{background:var(--blue2,#eaf2f9)!important;opacity:.45!important}
++#painelMaquinas .rvtec-dashboard-state-card .rvtec-dashboard-card-title,#painelMaquinas .rvtec-dashboard-state-card strong{color:var(--text,#17324d)!important;animation:none!important}
++#painelMaquinas .rvtec-dashboard-state-card strong{font-size:30px;font-weight:900}
++#painelMaquinas .rvtec-panel-machine-list{border-top:1px solid var(--line,#d5e0ea)!important}
++#painelMaquinas .rvtec-panel-machine-list button{color:var(--text,#17324d)!important}
++@media(min-width:650px){#painelMaquinas .rvtec-unified-state-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+ #inicio #rvtecStoppedMachinesCard,#inicio #rvtecAttendanceMachinesCard{background:var(--card,#fff)!important;color:var(--text,#17324d)!important;border:1px solid var(--line,#d5e0ea)!important;box-shadow:var(--shadow)!important;animation:none!important;filter:none!important}
+ #inicio #rvtecStoppedMachinesCard *,#inicio #rvtecAttendanceMachinesCard *{color:var(--text,#17324d)!important;animation:none!important}
+ #inicio #rvtecStoppedMachinesCard:after,#inicio #rvtecAttendanceMachinesCard:after{background:var(--blue2,#eaf2f9)!important;opacity:.45!important}
+ #inicio .rvtec-stopped-machine-name{border-top-color:var(--line,#d5e0ea)!important}
+-.rvtec-unified-state-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+-.rvtec-unified-state-card{border:2px solid var(--line);border-radius:16px;padding:15px;background:var(--card);box-shadow:var(--shadow);min-width:0}
+-.rvtec-unified-state-card h3{margin:0 0 8px;font-size:17px}
+-.rvtec-unified-state-card .rvtec-state-count{font-size:32px;font-weight:900;line-height:1.15;margin-bottom:10px}
+-.rvtec-unified-state-card ul{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+-.rvtec-unified-state-card li{border-top:1px solid var(--line);padding-top:7px;overflow-wrap:anywhere}
+-.rvtec-unified-state-card.red{border-color:#b91c1c;background:#fff7f7;color:#7f1d1d}
+-.rvtec-unified-state-card.yellow{border-color:#d6a514;background:#fffbed;color:#674b00}
+-.rvtec-unified-state-card.green{border-color:#23834a;background:#f3fbf5;color:#14532d}
+-.rvtec-unified-state-card button{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;text-align:left;padding:0;cursor:pointer}
+-@media(prefers-reduced-motion:no-preference){.rvtec-unified-state-card{animation:none!important}}
++.rvtec-unified-state-grid{display:grid;grid-template-columns:1fr;gap:11px}
++.rvtec-dashboard-state-card.rvtec-panel-state-red{border-left:5px solid #c62828}
++.rvtec-dashboard-state-card.rvtec-panel-state-yellow{border-left:5px solid #d6a514}
++.rvtec-dashboard-state-card.rvtec-panel-state-green{border-left:5px solid #23834a}
++.rvtec-panel-machine-list{grid-column:1/-1;list-style:none;padding:7px 0 0;margin:0;border-top:1px solid var(--line);display:grid;gap:7px}
++.rvtec-panel-machine-list li{min-width:0;overflow-wrap:anywhere}
++.rvtec-panel-machine-list button{border:0;background:transparent;color:var(--text);font:inherit;font-weight:800;text-align:left;padding:0;cursor:pointer}
++@media(min-width:650px){.rvtec-unified-state-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rvtec-panel-machine-list{grid-column:1/-1}}
+ </style>
+ 
+ </body></html>
