@@ -188,7 +188,7 @@ jobs:
             const original=window.rvtecRenderUnifiedMachineStates;
             window.rvtecRenderUnifiedMachineStates=function(){
               const host=document.getElementById('rvtecUnifiedMachineStates');
-              if(!host || !Array.isArray(window.db?.machines)) return;
+              if(!host || typeof db==='undefined' || !Array.isArray(db.machines)) return;
               const machines=typeof rvtecUniqueDashboardMachines==='function'?rvtecUniqueDashboardMachines():db.machines;
               const groups={red:[],yellow:[],green:[]};
               machines.forEach(m=>{
@@ -208,10 +208,10 @@ jobs:
                 const elapsed=started?Math.max(0,Math.floor((Date.now()-new Date(started).getTime())/60000)):0;
                 const elapsedText=started?Math.floor(elapsed/60)+'h '+String(elapsed%60).padStart(2,'0')+'min':'';
                 return '<article class="rvtec-supervisor-machine rvtec-supervisor-'+key+'">'+
-                  '<div class="rvtec-supervisor-machine-type">'+String(m.sector||'MÁQUINA').toUpperCase()+'</div>'+
-                  '<strong class="rvtec-supervisor-machine-number">'+String(number)+'</strong>'+
-                  (o?'<div class="rvtec-supervisor-specialty">'+String(specialty).toUpperCase()+'</div>'+
-                    (key==='yellow'?'<div class="rvtec-supervisor-tech">Técnico: '+String(tech)+'</div>':'<div class="rvtec-supervisor-waiting">Aguardando técnico</div>')+
+                  '<div class="rvtec-supervisor-machine-type">'+esc(String(m.sector||'MÁQUINA').toUpperCase())+'</div>'+
+                  '<strong class="rvtec-supervisor-machine-number">'+esc(String(number))+'</strong>'+
+                  (o?'<div class="rvtec-supervisor-specialty">'+esc(String(specialty).toUpperCase())+'</div>'+
+                    (key==='yellow'?'<div class="rvtec-supervisor-tech">Técnico: '+esc(String(tech))+'</div>':'<div class="rvtec-supervisor-waiting">Aguardando técnico</div>')+
                     (elapsedText?'<div class="rvtec-supervisor-time">'+elapsedText+'</div>':''):
                     '<div class="rvtec-supervisor-released">✓ LIBERADA</div>')+
                   '<div class="rvtec-supervisor-status">'+labels[key]+'</div></article>';
@@ -235,7 +235,7 @@ jobs:
               '#painelMaquinas .rvtec-supervisor-time{font-weight:900;font-size:13px}'+
               '@media(max-width:600px){#painelMaquinas .rvtec-supervisor-summary-grid{grid-template-columns:1fr}#painelMaquinas .rvtec-supervisor-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#painelMaquinas .rvtec-supervisor-machine{min-height:165px}}';
             document.head.appendChild(style);
-            document.addEventListener('DOMContentLoaded',()=>{if(typeof window.rvtecRenderUnifiedMachineStates==='function')window.rvtecRenderUnifiedMachineStates();});
+            if(typeof window.rvtecRenderUnifiedMachineStates==='function')window.rvtecRenderUnifiedMachineStates();
           })();
           </script>
           """
