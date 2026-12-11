@@ -1277,8 +1277,8 @@ function rvtecRenderUnifiedMachineStates(){
    const dateValue=key==='red'?(order.created||order.createdAt||order.date):(key==='yellow'?(order.startedAt||order.serviceStartAt):(order.serviceEndAt||order.finished||order.updatedAt));
    const date=dateValue&&Number.isFinite(new Date(dateValue).getTime())?new Date(dateValue).toLocaleString('pt-BR'):'Horário não informado';
    const details=`<small>${esc('OS #'+os+' • '+specialty)}</small>${key!=='red'?`<small>Técnico: ${esc(technician)}</small>`:''}<small>${key==='red'?'Aberta em: ':key==='yellow'?'Início: ':'Liberada em: '}${esc(date)}</small>`;
-   const machineId=String(machine.id).replace(/\/g,'\\').replace(/'/g,"\'");
-   return `<li><button type="button" onclick="tab('maquinas');rvtecOpenMachineDetails('${machineId}')">${esc(rvtecMachineNumber(machine))} — ${esc(machine.name||'Máquina')}</button>${details}</li>`;
+   const machineId=Number(machine.id);
+   return `<li><button type="button" onclick="tab('maquinas');rvtecOpenMachineDetails(${machineId})">${esc(rvtecMachineNumber(machine))} — ${esc(machine.name||'Máquina')}</button>${details}</li>`;
   }).join(''):'<li class="muted">Nenhuma máquina</li>';
   return `<article class="stat rvtec-dashboard-state-card rvtec-panel-state-${key}"><span class="rvtec-dashboard-card-title">${label}</span><strong>${list.length}</strong><ul class="rvtec-panel-machine-list">${names}</ul></article>`;
  }).join('');
