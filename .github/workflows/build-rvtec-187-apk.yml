@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "RVTEC_1.8.7_ORDENS_SIMPLIFICADA_ESPECIALIDADE_PRIORIDADE.zip"
+      - "rvtec_panel_machines_visual.patch"
       - ".github/workflows/build-rvtec-187-apk.yml"
 
 permissions:
@@ -31,13 +32,22 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      - name: Extrair fonte RVTEC 1.8.7 enviada
+      - name: Extrair fonte-base RVTEC 1.8.7
         run: |
           mkdir -p /tmp/rvtec-src
           unzip -q RVTEC_1.8.7_ORDENS_SIMPLIFICADA_ESPECIALIDADE_PRIORIDADE.zip -d /tmp/rvtec-src
           test -f /tmp/rvtec-src/recovered-187/settings.gradle
           test -f /tmp/rvtec-src/recovered-187/app/build.gradle
-          echo "PROJECT_DIR=/tmp/rvtec-src/recovered-187" >> "$GITHUB_ENV"
+
+      - name: Aplicar atualização visual do Painel de Máquinas
+        run: |
+          patch --batch --forward -p0 -d /tmp/rvtec-src < rvtec_panel_machines_visual.patch
+          PROJECT_DIR=/tmp/rvtec-src/recovered-187
+          test -f "$PROJECT_DIR/app/src/main/assets/index.html"
+          grep -q "rvtecUniqueDashboardMachines" "$PROJECT_DIR/app/src/main/assets/index.html"
+          grep -q "rvtec-dashboard-state-card" "$PROJECT_DIR/app/src/main/assets/index.html"
+          sha256sum "$PROJECT_DIR/app/src/main/assets/index.html"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Compilar APK Debug
         run: |
