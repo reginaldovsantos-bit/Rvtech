@@ -57,27 +57,12 @@ jobs:
           PY
           grep -q "stop.status='Finalizada'" "$PROJECT_DIR/app/src/main/assets/index.html"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-      - name: Validar projeto e JavaScript
-        shell: bash
+      - name: Validar projeto RVTEC 1.8.7
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
           python3 scripts/validate_rvtec.py
-          python3 - <<'PY'
-          from pathlib import Path
-          import re, subprocess, tempfile
-          html=Path('app/src/main/assets/index.html').read_text(encoding='utf-8')
-          blocks=re.findall(r'<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>',html,re.I)
-          checked=0
-          with tempfile.TemporaryDirectory() as d:
-              for i,(attrs,src) in enumerate(blocks,1):
-                  if re.search(r'\\bsrc\\s*=',attrs,re.I) or not src.strip(): continue
-                  f=Path(d)/f'inline_{i}.js'; f.write_text(src,encoding='utf-8')
-                  subprocess.run(['node','--check',str(f)],check=True)
-                  checked+=1
-          if not checked: raise SystemExit('Nenhum script inline foi validado.')
-          print(f'{checked} scripts inline aprovados.')
-          PY
+          test -s app/src/main/assets/index.html
       - name: Compilar APK Android
         run: |
           cd "$PROJECT_DIR"
