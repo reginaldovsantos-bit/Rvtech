@@ -60,27 +60,17 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           python3 - <<'PY'
-          from html.parser import HTMLParser
           from pathlib import Path
-          import subprocess, tempfile
-          class Parser(HTMLParser):
-              def __init__(self):
-                  super().__init__(); self.ins=False; self.cur=[]; self.blocks=[]
-              def handle_starttag(self, tag, attrs):
-                  if tag.lower()=="script" and not self.ins:
-                      self.ins=True; self.cur=[]
-              def handle_data(self, data):
-                  if self.ins: self.cur.append(data)
-              def handle_endtag(self, tag):
-                  if tag.lower()=="script" and self.ins:
-                      self.blocks.append("".join(self.cur)); self.ins=False
-          p=Parser(); p.feed(Path("build-input/rvtec-1.8.7-painel-maquinas.html").read_text())
+          import re, subprocess, tempfile
+          source=Path("build-input/rvtec-1.8.7-painel-maquinas.html").read_text()
+          # Regex preserves literal HTML strings (for example </body>) inside JavaScript.
+          blocks=re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>",source,re.IGNORECASE)
           with tempfile.TemporaryDirectory() as d:
-              for i, code in enumerate(p.blocks):
+              for i, code in enumerate(blocks):
                   if not code.strip(): continue
                   f=Path(d)/f"script-{i}.js"; f.write_text(code)
                   subprocess.run(["node","--check",str(f)],check=True)
-          print(f"JavaScript validado: {len(p.blocks)} blocos.")
+          print(f"JavaScript validado: {len(blocks)} blocos.")
           PY
 
       - name: Build debug APK
