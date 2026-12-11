@@ -358,3 +358,5 @@ jobs:
           path: output/RVTEC-1.8.7-CADASTRO-MAQUINA.apk
           if-no-files-found: error
           retention-days: 14
+
+# Trigger build after restoring original header tabs.
