@@ -50,6 +50,27 @@ jobs:
               e=s.find('</head>', i)
               if e < 0: raise SystemExit('Não localizei o fim do head.')
               s=s[:i]+s[e:]
+          # Tarefa 3: adiciona criticidade A/B/C ao cadastro e salva no registro.
+          field='<div><label>Criticidade</label><select id="mCriticality"><option value="B">B — Média</option><option value="A">A — Alta</option><option value="C">C — Baixa</option></select></div>'
+          form_anchor='<div><label>Horas programadas por dia *</label><input id="mHoursDay" type="number" min="1" max="24" step="0.5" value="24"></div>'
+          if form_anchor not in s: raise SystemExit('Campo horas do cadastro não localizado.')
+          if 'id="mCriticality"' not in s: s=s.replace(form_anchor,form_anchor+field,1)
+          js_old="db.machines.push({id:Date.now(),name,sector:$('mSector').value,code:$('mCode').value,owner:$('mOwner').value,kgH:Math.max(0,Number($('mKgH').value)||0),hoursDay:hours});"
+          js_new="db.machines.push({id:Date.now(),name,sector:$('mSector').value,code:$('mCode').value,owner:$('mOwner').value,kgH:Math.max(0,Number($('mKgH').value)||0),hoursDay:hours,criticality:$('mCriticality')?.value||'B'});"
+          if js_old not in s: raise SystemExit('Função addMachine não localizada para salvar criticidade.')
+          s=s.replace(js_old,js_new,1)
+          # Tarefa 4: apenas CSS; padroniza a apresentação do painel sem alterar lógica.
+          visual='''<style id="rvtec-machine-panel-visual-only">
+          #maquinas #machineList .item,#maquinas #machineList .panel{background:var(--card);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);padding:15px;margin:0 0 12px}
+          #maquinas #machineList .item h3{font-size:16px;font-weight:800;color:var(--text)}
+          #maquinas #machineList .tag{border-radius:9px;font-weight:800;padding:6px 9px}
+          #maquinas #machineList .tag.stopped,#maquinas #machineList .tag.open{background:#ffe3e3!important;color:#b42323!important;border:1px solid #f2b8b8!important}
+          #maquinas #machineList .tag.active{background:#fff3df!important;color:#a96b08!important;border:1px solid #f2d6a4!important}
+          #maquinas #machineList .tag.done{background:#e5f5ed!important;color:#16845b!important;border:1px solid #b9e4cd!important}
+          body[data-theme="dark"] #maquinas #machineList .item,body[data-theme="dark"] #maquinas #machineList .panel{background:var(--card);color:var(--text);border-color:var(--line)}
+          </style>'''
+          if 'id="rvtec-machine-panel-visual-only"' not in s: s=s.replace('</head>',visual+'\\n</head>',1)
+          # preserva e valida o campo na nova aba de cadastro.
           # Tarefa 2: move apenas o cartão de cadastro; preserva legenda, grade,
           # situação, indicadores, histórico, QR Code e demais elementos da aba Máquinas.
           nav='<button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button>'
