@@ -131,6 +131,14 @@ jobs:
                 const arrow=document.createElement('span'); arrow.className='rvtec-settings-arrow'; arrow.setAttribute('aria-hidden','true'); arrow.textContent='⌄';
                 summary.append(label,arrow); details.append(summary);
                 content.classList.add('rvtec-settings-accordion-content');
+                const back=document.createElement('button');
+                back.type='button'; back.className='secondary rvtec-settings-back';
+                back.textContent='← Todas as configurações';
+                back.addEventListener('click',()=>{
+                  details.open=false;
+                  restoreList();
+                });
+                content.insertBefore(back,content.firstChild);
                 details.append(content);
                 return details;
               };
@@ -161,22 +169,45 @@ jobs:
                 const accordion=makeAccordion(title,body);
                 panel.replaceWith(accordion);
               });
+              function restoreList(){
+                Array.from(settings.children).forEach(child=>{child.style.display='';});
+                settings.querySelectorAll('details.rvtec-settings-accordion').forEach(d=>{if(d.open)d.open=false;});
+              }
+              function showOnly(active){
+                Array.from(settings.children).forEach(child=>{
+                  child.style.display=(child===active)?'':'none';
+                });
+                settings.querySelectorAll('details.rvtec-settings-accordion').forEach(d=>{
+                  if(d!==active && d.open)d.open=false;
+                });
+                active.scrollIntoView({block:'start',behavior:'smooth'});
+              }
+              settings.querySelectorAll('details.rvtec-settings-accordion').forEach(details=>{
+                details.querySelector('summary').addEventListener('click',()=>{
+                  setTimeout(()=>{
+                    if(details.open) showOnly(details);
+                    else restoreList();
+                  },0);
+                });
+              });
               const style=document.createElement('style');
               style.textContent=
                 '#configuracoes .rvtec-settings-accordion{padding:0!important;overflow:hidden}'+
-                '#configuracoes .rvtec-settings-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:16px;margin:0;font-weight:800;color:var(--text)}'+
+                '#configuracoes .rvtec-settings-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:18px;margin:0;font-weight:800;color:var(--text);font-size:18px}'+
                 '#configuracoes .rvtec-settings-summary::-webkit-details-marker{display:none}'+
                 '#configuracoes .rvtec-settings-arrow{font-size:22px;line-height:1;transition:transform .18s ease;color:var(--text)}'+
                 '#configuracoes details[open]>.rvtec-settings-summary .rvtec-settings-arrow{transform:rotate(180deg)}'+
-                '#configuracoes .rvtec-settings-accordion-content{padding:0 16px 16px}'+
-                '#configuracoes .rvtec-settings-accordion-content>.panel{margin:0}';
+                '#configuracoes .rvtec-settings-accordion-content{padding:0 16px 18px}'+
+                '#configuracoes .rvtec-settings-accordion-content>.panel{margin:0}'+
+                '#configuracoes .rvtec-settings-back{display:block;margin:0 0 16px;padding:10px 13px}'+
+                '#configuracoes details[open]{min-height:calc(100dvh - 30px)}';
               document.head.appendChild(style);
             }
             if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup,{once:true});
             else setup();
           })();
           </script>
-          """
+          """""
           if 'id="rvtec-settings-accordion-organizer"' not in s:
               if '</body>' not in s: raise SystemExit('Fim do body não localizado para organização de Configurações.')
               body_end=s.rfind('</body>')
