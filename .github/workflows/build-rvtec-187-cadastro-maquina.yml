@@ -179,7 +179,9 @@ jobs:
           """
           if 'id="rvtec-settings-accordion-organizer"' not in s:
               if '</body>' not in s: raise SystemExit('Fim do body não localizado para organização de Configurações.')
-              s=s.replace('</body>',organizer+'\\n</body>',1)
+              body_end=s.rfind('</body>')
+              if body_end < 0: raise SystemExit('Fim do body não localizado para organização de Configurações.')
+              s=s[:body_end]+organizer+'\\n'+s[body_end:]
           # Tarefa 7: painel de supervisor em formato de monitor, com quadrados coloridos
           # por máquina. Usa somente as OS existentes; não altera aceite, encerramento ou status.
           supervisor = r"""
@@ -241,7 +243,9 @@ jobs:
           """
           if 'id="rvtec-supervisor-monitor-panel"' not in s:
               if '</body>' not in s: raise SystemExit('Fim do body não localizado para painel supervisor.')
-              s=s.replace('</body>',supervisor+'\\n</body>',1)
+              body_end=s.rfind('</body>')
+              if body_end < 0: raise SystemExit('Fim do body não localizado para painel supervisor.')
+              s=s[:body_end]+supervisor+'\\n'+s[body_end:]
           p.write_text(s)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
