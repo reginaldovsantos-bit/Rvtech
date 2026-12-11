@@ -23,15 +23,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android platform and build tools
+      - name: Verify Android SDK packages
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit)"
-          test -n "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          if [ -d "$ANDROID_HOME/platforms/android-35" ] && [ -d "$ANDROID_HOME/build-tools/35.0.0" ]; then
+            echo "Android 35 já está instalado no runner."
+          else
+            SDKMANAGER="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit)"
+            test -n "$SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          fi
 
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
