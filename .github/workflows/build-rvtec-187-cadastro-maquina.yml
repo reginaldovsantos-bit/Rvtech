@@ -418,75 +418,24 @@ jobs:
           j=java.read_text()
           if 'private Uri cameraPhotoUri;' not in j:
               j=j.replace('    private Bitmap selectedPartPhoto;','    private Bitmap selectedPartPhoto;\n    private Uri cameraPhotoUri;')
-          old='''        if (resultCode != RESULT_OK || data == null) {
-                  notifyPhotoSelected(false, "Seleção de foto cancelada.");
-                  return;
-              }
-              try {
-                  Bitmap bitmap;
-                  if (requestCode == PHOTO_CAMERA && data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) {
-                      bitmap = (Bitmap) data.getExtras().get("data");
-                  } else {
-                      Uri uri = data.getData();
-                      if (uri == null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {
-                          uri = data.getClipData().getItemAt(0).getUri();
-                      }
-                      if (uri == null) throw new IllegalArgumentException("A imagem não foi recebida pela galeria.");
-                      try {
-                          getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                      } catch (Exception ignored) { }
-                      try (InputStream stream = getContentResolver().openInputStream(uri)) {
-                          if (stream == null) throw new IllegalArgumentException("O Android não liberou acesso à imagem.");
-                          bitmap = BitmapFactory.decodeStream(stream);
-                      }
-                  }'''
-          new='''        if (resultCode != RESULT_OK) {
-                  if (cameraPhotoUri != null) { try { getContentResolver().delete(cameraPhotoUri, null, null); } catch (Exception ignored) {} cameraPhotoUri = null; }
-                  notifyPhotoSelected(false, "Captura cancelada. Tente novamente.");
-                  return;
-              }
-              try {
-                  Bitmap bitmap = null;
-                  if (requestCode == PHOTO_CAMERA && data != null && data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) {
-                      bitmap = (Bitmap) data.getExtras().get("data");
-                  } else {
-                      Uri uri = requestCode == PHOTO_CAMERA ? cameraPhotoUri : null;
-                      if (data != null && data.getData() != null) uri = data.getData();
-                      if (uri == null && data != null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {
-                          uri = data.getClipData().getItemAt(0).getUri();
-                      }
-                      if (uri == null) throw new IllegalArgumentException("A câmera/galeria não retornou a imagem. Verifique a permissão e tente novamente.");
-                      if (requestCode == PHOTO_GALLERY) {
-                          try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
-                      }
-                      try (InputStream stream = getContentResolver().openInputStream(uri)) {
-                          if (stream == null) throw new IllegalArgumentException("O Android não liberou acesso à imagem.");
-                          bitmap = BitmapFactory.decodeStream(stream);
-                      }
-                  }
-                  cameraPhotoUri = null;
-                  if (bitmap == null) throw new IllegalArgumentException("Não foi possível decodificar a foto.");'''
-          if old not in j: raise SystemExit('Trecho de retorno da câmera não localizado; não alterei MainActivity.')
-          j=j.replace(old,new,1)
-          oldcam='''                        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                          if (camera.resolveActivity(getPackageManager()) != null) startActivityForResult(camera, PHOTO_CAMERA);
-                          else notifyPhotoSelected(false, "Câmera não disponível neste aparelho.");'''
-          newcam='''                        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                          if (camera.resolveActivity(getPackageManager()) != null) {
-                              if (android.os.Build.VERSION.SDK_INT >= 29) {
-                                  android.content.ContentValues values = new android.content.ContentValues();
-                                  values.put(MediaStore.Images.Media.DISPLAY_NAME, "RVTEC_peca_" + System.currentTimeMillis() + ".jpg");
-                                  values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                                  cameraPhotoUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                                  if (cameraPhotoUri == null) throw new IllegalStateException("Não foi possível preparar o arquivo da foto.");
-                                  camera.putExtra(MediaStore.EXTRA_OUTPUT, cameraPhotoUri);
-                                  camera.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                                  camera.setClipData(ClipData.newUri(getContentResolver(), "Foto RVTEC", cameraPhotoUri));
-                              }
-                              startActivityForResult(camera, PHOTO_CAMERA);
-                          } else notifyPhotoSelected(false, "Câmera não disponível neste aparelho.");'''
-          if oldcam not in j: raise SystemExit('Ação de abrir câmera não localizada; não alterei MainActivity.')
-          j=j.replace(oldcam,newcam,1)
+          if 'private Uri cameraPhotoUri;' not in j:
+              j=j.replace('    private Bitmap selectedPartPhoto;','    private Bitmap selectedPartPhoto;\\n    private Uri cameraPhotoUri;')
+          j=j.replace('if (resultCode != RESULT_OK || data == null) {','if (resultCode != RESULT_OK || (data == null && (requestCode != PHOTO_CAMERA || cameraPhotoUri == null))) {',1)
+          j=j.replace('if (requestCode == PHOTO_CAMERA && data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) {','if (requestCode == PHOTO_CAMERA && data != null && data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) {',1)
+          j=j.replace('Uri uri = data.getData();','Uri uri = requestCode == PHOTO_CAMERA ? cameraPhotoUri : data.getData();',1)
+          j=j.replace('if (uri == null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {','if (uri == null && data != null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {',1)
+          j=j.replace('''                        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);''','''                        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                          if (android.os.Build.VERSION.SDK_INT >= 29) {
+                              android.content.ContentValues values = new android.content.ContentValues();
+                              values.put(MediaStore.Images.Media.DISPLAY_NAME, "RVTEC_peca_" + System.currentTimeMillis() + ".jpg");
+                              values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                              cameraPhotoUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                              if (cameraPhotoUri == null) throw new IllegalStateException("Não foi possível preparar o arquivo da foto.");
+                              camera.putExtra(MediaStore.EXTRA_OUTPUT, cameraPhotoUri);
+                              camera.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                              camera.setClipData(ClipData.newUri(getContentResolver(), "Foto RVTEC", cameraPhotoUri));
+                          }''',1)
+          java.write_text(j)
           java.write_text(j)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
