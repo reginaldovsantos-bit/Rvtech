@@ -414,7 +414,7 @@ jobs:
           p.write_text(s)
 
           # Tarefa 11: corrigir captura da câmera no Android 10+ usando URI de saída.
-          java=PROJECT_DIR/'app/src/main/java/com/rvtec/manutencao/MainActivity.java'
+          java=Path('/tmp/rvtec-src/rvtec_visual_only/recovered-187/app/src/main/java/com/rvtec/manutencao/MainActivity.java')
           j=java.read_text()
           if 'private Uri cameraPhotoUri;' not in j:
               j=j.replace('    private Bitmap selectedPartPhoto;','    private Bitmap selectedPartPhoto;\n    private Uri cameraPhotoUri;')
