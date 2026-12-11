@@ -132,7 +132,7 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 <header><button class="backButton" id="rvtecBackButton" type="button" onclick="rvtecBack()">← Voltar</button><button class="menuToggle" id="rvtecSettingsTop" type="button" onclick="tab('configuracoes')" aria-label="Abrir configurações" title="Configurações">⚙</button><div class="small">Gestão técnica • manutenção</div><h1 id="appHeading">Manutenção Industrial</h1><div style="font-size:14px;font-weight:700;letter-spacing:2px;margin-top:5px">RVTEC</div><div style="font-size:12px;opacity:.78;margin-top:5px" id="appSubheading">Painel de controle da equipe</div></header>
 <div id="navShade" onclick="rvtecMenuToggle(false)"></div>
 <nav id="nav">
-<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="atendimento" data-label="Atendimento">🧑‍🔧 Atendimento</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
+<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="cadastroMaquina" data-label="Cadastro Máquina">＋ Cadastro Máquina</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="atendimento" data-label="Atendimento">🧑‍🔧 Atendimento</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
 </nav>
 <style id="rvtec-stop-alert-style">
 @keyframes rvtecStopBlink{0%,49%{background:#b91c1c;color:#fff;box-shadow:0 0 0 2px #fecaca}50%,100%{background:#fff;color:#b91c1c;box-shadow:0 0 0 2px #b91c1c}}
@@ -191,13 +191,21 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('preventivas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('preventivas')}"><span>Preventivas atrasadas</span><strong id="sOverduePrev">0</strong></div>
 <div class="stat dashboard-link" role="button" tabindex="0" onclick="tab('preventivas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('preventivas')}"><span>Preventivas cadastradas</span><strong id="sPrev">0</strong></div></div>
 <div id="homeMachineStatus" class="home-machine-status-panel"><h3>Situação das máquinas</h3><div id="homeMachineStatusList" class="home-machine-status-list"><div class="empty">Carregando situação das máquinas...</div></div></div>
-<div class="panel"><h3>Acesso rápido</h3><div class="actions"><button class="primary" onclick="tab('paradas')">＋ Registrar parada</button><button class="secondary" onclick="tab('ordens')">＋ Nova ordem</button><button class="secondary" onclick="tab('maquinas')">＋ Cadastrar máquina</button></div></div>
+<div class="panel"><h3>Acesso rápido</h3><div class="actions"><button class="primary" onclick="tab('paradas')">＋ Registrar parada</button><button class="secondary" onclick="tab('ordens')">＋ Nova ordem</button><button class="secondary" onclick="tab('cadastroMaquina')">＋ Cadastrar máquina</button></div></div>
 <div class="panel"><h3>Últimas movimentações</h3><div id="recent" class="muted">Nenhuma movimentação registrada.</div></div>
 <div class="panel muted">Acesso protegido por conta individual. Os dados operacionais são compartilhados pela nuvem conforme as permissões do seu perfil.</div>
 </section>
 
 <section id="maquinas" class="tab hidden">
-<h2>Máquinas</h2><div class="panel"><h3>Cadastrar máquina</h3><div class="formgrid">
+<h2>Máquinas</h2>
+<div id="machineList"></div>
+</section>
+
+
+
+
+<section id="cadastroMaquina" class="tab hidden">
+<h2>Cadastro Máquina</h2><div class="panel"><h3>Cadastrar máquina</h3><div class="formgrid">
 <div><label>Nome / identificação *</label><input id="mName" placeholder="Ex.: Extrusora 109"></div>
 <div><label>Setor</label><input id="mSector" placeholder="Ex.: Extrusão"></div>
 <div><label>Patrimônio / código</label><input id="mCode" placeholder="Opcional"></div>
@@ -205,11 +213,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div><label>Produção / peso (kg/h)</label><input id="mKgH" type="number" min="0" step="0.1" placeholder="Ex.: 250"></div>
 <div><label>Horas programadas por dia *</label><input id="mHoursDay" type="number" min="1" max="24" step="0.5" value="24"></div></div>
 <div class="actions"><button class="primary" onclick="addMachine()">Salvar máquina</button></div></div>
-<div id="machineList"></div>
 </section>
-
-
-
 
 <section id="diagnosticos" class="tab hidden">
 <h2>Diagnósticos</h2>
@@ -571,9 +575,9 @@ const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso som
 const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 $('stopStart').value=nowLocal();
 const RVTEC_DEFAULT_SETTINGS={appName:'Manutenção Industrial',schedule:'',shift:'',theme:'dark',accent:'#2496e8',chartStyle:'bar',chartType:'machineStops',menuVisibility:{},icons:{}};
-const RVTEC_TAB_LABELS={inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',atendimento:'Atendimento',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
+const RVTEC_TAB_LABELS={cadastroMaquina:'Cadastro Máquina',inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',atendimento:'Atendimento',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
 const RVTEC_ICON_OPTIONS=['⌂','📷','▦','⏱','👥','⚙️','🩺','📚','🤖','🧾','🛠️','📄','📊','☁️','🔧','💡','🏭','📈','🧰','🔍'];
-const RVTEC_DEFAULT_ICONS={inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',atendimento:'🧰',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
+const RVTEC_DEFAULT_ICONS={cadastroMaquina:'＋',inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',atendimento:'🧰',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
 let rvtecCurrentTab='inicio',rvtecTabHistory=[];
 function rvtecSettings(){return {...RVTEC_DEFAULT_SETTINGS,...(db.settings||{}),menuVisibility:{...(db.settings?.menuVisibility||{})},icons:{...(db.settings?.icons||{})}};}
 function applyRvtecSettings(){
