@@ -342,6 +342,75 @@ jobs:
               if '</body>' not in s: raise SystemExit('Fim do body não localizado para modo tela ampla.')
               body_end=s.rfind('</body>')
               s=s[:body_end]+fullscreen+'\n'+s[body_end:]
+                    # Tarefa 10: todas as telas usam a área útil completa; navegação fica no botão flutuante.
+          # Mantém a barra de conta/sair dentro do menu para não perder o acesso ao logout.
+          fullscreen = r"""
+          <script id="rvtec-fullscreen-all-screens">
+          (function(){
+            function setup(){
+              if(document.getElementById('rvtecFullscreenMenuButton')) return;
+              const nav=document.getElementById('nav');
+              const cloud=document.getElementById('cloudBar');
+              const shade=document.getElementById('navShade');
+              if(!nav || !shade) return;
+              if(cloud && cloud.parentElement!==nav) nav.appendChild(cloud);
+              const button=document.createElement('button');
+              button.id='rvtecFullscreenMenuButton';
+              button.type='button';
+              button.setAttribute('aria-label','Abrir menu de navegação');
+              button.setAttribute('aria-expanded','false');
+              button.textContent='☰';
+              button.addEventListener('click',()=>{
+                const opening=!nav.classList.contains('open');
+                if(opening){
+                  nav.classList.add('open'); shade.classList.add('show');
+                  document.body.classList.add('rvtec-menu-open');
+                }else{
+                  rvtecMenuToggle(false);
+                }
+                button.setAttribute('aria-expanded',String(opening));
+              });
+              document.body.appendChild(button);
+              const originalToggle=window.rvtecMenuToggle;
+              window.rvtecMenuToggle=function(force){
+                if(nav) nav.classList.remove('open');
+                if(shade) shade.classList.remove('show');
+                document.body.classList.remove('rvtec-menu-open');
+                button.setAttribute('aria-expanded','false');
+              };
+              shade.addEventListener('click',()=>window.rvtecMenuToggle(false));
+              nav.querySelectorAll('button[data-tab]').forEach(item=>{
+                item.addEventListener('click',()=>window.rvtecMenuToggle(false));
+              });
+              const style=document.createElement('style');
+              style.textContent=
+                'body.authenticated{min-height:100dvh!important;overflow-x:hidden!important;padding-bottom:env(safe-area-inset-bottom)!important}'+
+                'body.authenticated>header,body.authenticated>#rvtecQuickNav,body.authenticated>footer{display:none!important}'+
+                'body.authenticated>main{width:100%!important;max-width:none!important;min-height:100dvh!important;margin:0!important;padding:14px 14px 28px!important;box-sizing:border-box!important}'+
+                'body.authenticated>#cloudBar{display:none!important}'+
+                'body.authenticated #nav{display:flex!important;flex-direction:column!important;position:fixed!important;z-index:1002!important;left:0!important;top:0!important;bottom:0!important;width:min(84vw,320px)!important;height:100dvh!important;max-width:320px!important;padding:68px 12px 18px!important;gap:8px!important;overflow-x:hidden!important;overflow-y:auto!important;white-space:normal!important;transform:translateX(-110%)!important;transition:transform .22s ease!important;background:var(--card)!important;box-shadow:12px 0 35px #10283f35!important;border:0!important}'+
+                'body.authenticated #nav.open{transform:translateX(0)!important}'+
+                'body.authenticated #nav button{flex:0 0 auto!important;width:100%!important;min-width:0!important;text-align:left!important;white-space:normal!important;padding:13px 14px!important;border-radius:11px!important;background:var(--blue2)!important;color:var(--text)!important;font-size:14px!important}'+
+                'body.authenticated #nav button.active{background:var(--navy)!important;color:#fff!important}'+
+                'body.authenticated #navShade{display:none!important;position:fixed!important;inset:0!important;z-index:1001!important;background:#07182acc!important}'+
+                'body.authenticated #navShade.show{display:block!important}'+
+                'body.authenticated #cloudBar{display:flex!important;position:relative!important;order:99!important;flex-wrap:wrap!important;margin-top:16px!important;padding:12px!important;border-radius:12px!important;background:var(--blue2)!important;color:var(--text)!important}'+
+                '#rvtecFullscreenMenuButton{position:fixed!important;right:14px!important;top:calc(env(safe-area-inset-top) + 10px)!important;z-index:1000!important;width:46px!important;height:46px!important;border:1px solid #ffffff66!important;border-radius:14px!important;background:#102b4d!important;color:#fff!important;font-size:23px!important;font-weight:900!important;box-shadow:0 4px 14px #10283f30!important}'+
+                'body.authenticated main>.tab{width:100%!important;max-width:none!important;box-sizing:border-box!important}'+
+                'body.authenticated main>.tab>h2:first-child{padding-right:54px!important}'+
+                'body.authenticated #rvtecBackHint{position:fixed!important;left:12px!important;right:68px!important;bottom:12px!important;z-index:900!important;background:var(--card)!important;padding:8px 12px!important;border-radius:10px!important;box-shadow:0 3px 12px #10283f22!important}'+
+                '@media(min-width:700px){body.authenticated>main{padding:22px 24px 32px!important}body.authenticated main>.tab{max-width:none!important}}';
+              document.head.appendChild(style);
+            }
+            if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup,{once:true});
+            else setup();
+          })();
+          </script>
+          """
+          if 'id="rvtec-fullscreen-all-screens"' not in s:
+              if '</body>' not in s: raise SystemExit('Fim do body não localizado para tela cheia.')
+              body_end=s.rfind('</body>')
+              s=s[:body_end]+fullscreen+'\n'+s[body_end:]
                     p.write_text(s)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
