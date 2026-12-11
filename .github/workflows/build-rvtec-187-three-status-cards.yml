@@ -1,0 +1,99 @@
+name: Build RVTEC 1.8.7 - painel de máquinas
+
+on:
+  push:
+    paths:
+      - "build-input/rvtec-1.8.7-painel-maquinas.html"
+      - ".github/workflows/build-rvtec-187-three-status-cards.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Recover project and apply approved HTML
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip
+          mkdir -p recovered-project
+          unzip -q RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip -d recovered-project
+          PROJECT_DIR="$(dirname "$(find recovered-project -name settings.gradle -o -name settings.gradle.kts | head -n 1)")"
+          test -n "$PROJECT_DIR"
+          ASSET="$PROJECT_DIR/app/src/main/assets/index.html"
+          test -f "$ASSET"
+          cp build-input/rvtec-1.8.7-painel-maquinas.html "$ASSET"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "APK_SOURCE=$ASSET" >> "$GITHUB_ENV"
+
+      - name: Validate JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess, tempfile
+          class Parser(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.ins=False; self.cur=[]; self.blocks=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower()=="script" and not self.ins:
+                      self.ins=True; self.cur=[]
+              def handle_data(self, data):
+                  if self.ins: self.cur.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower()=="script" and self.ins:
+                      self.blocks.append("".join(self.cur)); self.ins=False
+          p=Parser(); p.feed(Path("build-input/rvtec-1.8.7-painel-maquinas.html").read_text())
+          with tempfile.TemporaryDirectory() as d:
+              for i, code in enumerate(p.blocks):
+                  if not code.strip(): continue
+                  f=Path(d)/f"script-{i}.js"; f.write_text(code)
+                  subprocess.run(["node","--check",str(f)],check=True)
+          print(f"JavaScript validado: {len(p.blocks)} blocos.")
+          PY
+
+      - name: Build debug APK
+        run: gradle -p "$PROJECT_DIR" --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -name '*.apk' -type f | head -n 1)"
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|application-label:"
+          mkdir -p release
+          cp "$APK" release/RVTEC-1.8.7-PAINEL-3-CARTOES.apk
+          (cd "$(dirname "$PROJECT_DIR")" && zip -qr "$GITHUB_WORKSPACE/release/RVTEC-1.8.7-FONTE-3-CARTOES.zip" "$(basename "$PROJECT_DIR")")
+
+      - name: Upload APK and source
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.8.7-PAINEL-3-CARTOES
+          path: |
+            release/RVTEC-1.8.7-PAINEL-3-CARTOES.apk
+            release/RVTEC-1.8.7-FONTE-3-CARTOES.zip
+          retention-days: 14
