@@ -22,15 +22,58 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-      - name: Preparar projeto Android 1.8.7
+      - name: Baixar APK original 1.8.7 Painel de Máquinas
+        uses: actions/download-artifact@v4
+        with:
+          name: RVTEC-1.8.7-PAINEL-MAQUINAS-APK
+          run-id: 48723347603
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/original-apk
+      - name: Recuperar HTML original e aplicar somente tarefas 1 e 2
         run: |
-          mkdir -p /tmp/rvtec-src
+          set -e
+          mkdir -p /tmp/rvtec-src /tmp/original
           unzip -q RVTEC_1.8.7_PAINEL_MAQUINAS_VISUAL.zip -d /tmp/rvtec-src
           PROJECT_DIR=/tmp/rvtec-src/rvtec_visual_only/recovered-187
-          test -f "$PROJECT_DIR/app/src/main/assets/index.html"
-          cp index.html "$PROJECT_DIR/app/src/main/assets/index.html"
+          APK="$(find /tmp/original-apk -name '*.apk' -type f | head -n 1)"
+          test -s "$APK"
+          unzip -p "$APK" assets/index.html > /tmp/original/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/original/index.html')
+          s=p.read_text()
+          # Tarefa 1: remove somente o trecho CSS que estava fora do <style>.
+          raw='/* RVTEC cleanup: no blinking/pulsing on OS alerts or machine-state cards. */'
+          i=s.find(raw)
+          if i >= 0:
+              e=s.find('</head>', i)
+              if e < 0: raise SystemExit('Não localizei o fim do head.')
+              s=s[:i]+s[e:]
+          # Tarefa 2: move apenas o cartão de cadastro; preserva legenda, grade,
+          # situação, indicadores, histórico, QR Code e demais elementos da aba Máquinas.
+          nav='<button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button>'
+          if nav not in s: raise SystemExit('Botão Máquinas não localizado.')
+          s=s.replace(nav, nav+'<button data-tab="cadastroMaquina" data-label="Cadastro Máquina">＋ Cadastro Máquina</button>', 1)
+          start=s.find('<h2>Máquinas</h2><div class="panel"><h3>Cadastrar máquina</h3>')
+          if start < 0: raise SystemExit('Cartão Cadastrar máquina não localizado.')
+          panel_start=s.find('<div class="panel">', start)
+          marker='<div class="rvtec-machine-legend">'
+          panel_end=s.find(marker, panel_start)
+          if panel_start < 0 or panel_end < 0: raise SystemExit('Limites do cartão não localizados.')
+          panel=s[panel_start:panel_end]
+          s=s[:panel_start]+s[panel_end:]
+          new_section='<section id="cadastroMaquina" class="tab hidden">\n<h2>Cadastro Máquina</h2>'+panel+'</section>\n\n'
+          anchor='<section id="diagnosticos" class="tab hidden">'
+          if anchor not in s: raise SystemExit('Ponto para nova aba não localizado.')
+          s=s.replace(anchor,new_section+anchor,1)
+          s=s.replace("const RVTEC_TAB_LABELS={inicio:", "const RVTEC_TAB_LABELS={cadastroMaquina:'Cadastro Máquina',inicio:",1)
+          s=s.replace("const RVTEC_DEFAULT_ICONS={inicio:", "const RVTEC_DEFAULT_ICONS={cadastroMaquina:'＋',inicio:",1)
+          if 'id="cadastroMaquina"' not in s or marker not in s: raise SystemExit('Validação estrutural falhou.')
+          p.write_text(s)
+          PY
+          cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q 'id="cadastroMaquina"' "$PROJECT_DIR/app/src/main/assets/index.html"
-          grep -q 'id="maquinas"' "$PROJECT_DIR/app/src/main/assets/index.html"
+          grep -q 'id="rvtecMachineGrid"' "$PROJECT_DIR/app/src/main/assets/index.html"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
       - name: Compilar APK
         run: |
