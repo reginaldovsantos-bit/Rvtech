@@ -246,7 +246,63 @@ jobs:
               body_end=s.rfind('</body>')
               if body_end < 0: raise SystemExit('Fim do body não localizado para painel supervisor.')
               s=s[:body_end]+supervisor+'\\n'+s[body_end:]
-          p.write_text(s)
+          # Tarefa 8: remove somente o aviso redundante de máquinas paradas do topo.
+          # Tarefa 9: acabamento visual do painel, preservando cores, dados e fluxo das OS.
+          polish = r"""
+          <script id="rvtec-panel-polish">
+          (function(){
+            function cleanNotice(){
+              const root=document.getElementById('painelMaquinas');
+              if(!root) return;
+              root.querySelectorAll('*').forEach(el=>{
+                if(el.children.length===0){
+                  const t=(el.textContent||'').replace(/\s+/g,' ').trim();
+                  if(/máquina\(s\) parada\(s\)/i.test(t) && /verifique a aba máquinas/i.test(t)){
+                    const target=el.closest('.alert,.notice,.warning,.panel,[role="alert"]')||el;
+                    target.remove();
+                  }
+                }
+              });
+            }
+            function cleanLiteralNewlines(){
+              const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+              const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+              nodes.forEach(n=>{
+                if(/^(?:\\s|\\\\n|\\\\r)+$/.test(n.nodeValue||'')){
+                  if((n.nodeValue||'').includes('\\\\n') && (n.nodeValue||'').length<20) n.nodeValue='';
+                }
+              });
+            }
+            const style=document.createElement('style');
+            style.textContent=
+              '#painelMaquinas{padding-top:10px!important}'+
+              '#painelMaquinas>h2{font-size:clamp(25px,3vw,34px)!important;line-height:1.15!important;letter-spacing:-.5px;margin:8px 0 12px!important}'+
+              '#painelMaquinas>p,#painelMaquinas>.description{font-size:clamp(14px,1.5vw,18px)!important;line-height:1.5!important;color:var(--muted)!important;margin:0 0 18px!important}'+
+              '#painelMaquinas .rvtec-supervisor-summary{min-height:82px;border-radius:16px!important;box-shadow:0 5px 14px rgba(20,45,75,.10)!important;padding:14px 18px!important}'+
+              '#painelMaquinas .rvtec-supervisor-machine{border-radius:20px!important;min-height:205px!important;padding:18px 13px!important;gap:9px!important;box-shadow:0 7px 20px rgba(20,45,75,.16)!important;transition:transform .15s ease,box-shadow .15s ease}'+
+              '#painelMaquinas .rvtec-supervisor-machine-number{font-size:clamp(40px,5vw,62px)!important;letter-spacing:1px!important}'+
+              '#painelMaquinas .rvtec-supervisor-machine-type{letter-spacing:.4px!important}'+
+              '#painelMaquinas .rvtec-supervisor-status{font-size:12px!important;padding-top:9px!important;margin-top:3px!important}'+
+              '#painelMaquinas .rvtec-supervisor-tech,#painelMaquinas .rvtec-supervisor-specialty{line-height:1.35!important}'+
+              '#painelMaquinas .rvtec-supervisor-time{font-variant-numeric:tabular-nums!important}'+
+              '#painelMaquinas .rvtec-supervisor-card-grid{gap:16px!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))!important}'+
+              '#painelMaquinas .rvtec-supervisor-summary-grid{gap:14px!important}'+
+              '#painelMaquinas footer,#painelMaquinas .footer{margin-top:28px!important;color:var(--muted)!important;font-size:13px!important}'+
+              '@media(max-width:600px){#painelMaquinas .rvtec-supervisor-machine{min-height:190px!important}#painelMaquinas .rvtec-supervisor-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}}';
+            document.head.appendChild(style);
+            cleanNotice(); cleanLiteralNewlines();
+            const observer=new MutationObserver(()=>{cleanNotice();cleanLiteralNewlines();});
+            observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+          })();
+          </script>
+          """
+          if 'id="rvtec-panel-polish"' not in s:
+              if '</body>' not in s: raise SystemExit('Fim do body não localizado para acabamento do painel.')
+              body_end=s.rfind('</body>')
+              s=s[:body_end]+polish+'\n'+s[body_end:]
+          # Remove os escapes literais que estavam sendo inseridos entre os scripts.
+          s=s.replace("+'\\\\\\\\n'+s[body_end:]", "+'\\\\n'+s[body_end:]")
+                    p.write_text(s)
           PY
           cp /tmp/original/index.html "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q 'id="cadastroMaquina"' "$PROJECT_DIR/app/src/main/assets/index.html"
