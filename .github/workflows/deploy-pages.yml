@@ -60,6 +60,41 @@ jobs:
           if h.count('function rvtecRenderUnifiedMachineStates()') != 1:
             raise SystemExit("Esperada uma única função do painel.")
           print("Fonte RVTEC 1.8.7 validada; painel único, sem piscar.")
+          from html.parser import HTMLParser
+          import subprocess, tempfile
+          class Scripts(HTMLParser):
+            def __init__(self):
+              super().__init__()
+              self.current=None
+              self.parts=[]
+              self.scripts=[]
+            def handle_starttag(self, tag, attrs):
+              if tag.lower()=="script":
+                a=dict(attrs)
+                if "src" not in a and a.get("type","text/javascript").lower() in ("text/javascript","application/javascript","module"):
+                  self.current=[]
+                else:
+                  self.current=None
+            def handle_data(self, data):
+              if self.current is not None:
+                self.current.append(data)
+            def handle_endtag(self, tag):
+              if tag.lower()=="script" and self.current is not None:
+                self.scripts.append("".join(self.current))
+                self.current=None
+          parser=Scripts()
+          parser.feed(h)
+          checked=0
+          for i,code in enumerate(parser.scripts):
+            if not code.strip():
+              continue
+            with tempfile.NamedTemporaryFile("w",suffix=".js",encoding="utf-8") as tmp:
+              tmp.write(code);tmp.flush()
+              result=subprocess.run(["node","--check",tmp.name],capture_output=True,text=True)
+              if result.returncode:
+                raise SystemExit(f"JavaScript inline #{i+1} inválido:\\n{result.stderr}")
+            checked+=1
+          print(f"JavaScript inline validado: {checked} blocos.")
           PY
           echo "Fonte: $SOURCE"
 
