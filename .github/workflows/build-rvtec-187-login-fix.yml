@@ -1,0 +1,86 @@
+name: RVTEC 1.8.7 - corrigir login e gerar APK
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/build-rvtec-187-login-fix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Extrair fonte Android 1.8.7
+        run: |
+          set -euo pipefail
+          test -f RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip
+          mkdir -p /tmp/rvtec187
+          unzip -q RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip -d /tmp/rvtec187
+          PROJECT="$(find /tmp/rvtec187 -name settings.gradle -printf '%h\n' | head -1)"
+          test -n "$PROJECT"
+          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
+      - name: Aplicar correção de configuração Firebase no login
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, re, os
+          from pathlib import Path
+          root=Path(os.environ['PROJECT'])
+          html_path=root/'app/src/main/assets/index.html'
+          cfg_path=root/'app/google-services.json'
+          html=html_path.read_text(encoding='utf-8')
+          cfg=json.loads(cfg_path.read_text(encoding='utf-8'))
+          project=cfg['project_info']['project_id']
+          client=next(c for c in cfg['client'] if c['client_info']['android_client_info']['package_name']=='com.rvtec.manutencao')
+          api_key=client['api_key'][0]['current_key']
+          web_app=next((c for c in cfg['client'] if any(x.get('client_type')== '3' for x in c.get('oauth_client',[]))),None)
+          # A chave correta é a do mesmo projeto Android configurado no google-services.json.
+          html,n=re.subn(r"(const firebaseConfig\s*=\s*\{[^}]*?apiKey\s*:\s*['\"])[^'\"]+(['\"])",lambda m:m.group(1)+api_key+m.group(2),html,count=1)
+          if n != 1: raise SystemExit('Não foi possível localizar apiKey de firebaseConfig no HTML.')
+          extra={
+            'auth/operation-not-allowed':'Login por e-mail e senha não está habilitado no Firebase.',
+            'auth/invalid-api-key':'Chave de API do Firebase inválida.',
+            'auth/app-not-authorized':'Este aplicativo não está autorizado no projeto Firebase.',
+            'auth/unauthorized-domain':'Domínio não autorizado no Firebase Authentication.',
+            'permission-denied':'O Firebase recusou o acesso ao perfil. Verifique as regras do Firestore e o App Check.',
+            'unavailable':'Firebase indisponível no momento. Verifique a internet e tente novamente.'
+          }
+          if 'function firebaseError(e)' in html:
+            start=html.index('function firebaseError(e)')
+            end=html.find('\n',start)
+            if end<0: end=len(html)
+            old=html[start:end]
+            if 'auth/operation-not-allowed' not in old:
+              # Mantém as mensagens existentes e adiciona os diagnósticos que faltavam.
+              old=old.replace("const code=e?.code||'sem-código';", "Object.assign(map,"+json.dumps(extra,ensure_ascii=False)+");const code=e?.code||'sem-código';")
+              html=html[:start]+old+html[end:]
+          html_path.write_text(html,encoding='utf-8')
+          print('Firebase project:',project)
+          print('API key alinhada ao google-services.json; mensagens de diagnóstico do login verificadas.')
+          PY
+      - name: Compilar APK Android 1.8.7
+        run: |
+          set -euo pipefail
+          cd "$PROJECT"
+          gradle --no-daemon clean assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/output/RVTEC-1.8.7-LOGIN-CORRIGIDO-debug.apk"
+          cd "$GITHUB_WORKSPACE"
+          (cd "$PROJECT" && zip -qr "$GITHUB_WORKSPACE/output/RVTEC-1.8.7-FONTE-CORRIGIDA.zip" . -x '.gradle/*' 'app/build/*')
+          sha256sum output/*.apk | tee output/SHA256.txt
+      - name: Publicar APK e fonte corrigida
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.8.7-LOGIN-CORRIGIDO
+          path: output/*
+          if-no-files-found: error
+          retention-days: 14
