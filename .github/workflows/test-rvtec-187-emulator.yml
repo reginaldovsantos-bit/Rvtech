@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p test-output
-          gh run download 48724088286 --repo "${GITHUB_REPOSITORY}" --name RVTEC-1.8.7-PAINEL-MAQUINAS-APK --dir "${RUNNER_TEMP}/rvtec-apk"
+          gh run download 48935002623 --repo "${GITHUB_REPOSITORY}" --name RVTEC-1.8.7-PAINEL-QUADRADOS --dir "${RUNNER_TEMP}/rvtec-apk"
           APK="$(find "${RUNNER_TEMP}/rvtec-apk" -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           cp "$APK" test-output/RVTEC-1.8.7-PAINEL-MAQUINAS.apk
