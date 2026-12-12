@@ -103,3 +103,5 @@ path.write_text(source, encoding="utf-8")
 print("OK: três cartões quadrados aplicados; aviso antigo desativado; lógica de OS e estados mantida.")
 
 # Build Android 1.8.7: inclui carregamento seguro HTTPS do WebView para autenticação Firebase.
+
+# Rebuild após correção da dependência AndroidX WebKit.
