@@ -1238,84 +1238,7 @@ function rvtecGenerateMachineQr(machineId){
  if(!base64){box.innerHTML='<div class="empty">Não foi possível gerar o QR Code.</div>';return;}
  box.innerHTML=`<img alt="QR Code da máquina ${esc(m.name)}" src="data:image/png;base64,${base64}" style="width:min(72vw,280px);height:auto;background:#fff;padding:12px;border:1px solid var(--line);border-radius:12px"><div><b>${esc(m.name)}</b><br><small class="muted">ID ${esc(String(m.id))} • ${esc(m.code||'Sem patrimônio/código')}</small></div><div class="actions" style="justify-content:center"><button class="secondary" onclick="rvtecPrintMachineQr()">Imprimir QR Code</button></div>`;
 }
-function rvtecPrintMachineQr(){const box=$('rvtecMachineQrResult');if(!box)return;const img=box.querySelector('img');if(!img)return;const w=window.open('','_blank');if(!w)return alert('Permita abrir uma janela para imprimir o QR Code.');w.document.write('<html><head><title>QR Code RVTEC</title></head><body style="font-family:Arial;text-align:center;padding:24px"><h2>'+esc((db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId))?.name||'Máquina')+'</h2><img src="'+img.src+'" style="width:320px;height:320px">
-<style id="rvtec-panel-fixed-3-squares">
-#painelMaquinas .rvtec-unified-state-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
-#painelMaquinas .rvtec-panel-summary{min-height:112px;border-radius:15px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:850;box-shadow:0 5px 14px rgba(16,40,63,.10)}
-#painelMaquinas .rvtec-panel-summary span{font-size:clamp(13px,1.4vw,20px);line-height:1.2}
-#painelMaquinas .rvtec-panel-summary strong{font-size:clamp(32px,4vw,54px);line-height:1;font-weight:950}
-#painelMaquinas .rvtec-panel-summary.red{background:#d94a4a;color:#fff;border:2px solid #b92e35}
-#painelMaquinas .rvtec-panel-summary.yellow{background:#f2c542;color:#302400;border:2px solid #d4a51c}
-#painelMaquinas .rvtec-panel-summary.green{background:#31965c;color:#fff;border:2px solid #217747}
-#painelMaquinas .rvtec-panel-display{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-#painelMaquinas .rvtec-machine-square{min-width:0;min-height:330px;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 7px 18px rgba(16,40,63,.12);border:2px solid transparent}
-#painelMaquinas .rvtec-machine-square.red{background:#f5caca;border-color:#c83d43;color:#321719}
-#painelMaquinas .rvtec-machine-square.yellow{background:#ffedaa;border-color:#d9aa16;color:#332800}
-#painelMaquinas .rvtec-machine-square.green{background:#ccebd5;border-color:#26834c;color:#123b24}
-#painelMaquinas .rvtec-square-sector{padding:11px 10px;text-align:center;font-size:clamp(13px,1.2vw,18px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;background:rgba(0,0,0,.12)}
-#painelMaquinas .rvtec-square-number{font-size:clamp(48px,6vw,76px);line-height:1.05;text-align:center;font-weight:950;padding:8px 4px 10px;color:#152332}
-#painelMaquinas .rvtec-square-info{margin:0 10px 10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.58);display:grid;gap:8px;flex:1}
-#painelMaquinas .rvtec-square-info div{font-size:clamp(12px,1.05vw,15px);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-#painelMaquinas .rvtec-square-status{padding:12px 8px;text-align:center;font-size:clamp(13px,1.25vw,18px);font-weight:950;letter-spacing:.025em;background:rgba(0,0,0,.13)}
-#painelMaquinas .rvtec-square-empty{display:flex;flex:1;align-items:center;justify-content:center;text-align:center;padding:18px;font-weight:750;color:#46576a}
-#painelMaquinas .rvtec-square-pager{padding:7px;text-align:center;font-size:12px;font-weight:800;background:rgba(255,255,255,.28)}
-@media(max-width:700px){#painelMaquinas .rvtec-unified-state-grid{grid-template-columns:1fr;gap:10px}#painelMaquinas .rvtec-panel-summary{min-height:78px}#painelMaquinas .rvtec-panel-display{grid-template-columns:1fr}#painelMaquinas .rvtec-machine-square{min-height:270px}#painelMaquinas .rvtec-square-number{font-size:56px}}
-@media(min-width:701px){#painelMaquinas .rvtec-panel-display{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style>
-
-
-<script id="rvtec-panel-3-fixed-square-logic">
-window.rvtecPanelSquareIndex=window.rvtecPanelSquareIndex||{red:0,yellow:0,green:0};
-function rvtecRenderUnifiedMachineStates(){
- const host=document.getElementById('rvtecUnifiedMachineStates');if(!host||!window.db)return;
- const groups={red:[],yellow:[],green:[]};
- const allMachines=Array.isArray(db.machines)?db.machines:[];
- const identity=m=>{const raw=String(m?.code||m?.name||'').trim().toLocaleLowerCase('pt-BR'),digits=raw.match(/\\d+/);return digits?'num:'+digits[0]:'name:'+raw.replace(/\\s+/g,' ');};
- const stamp=o=>{const raw=o?.serviceEndAt||o?.finished||o?.startedAt||o?.serviceStartAt||o?.created||o?.createdAt||o?.date;const n=raw?new Date(raw).getTime():0;return Number.isFinite(n)?n:0;};
- const unique=typeof rvtecUniqueDashboardMachines==='function'?rvtecUniqueDashboardMachines():allMachines;
- unique.forEach(machine=>{
-  const ids=new Set(allMachines.filter(m=>identity(m)===identity(machine)).map(m=>String(m.id)));ids.add(String(machine.id));
-  const related=(db.orders||[]).filter(o=>ids.has(String(o.machine)));
-  const open=related.filter(o=>typeof rvtecOrderIsActive==='function'?rvtecOrderIsActive(o):o.status!=='Concluída').sort((a,b)=>stamp(b)-stamp(a));
-  let key='',order=null;
-  if(open.length){const started=open.filter(o=>typeof rvtecOrderIsAccepted==='function'&&rvtecOrderIsAccepted(o)).sort((a,b)=>stamp(b)-stamp(a));if(started.length){key='yellow';order=started[0];}else{key='red';order=open[0];}}
-  else{const closed=related.filter(o=>String(o.status||'').trim()==='Concluída').sort((a,b)=>stamp(b)-stamp(a));if(closed.length){key='green';order=closed[0];}}
-  if(key&&order)groups[key].push({machine,order});
- });
- const defs=[{key:'red',label:'AGUARDANDO',status:'AGUARDANDO ATENDIMENTO'},{key:'yellow',label:'EM ATENDIMENTO',status:'EM ATENDIMENTO'},{key:'green',label:'LIBERADAS',status:'LIBERADA'}];
- const escText=v=>typeof esc==='function'?esc(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const summary=defs.map(d=>'<article class="rvtec-panel-summary '+d.key+'"><span>'+d.label+'</span><strong>'+groups[d.key].length+'</strong></article>').join('');
- const squares=defs.map(d=>{
-  const list=groups[d.key].sort((a,b)=>stamp(b.order)-stamp(a.order));
-  if(!list.length)return '<article class="rvtec-machine-square '+d.key+'"><div class="rvtec-square-sector">RVTEC • MANUTENÇÃO</div><div class="rvtec-square-empty">Nenhuma máquina nesta situação</div><div class="rvtec-square-status">'+d.status+'</div></article>';
-  const index=(window.rvtecPanelSquareIndex[d.key]||0)%list.length;window.rvtecPanelSquareIndex[d.key]=index;
-  const {machine,order}=list[index],number=typeof rvtecMachineNumber==='function'?rvtecMachineNumber(machine):(machine.code||machine.name||'—');
-  const sector=machine.sector||machine.area||order.sector||'MANUTENÇÃO';
-  const os=String(order.id??'').slice(-5)||'—';
-  const specialty=order.specialty||order.specialtyAtAcceptance||order.area||'Não informada';
-  const tech=order.technician||order.assignee||order.finishedBy||'Não informado';
-  const opened=order.created||order.createdAt||order.date||'';
-  const started=order.startedAt||order.serviceStartAt||'';
-  const released=order.serviceEndAt||order.finished||order.updatedAt||'';
-  const dateVal=d.key==='red'?opened:(d.key==='yellow'?started:released);
-  const date=dateVal&&Number.isFinite(new Date(dateVal).getTime())?new Date(dateVal).toLocaleString('pt-BR'):'Não informado';
-  const elapsed=d.key==='yellow'&&started?(()=>{const mins=Math.max(0,Math.floor((Date.now()-new Date(started).getTime())/60000));return Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'min';})():'';
-  const info='<div>OS: #'+escText(os)+'</div><div>Especialidade: '+escText(specialty)+'</div>'+
-   (d.key==='red'?'<div>Aberta em: '+escText(date)+'</div><div>Técnico: '+escText(tech)+'</div>':
-   d.key==='yellow'?'<div>Técnico: '+escText(tech)+'</div><div>Início: '+escText(date)+'</div><div>Tempo: '+escText(elapsed)+'</div>':
-   '<div>Técnico: '+escText(tech)+'</div><div>Liberada em: '+escText(date)+'</div>');
-  return '<article class="rvtec-machine-square '+d.key+'"><div class="rvtec-square-sector">'+escText(sector)+'</div><div class="rvtec-square-number">'+escText(number)+'</div><div class="rvtec-square-info">'+info+'</div><div class="rvtec-square-status">'+d.status+'</div>'+(list.length>1?'<div class="rvtec-square-pager">'+(index+1)+' de '+list.length+' ordens • alternância automática</div>':'')+'</article>';
- }).join('');
- host.innerHTML=summary+'<div class="rvtec-panel-display">'+squares+'</div>';
-}
-if(!window.rvtecPanelSquareTimer){window.rvtecPanelSquareTimer=setInterval(()=>{
- const keys=['red','yellow','green'];let changed=false;
- keys.forEach(k=>{const host=document.getElementById('rvtecUnifiedMachineStates');if(!host)return;const cards=host.querySelectorAll('.rvtec-machine-square.'+k);const pager=host.querySelector('.rvtec-machine-square.'+k+' .rvtec-square-pager');if(pager){const m=pager.textContent.match(/de (\\d+) ordens/);if(m&&Number(m[1])>1){window.rvtecPanelSquareIndex[k]=(window.rvtecPanelSquareIndex[k]+1)%Number(m[1]);changed=true;}}});
- if(changed)rvtecRenderUnifiedMachineStates();
-},5000);}
-</script>
-
-</body></html>');w.document.close();w.focus();w.print();}
+function rvtecPrintMachineQr(){const box=$('rvtecMachineQrResult');if(!box)return;const img=box.querySelector('img');if(!img)return;const w=window.open('','_blank');if(!w)return alert('Permita abrir uma janela para imprimir o QR Code.');w.document.write('<html><head><title>QR Code RVTEC</title></head><body style="font-family:Arial;text-align:center;padding:24px"><h2>'+esc((db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId))?.name||'Máquina')+'</h2><img src="'+img.src+'" style="width:320px;height:320px"></body></html>');w.document.close();w.focus();w.print();}
 function rvtecScanMachineQr(){if(!window.RVTECNative||!RVTECNative.scanMachineQr)return alert('Leitura de QR Code disponível somente no aplicativo Android.');RVTECNative.scanMachineQr();}
 window.rvtecQrScanResult=function(value,error){if(error){if(error!=='Leitura cancelada.')alert(error);return;}const parts=String(value||'').split('|');if(parts.length!==3||parts[0]!=='RVTEC'||parts[1]!=='MACHINE'){alert('Este QR Code não pertence a uma máquina RVTEC.');return;}const m=(db.machines||[]).find(x=>String(x.id)===String(parts[2]));if(!m){alert('Máquina do QR Code não encontrada neste cadastro.');return;}rvtecOpenMachineDetails(m.id);};
 
@@ -1323,46 +1246,91 @@ function rvtecOpenMachineDetails(id){rvtecMachineGridScrollTop=window.scrollY||d
 function rvtecBackToMachineGrid(){rvtecSelectedMachineId=null;render();window.scrollTo({top:rvtecMachineGridScrollTop,behavior:'auto'});}
 
 function rvtecRenderUnifiedMachineStates(){
- const host=document.getElementById('rvtecUnifiedMachineStates');if(!host)return;
+ const host=document.getElementById('rvtecUnifiedMachineStates');
+ if(!host||typeof db==='undefined')return;
+ const all=Array.isArray(db.machines)?db.machines:[];
+ const unique=typeof rvtecUniqueDashboardMachines==='function'?rvtecUniqueDashboardMachines():all;
+ const identity=m=>{
+  const raw=String(m?.code||m?.name||'').trim().toLocaleLowerCase('pt-BR');
+  const digits=raw.match(/\\d+/);
+  return digits?'num:'+digits[0]:'name:'+raw.replace(/\\s+/g,' ');
+ };
+ const stamp=o=>{
+  const raw=o?.serviceEndAt||o?.finished||o?.startedAt||o?.serviceStartAt||o?.created||o?.createdAt||o?.date;
+  const n=raw?new Date(raw).getTime():0;
+  return Number.isFinite(n)?n:0;
+ };
  const groups={red:[],yellow:[],green:[]};
- const allMachines=Array.isArray(db.machines)?db.machines:[];
- const identity=m=>{const raw=String(m?.code||m?.name||'').trim().toLocaleLowerCase('pt-BR'),digits=raw.match(/\d+/);return digits?'num:'+digits[0]:'name:'+raw.replace(/\s+/g,' ');};
- const timestamp=o=>{const raw=o?.serviceEndAt||o?.finished||o?.startedAt||o?.serviceStartAt||o?.created||o?.createdAt||o?.date;const n=raw?new Date(raw).getTime():0;return Number.isFinite(n)?n:0;};
- const active=o=>rvtecOrderIsActive(o);
- const completed=o=>String(o?.status||'').trim()==='Concluída';
- const uniqueMachines=rvtecUniqueDashboardMachines();
- uniqueMachines.forEach(machine=>{
-  const ids=new Set(allMachines.filter(m=>identity(m)===identity(machine)).map(m=>String(m.id)));
+ unique.forEach(machine=>{
+  const ids=new Set(all.filter(m=>identity(m)===identity(machine)).map(m=>String(m.id)));
   ids.add(String(machine.id));
   const related=(db.orders||[]).filter(o=>ids.has(String(o.machine)));
-  const open=related.filter(active).sort((a,b)=>timestamp(b)-timestamp(a));
-  let order=null,key='';
+  const open=related.filter(o=>typeof rvtecOrderIsActive==='function'?rvtecOrderIsActive(o):!['Concluída','Cancelada','Concluido','Cancelado'].includes(String(o.status||'').trim())).sort((a,b)=>stamp(b)-stamp(a));
+  let key='',order=null;
   if(open.length){
-   const started=open.filter(o=>rvtecOrderIsAccepted(o)).sort((a,b)=>timestamp(b)-timestamp(a));
+   const started=open.filter(o=>typeof rvtecOrderIsAccepted==='function'?rvtecOrderIsAccepted(o):!!(o.startedAt||o.serviceStartAt)).sort((a,b)=>stamp(b)-stamp(a));
    if(started.length){key='yellow';order=started[0];}
    else{key='red';order=open[0];}
   }else{
-   const closed=related.filter(completed).sort((a,b)=>timestamp(b)-timestamp(a));
+   const closed=related.filter(o=>['Concluída','Concluido'].includes(String(o.status||'').trim())).sort((a,b)=>stamp(b)-stamp(a));
    if(closed.length){key='green';order=closed[0];}
   }
-  // Máquina sem OS não entra em LIBERADAS; a parada, sozinha, também não cria OS.
+  // Máquina sem OS concluída não é contada como liberada.
   if(key&&order)groups[key].push({machine,order});
  });
- const defs=[['red','OS abertas — aguardando atendimento'],['yellow','Em atendimento'],['green','Máquinas liberadas']];
- host.innerHTML=defs.map(([key,label])=>{
-  const list=groups[key].sort((a,b)=>timestamp(b.order)-timestamp(a.order));
-  const names=list.length?list.map(({machine,order})=>{
-   const os=String(order.id??'').slice(-5)||'—';
-   const specialty=order.specialty||order.specialtyAtAcceptance||order.area||'Especialidade não informada';
-   const technician=order.technician||order.assignee||order.finishedBy||'Não informado';
-   const dateValue=key==='red'?(order.created||order.createdAt||order.date):(key==='yellow'?(order.startedAt||order.serviceStartAt):(order.serviceEndAt||order.finished||order.updatedAt));
-   const date=dateValue&&Number.isFinite(new Date(dateValue).getTime())?new Date(dateValue).toLocaleString('pt-BR'):'Horário não informado';
-   const details=`<small>${esc('OS #'+os+' • '+specialty)}</small>${key!=='red'?`<small>Técnico: ${esc(technician)}</small>`:''}<small>${key==='red'?'Aberta em: ':key==='yellow'?'Início: ':'Liberada em: '}${esc(date)}</small>`;
-   const machineId=Number(machine.id);
-   return `<li><button type="button" onclick="tab('maquinas');rvtecOpenMachineDetails(${machineId})">${esc(rvtecMachineNumber(machine))} — ${esc(machine.name||'Máquina')}</button>${details}</li>`;
-  }).join(''):'<li class="muted">Nenhuma máquina</li>';
-  return `<article class="stat rvtec-dashboard-state-card rvtec-panel-state-${key}"><span class="rvtec-dashboard-card-title">${label}</span><strong>${list.length}</strong><ul class="rvtec-panel-machine-list">${names}</ul></article>`;
+ const defs=[
+  {key:'red',label:'AGUARDANDO',status:'AGUARDANDO ATENDIMENTO'},
+  {key:'yellow',label:'EM ATENDIMENTO',status:'EM ATENDIMENTO'},
+  {key:'green',label:'LIBERADAS',status:'LIBERADA'}
+ ];
+ const escText=v=>typeof esc==='function'?esc(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const summary=defs.map(d=>'<article class="rvtec-panel-summary '+d.key+'"><span>'+d.label+'</span><strong>'+groups[d.key].length+'</strong></article>').join('');
+ const cards=defs.map(d=>{
+  const list=groups[d.key].sort((a,b)=>stamp(b.order)-stamp(a.order));
+  if(!list.length)return '<article class="rvtec-machine-square '+d.key+'"><div class="rvtec-square-sector">RVTEC • MANUTENÇÃO</div><div class="rvtec-square-empty">Nenhuma máquina nesta situação</div><div class="rvtec-square-status">'+d.status+'</div></article>';
+  const index=(window.rvtecPanelSquareIndex[d.key]||0)%list.length;
+  window.rvtecPanelSquareIndex[d.key]=index;
+  const {machine,order}=list[index];
+  const number=typeof rvtecMachineNumber==='function'?rvtecMachineNumber(machine):(machine.code||machine.name||'—');
+  const sector=machine.sector||machine.area||order.sector||'MANUTENÇÃO';
+  const os=String(order.id??'').slice(-5)||'—';
+  const specialty=order.specialty||order.specialtyAtAcceptance||order.area||'Não informada';
+  const tech=order.technician||order.assignee||order.finishedBy||'Não informado';
+  const opened=order.created||order.createdAt||order.date||'';
+  const started=order.startedAt||order.serviceStartAt||'';
+  const released=order.serviceEndAt||order.finished||order.updatedAt||'';
+  const dateValue=d.key==='red'?opened:(d.key==='yellow'?started:released);
+  const date=dateValue&&Number.isFinite(new Date(dateValue).getTime())?new Date(dateValue).toLocaleString('pt-BR'):'Não informado';
+  const elapsed=d.key==='yellow'&&started?(()=>{
+   const mins=Math.max(0,Math.floor((Date.now()-new Date(started).getTime())/60000));
+   return Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'min';
+  })():'';
+  const info='<div>OS: #'+escText(os)+'</div><div>Especialidade: '+escText(specialty)+'</div>'+
+   (d.key==='red'?'<div>Aberta em: '+escText(date)+'</div><div>Técnico: '+escText(tech)+'</div>':
+   d.key==='yellow'?'<div>Técnico: '+escText(tech)+'</div><div>Início: '+escText(date)+'</div><div>Tempo: '+escText(elapsed)+'</div>':
+   '<div>Técnico: '+escText(tech)+'</div><div>Liberada em: '+escText(date)+'</div>');
+  return '<article class="rvtec-machine-square '+d.key+'"><div class="rvtec-square-sector">'+escText(sector)+'</div><div class="rvtec-square-number">'+escText(number)+'</div><div class="rvtec-square-info">'+info+'</div><div class="rvtec-square-status">'+d.status+'</div>'+(list.length>1?'<div class="rvtec-square-pager">'+(index+1)+' de '+list.length+' máquinas • alternância automática</div>':'')+'</article>';
  }).join('');
+ host.innerHTML=summary+'<div class="rvtec-panel-display">'+cards+'</div>';
+}
+window.rvtecPanelSquareIndex=window.rvtecPanelSquareIndex||{red:0,yellow:0,green:0};
+if(!window.rvtecPanelSquareTimer){
+ window.rvtecPanelSquareTimer=setInterval(()=>{
+  const host=document.getElementById('rvtecUnifiedMachineStates');
+  if(!host)return;
+  const keys=['red','yellow','green'];
+  let changed=false;
+  keys.forEach(key=>{
+   const pager=host.querySelector('.rvtec-machine-square.'+key+' .rvtec-square-pager');
+   if(!pager)return;
+   const match=pager.textContent.match(/de (\\d+) máquinas/);
+   if(match&&Number(match[1])>1){
+    window.rvtecPanelSquareIndex[key]=(window.rvtecPanelSquareIndex[key]+1)%Number(match[1]);
+    changed=true;
+   }
+  });
+  if(changed)rvtecRenderUnifiedMachineStates();
+ },5000);
 }
 
 function rvtecRenderMachineOverview(){
@@ -2729,4 +2697,33 @@ function rvtecDashboardCloseOrder(id){const o=(db.orders||[]).find(x=>String(x.i
 @media(min-width:650px){.rvtec-unified-state-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rvtec-panel-machine-list{grid-column:1/-1}}
 </style>
 
+<style id="rvtec-panel-approved-187">
+#painelMaquinas .rvtec-unified-state-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+#painelMaquinas .rvtec-panel-summary{min-width:0;min-height:70px;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:5px;font-weight:850;box-shadow:none}
+#painelMaquinas .rvtec-panel-summary span{font-size:clamp(10px,2.6vw,15px);line-height:1.15}
+#painelMaquinas .rvtec-panel-summary strong{font-size:clamp(23px,5vw,34px);line-height:1;font-weight:950}
+#painelMaquinas .rvtec-panel-summary.red{background:#d94a4a;color:#fff;border:1px solid #b92e35}
+#painelMaquinas .rvtec-panel-summary.yellow{background:#f2c542;color:#302400;border:1px solid #d4a51c}
+#painelMaquinas .rvtec-panel-summary.green{background:#31965c;color:#fff;border:1px solid #217747}
+#painelMaquinas .rvtec-panel-display{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#painelMaquinas .rvtec-machine-square{min-width:0;min-height:190px;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:none;border:1px solid transparent;animation:none!important;filter:none!important}
+#painelMaquinas .rvtec-machine-square.red{background:#f5caca;border-color:#c83d43;color:#321719}
+#painelMaquinas .rvtec-machine-square.yellow{background:#ffedaa;border-color:#d9aa16;color:#332800}
+#painelMaquinas .rvtec-machine-square.green{background:#ccebd5;border-color:#26834c;color:#123b24}
+#painelMaquinas .rvtec-square-sector{padding:7px 6px;text-align:center;font-size:11px;font-weight:900;letter-spacing:.03em;text-transform:uppercase;background:rgba(0,0,0,.10)}
+#painelMaquinas .rvtec-square-number{font-size:clamp(30px,7vw,46px);line-height:1;text-align:center;font-weight:950;padding:10px 3px 7px;color:#152332}
+#painelMaquinas .rvtec-square-info{margin:0 7px 7px;padding:8px;border-radius:8px;background:rgba(255,255,255,.58);display:grid;gap:5px;flex:1}
+#painelMaquinas .rvtec-square-info div{font-size:11px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#painelMaquinas .rvtec-square-status{padding:8px 5px;text-align:center;font-size:11px;font-weight:950;background:rgba(0,0,0,.10)}
+#painelMaquinas .rvtec-square-empty{display:flex;flex:1;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:11px;font-weight:750;color:#46576a}
+#painelMaquinas .rvtec-square-pager{padding:5px;text-align:center;font-size:10px;font-weight:800;background:rgba(255,255,255,.28)}
+#painelMaquinas .rvtec-panel-summary,#painelMaquinas .rvtec-machine-square{animation:none!important;transition:none!important}
+@media(max-width:700px){
+ #painelMaquinas .rvtec-unified-state-grid{gap:7px}
+ #painelMaquinas .rvtec-panel-summary{min-height:58px;padding:7px}
+ #painelMaquinas .rvtec-panel-display{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #painelMaquinas .rvtec-machine-square{min-height:175px}
+ #painelMaquinas .rvtec-square-number{font-size:clamp(28px,9vw,40px)}
+}
+</style>
 </body></html>
