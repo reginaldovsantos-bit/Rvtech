@@ -6,7 +6,6 @@ on:
     paths:
       - ".github/workflows/build-rvtec-187-square.yml"
       - "scripts/apply_rvtec_187_square_panel.py"
-      - "scripts/fix_webview_firebase.py"
 
 permissions:
   contents: read
@@ -44,7 +43,6 @@ jobs:
           test -f "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q "rvtecUniqueDashboardMachines" "$PROJECT_DIR/app/src/main/assets/index.html"
           python3 scripts/apply_rvtec_187_square_panel.py "$PROJECT_DIR/app/src/main/assets/index.html"
-          python3 scripts/fix_webview_firebase.py "$PROJECT_DIR"
           grep -q "rvtec-panel-three-square-cards" "$PROJECT_DIR/app/src/main/assets/index.html"
           grep -q "function rvtecRenderMachineStopAlert" "$PROJECT_DIR/app/src/main/assets/index.html"
           sha256sum "$PROJECT_DIR/app/src/main/assets/index.html"
