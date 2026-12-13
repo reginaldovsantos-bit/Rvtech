@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip"
+      - "RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LOGIN-FIX.zip"
       - ".github/workflows/build-rvtec-187-selected.yml"
 
 permissions:
@@ -37,9 +37,9 @@ jobs:
 
       - name: Extrair a fonte selecionada
         run: |
-          test -s RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip
+          test -s RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LOGIN-FIX.zip
           mkdir -p /tmp/rvtec-selected
-          unzip -q RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip -d /tmp/rvtec-selected
+          unzip -q RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LOGIN-FIX.zip -d /tmp/rvtec-selected
           PROJECT_DIR=/tmp/rvtec-selected/recovered-187
           test -f "$PROJECT_DIR/settings.gradle"
           test -f "$PROJECT_DIR/app/build.gradle"
@@ -51,6 +51,15 @@ jobs:
           cd "$PROJECT_DIR"
           python3 -m py_compile scripts/validate_rvtec.py
           python3 scripts/validate_rvtec.py
+          python3 - <<'PY'
+          import re, pathlib
+          html = pathlib.Path('app/src/main/assets/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script\\s*>', html, re.S | re.I)
+          for i, script in enumerate(scripts):
+              if script.strip():
+                  pathlib.Path(f'/tmp/rvtec-inline-{i}.js').write_text(script)
+          PY
+          for js in /tmp/rvtec-inline-*.js; do node --check "$js"; done
 
       - name: Compilar APK Debug
         run: |
