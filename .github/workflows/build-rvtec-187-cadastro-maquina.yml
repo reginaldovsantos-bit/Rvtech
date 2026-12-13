@@ -54,6 +54,12 @@ jobs:
           s=s.replace(old,new,1)
           if "stop.status='Finalizada'" not in s: raise SystemExit('Falha na validação da finalização da parada.')
           p.write_text(s,encoding='utf-8')
+          # Ajustes visuais 1 e 2: três indicadores quadrados, iguais e lado a lado.
+          css = """\n<style id=\"rvtec-187-status-squares\">\n#painelMaquinas .rvtec-unified-state-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}\n#painelMaquinas .rvtec-dashboard-state-card{aspect-ratio:1/1;min-width:0;min-height:0!important;padding:10px 6px!important;border-radius:12px!important;display:flex!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:5px;box-shadow:none!important}\n#painelMaquinas .rvtec-dashboard-state-card .rvtec-dashboard-card-title{font-size:clamp(10px,2.8vw,13px);font-weight:800;line-height:1.2;overflow-wrap:anywhere}\n#painelMaquinas .rvtec-dashboard-state-card>strong{font-size:clamp(24px,7vw,34px);line-height:1.05;text-align:center}\n#painelMaquinas .rvtec-dashboard-state-card .rvtec-panel-machine-list{display:none!important}\n#painelMaquinas .rvtec-panel-state-red{background:#c62828!important;border:1px solid #a51f1f!important;color:#fff!important}\n#painelMaquinas .rvtec-panel-state-red .rvtec-dashboard-card-title,#painelMaquinas .rvtec-panel-state-red>strong{color:#fff!important}\n#painelMaquinas .rvtec-panel-state-yellow{background:#f2c94c!important;border:1px solid #d6a514!important;color:#332600!important}\n#painelMaquinas .rvtec-panel-state-yellow .rvtec-dashboard-card-title,#painelMaquinas .rvtec-panel-state-yellow>strong{color:#332600!important}\n#painelMaquinas .rvtec-panel-state-green{background:#239b62!important;border:1px solid #16794b!important;color:#fff!important}\n#painelMaquinas .rvtec-panel-state-green .rvtec-dashboard-card-title,#painelMaquinas .rvtec-panel-state-green>strong{color:#fff!important}\n@media(max-width:340px){#painelMaquinas .rvtec-unified-state-grid{gap:5px}#painelMaquinas .rvtec-dashboard-state-card{padding:7px 3px!important}}\n</style>\n"""
+          if 'id="rvtec-187-status-squares"' not in s:
+              s=s.replace('</head>', css + '</head>', 1)
+          if 'id="rvtec-187-status-squares"' not in s: raise SystemExit('Falha ao aplicar os indicadores quadrados.')
+          p.write_text(s,encoding='utf-8')
           PY
           grep -q "stop.status='Finalizada'" "$PROJECT_DIR/app/src/main/assets/index.html"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
