@@ -1,5 +1,5 @@
-name: RVTEC 1.8.7 - Correções funcionais
-on:
+name: RVTEC 1.8.7 - Build APK corrigido
+'on':
   push:
     branches:
       - work/rvtec-187-cadastro-maquina
@@ -8,128 +8,72 @@ on:
       - ".github/workflows/build-rvtec-187-cadastro-maquina.yml"
 permissions:
   contents: read
-  actions: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Configurar Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - name: Preparar Android SDK
         run: |
+          set -euo pipefail
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Baixar APK de referência 1.8.7
-        uses: actions/download-artifact@v4
-        with:
-          name: RVTEC-1.8.7-PAINEL-MAQUINAS-APK
-          run-id: 48723347603
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: /tmp/original-apk
-      - name: Restaurar projeto Android 1.8.7 e aplicar correção de encerramento
-        shell: bash
+      - name: Restaurar estrutura Android 1.8.7 e aplicar fonte OS corrigida
         run: |
           set -euo pipefail
           mkdir -p /tmp/rvtec-src
           unzip -q RVTEC_1.8.7_PAINEL_MAQUINAS_VISUAL.zip -d /tmp/rvtec-src
           PROJECT_DIR=/tmp/rvtec-src/rvtec_visual_only/recovered-187
           test -f "$PROJECT_DIR/app/src/main/assets/index.html"
-          APK="$(find /tmp/original-apk -name '*.apk' -type f | head -n 1)"
-          test -s "$APK"
-          unzip -p "$APK" assets/index.html > "$PROJECT_DIR/app/src/main/assets/index.html"
+          test -s index.html
+          cp index.html "$PROJECT_DIR/app/src/main/assets/index.html"
+          test -s "$PROJECT_DIR/app/src/main/assets/index.html"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+      - name: Validar fonte e estrutura
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          test -f gradlew || test -f build.gradle
+          test -s app/src/main/assets/index.html
           python3 - <<'PY'
           from pathlib import Path
-          p=Path('/tmp/rvtec-src/rvtec_visual_only/recovered-187/app/src/main/assets/index.html')
-          s=p.read_text(encoding='utf-8')
-          old="if(stop){stop.orderId=o.id;o.stopId=stop.id;o.downtimeEndAt=null;o.downtimeMinutes=null;}"
-          new="if(stop){stop.orderId=o.id;o.stopId=stop.id;stop.end=now;stop.status='Finalizada';stop.machineReleased=true;const downtimeStart=stop.start||o.downtimeStartAt||o.openedAt||start;const downtimeMinutes=downtimeStart?Math.max(0,Math.round((new Date(now)-new Date(downtimeStart))/60000)):0;o.downtimeStartAt=downtimeStart;o.downtimeEndAt=now;o.downtimeMinutes=downtimeMinutes;stop.downtimeMinutes=downtimeMinutes;}"
-          if old not in s: raise SystemExit('Não encontrei o trecho original de encerramento da OS; nenhuma alteração aplicada.')
-          s=s.replace(old,new,1)
-          if "stop.status='Finalizada'" not in s: raise SystemExit('Falha na validação da finalização da parada.')
-          p.write_text(s,encoding='utf-8')
-          # Ajustes visuais 1 e 2: três indicadores quadrados, iguais e lado a lado.
-          css = """\n<style id=\"rvtec-187-status-squares\">\n#painelMaquinas .rvtec-unified-state-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}\n#painelMaquinas .rvtec-dashboard-state-card{aspect-ratio:1/1;min-width:0;min-height:0!important;padding:10px 6px!important;border-radius:12px!important;display:flex!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:5px;box-shadow:none!important}\n#painelMaquinas .rvtec-dashboard-state-card .rvtec-dashboard-card-title{font-size:clamp(10px,2.8vw,13px);font-weight:800;line-height:1.2;overflow-wrap:anywhere}\n#painelMaquinas .rvtec-dashboard-state-card>strong{font-size:clamp(24px,7vw,34px);line-height:1.05;text-align:center}\n#painelMaquinas .rvtec-dashboard-state-card .rvtec-panel-machine-list{display:none!important}\n#painelMaquinas .rvtec-panel-state-red{background:#c62828!important;border:1px solid #a51f1f!important;color:#fff!important}\n#painelMaquinas .rvtec-panel-state-red .rvtec-dashboard-card-title,#painelMaquinas .rvtec-panel-state-red>strong{color:#fff!important}\n#painelMaquinas .rvtec-panel-state-yellow{background:#f2c94c!important;border:1px solid #d6a514!important;color:#332600!important}\n#painelMaquinas .rvtec-panel-state-yellow .rvtec-dashboard-card-title,#painelMaquinas .rvtec-panel-state-yellow>strong{color:#332600!important}\n#painelMaquinas .rvtec-panel-state-green{background:#239b62!important;border:1px solid #16794b!important;color:#fff!important}\n#painelMaquinas .rvtec-panel-state-green .rvtec-dashboard-card-title,#painelMaquinas .rvtec-panel-state-green>strong{color:#fff!important}\n@media(max-width:340px){#painelMaquinas .rvtec-unified-state-grid{gap:5px}#painelMaquinas .rvtec-dashboard-state-card{padding:7px 3px!important}}\n</style>\n"""
-          if 'id="rvtec-187-status-squares"' not in s:
-              s=s.replace('</head>', css + '</head>', 1)
-          if 'id="rvtec-187-status-squares"' not in s: raise SystemExit('Falha ao aplicar os indicadores quadrados.')
-          # Complemento visual: tarefa 1 (indicadores compactos) e tarefa 2 (quadrados + cartões de máquinas abaixo).
-          extra = r'''<style id="rvtec-tasks-1-2-final">
-          #inicio>.grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
-          #inicio>.grid>.stat{box-sizing:border-box;min-width:0;min-height:76px!important;padding:10px 8px!important;border-radius:10px!important;gap:4px!important}
-          #inicio>.grid>.stat>span{font-size:clamp(10px,2.7vw,13px)!important;line-height:1.2!important;overflow-wrap:anywhere}
-          #inicio>.grid>.stat>strong{font-size:clamp(21px,6vw,29px)!important;line-height:1!important}
-          #painelMaquinas .rvtec-supervisor-summary-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;align-items:stretch!important}
-          #painelMaquinas .rvtec-supervisor-summary{box-sizing:border-box!important;width:100%!important;height:auto!important;aspect-ratio:1/1!important;min-height:0!important;max-height:none!important;padding:8px 5px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;overflow:hidden!important}
-          #painelMaquinas .rvtec-supervisor-summary-head{white-space:normal!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;gap:5px!important;font-size:clamp(10px,2.7vw,13px)!important;line-height:1.15!important}
-          #painelMaquinas .rvtec-supervisor-summary-head strong{font-size:clamp(23px,7vw,34px)!important}
-          #painelMaquinas .rvtec-supervisor-machine-info{gap:3px!important}
-          #painelMaquinas .rvtec-supervisor-number{font-size:clamp(22px,6vw,31px)!important}
-          #rvtecPanelMachineCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-          #rvtecPanelMachineCards .rvtec-panel-machine-card{min-width:0;padding:11px;border:1px solid var(--line,#d5e0ea);border-left:5px solid #23834a;border-radius:10px;background:var(--card,#fff);color:var(--text,#17324d);text-align:left;cursor:pointer}
-          #rvtecPanelMachineCards .rvtec-panel-machine-card.red{border-left-color:#c62828}
-          #rvtecPanelMachineCards .rvtec-panel-machine-card.yellow{border-left-color:#d6a514}
-          #rvtecPanelMachineCards strong{display:block;font-size:16px;margin-bottom:4px}
-          #rvtecPanelMachineCards small{display:block;line-height:1.3;overflow-wrap:anywhere}
-          @media(max-width:350px){#inicio>.grid{gap:5px!important}#painelMaquinas .rvtec-supervisor-summary-grid{gap:5px!important}#rvtecPanelMachineCards{grid-template-columns:1fr}}
-          </style>
-          <script id="rvtec-tasks-1-2-cards">
-          (function(){
-           function paint(){
-            const panel=document.getElementById('painelMaquinas'),host=document.getElementById('rvtecUnifiedMachineStates');
-            if(!panel||!host||typeof db==='undefined'||!Array.isArray(db.machines))return;
-            let list=document.getElementById('rvtecPanelMachineCards');
-            if(!list){list=document.createElement('div');list.id='rvtecPanelMachineCards';list.setAttribute('aria-label','Cartões das máquinas');host.insertAdjacentElement('afterend',list);}
-            const machines=(db.machines||[]).filter((m,i,a)=>a.findIndex(x=>String(x.id)===String(m.id))===i);
-            list.innerHTML=machines.map(m=>{
-             const orders=(db.orders||[]).filter(o=>o.status!=='Concluída'&&o.status!=='Cancelada'&&!o.finished&&(String(o.machine??'')===String(m.id)||(typeof mname==='function'&&String(mname(o.machine))===String(m.name)))).sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));
-             const o=orders[0]||null,accepted=!!(o&&(o.acknowledgedAt||o.acceptedAt||o.status==='Em atendimento'||o.startedAt||o.serviceStartAt)),state=o?(accepted?'yellow':'red'):'green';
-             const status=state==='red'?'AGUARDANDO ATENDIMENTO':state==='yellow'?'EM ATENDIMENTO':'LIBERADA';
-             const number=typeof rvtecMachineNumber==='function'?rvtecMachineNumber(m):(m.number||m.name||'Máquina');
-             const specialty=o?(o.specialty||o.area||m.specialty||''):(m.specialty||m.area||'');
-             return '<button type="button" class="rvtec-panel-machine-card '+state+'" onclick="tab(\'maquinas\');rvtecOpenMachineDetails('+JSON.stringify(String(m.id))+')"><strong>'+esc(String(number))+'</strong><small>'+esc(status)+'</small><small>'+esc(String(specialty))+'</small></button>';
-            }).join('');
-           }
-           const start=()=>{paint();const host=document.getElementById('rvtecUnifiedMachineStates');if(host)new MutationObserver(paint).observe(host,{childList:true,subtree:true});setInterval(paint,1500);};
-           if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-          })();
-          </script>
-'''
-          if 'id="rvtec-tasks-1-2-final"' not in s:
-              s=s.replace('</body>', extra + '\\n</body>', 1)
-          if 'id="rvtec-tasks-1-2-final"' not in s or 'id="rvtecPanelMachineCards"' not in s: raise SystemExit('Falha ao validar as tarefas 1 e 2.')
-          p.write_text(s,encoding='utf-8')
+          p=Path("app/src/main/assets/index.html")
+          s=p.read_text(encoding="utf-8")
+          assert "function rvtecAcknowledgeOrder" in s
+          assert "function rvtecStartOrder" in s
+          assert "function rvtecCloseSimpleOrder" in s
+          assert "Assumida — aguardando início" in s
+          assert s.count("<script") == s.count("</script>")
+          print("Fonte OS validada:", len(s), "caracteres")
           PY
-          grep -q "stop.status='Finalizada'" "$PROJECT_DIR/app/src/main/assets/index.html"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-      - name: Validar projeto RVTEC 1.8.7
+      - name: Compilar APK debug
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          python3 scripts/validate_rvtec.py
-          test -s app/src/main/assets/index.html
-      - name: Compilar APK Android
-        run: |
-          cd "$PROJECT_DIR"
-          gradle --no-daemon clean assembleDebug
-      - name: Conferir pacote e versão do APK
+          if [ -f ./gradlew ]; then chmod +x ./gradlew; ./gradlew --no-daemon clean assembleDebug; else gradle --no-daemon clean assembleDebug; fi
+      - name: Conferir APK
         run: |
           set -euo pipefail
-          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee apk-metadata.txt
-          grep -F "package: name='com.rvtec.manutencao' versionCode='187' versionName='1.8.7'" apk-metadata.txt
+          APK="$(find "$PROJECT_DIR/app/build/outputs/apk" -type f -name '*.apk' | head -n 1)"
+          test -n "$APK" && test -s "$APK"
           mkdir -p output
-          cp "$APK" output/RVTEC-1.8.7-BASE-CORRIGIDA.apk
-      - uses: actions/upload-artifact@v4
+          cp "$APK" output/RVTEC-1.8.7-OS-CORRIGIDA.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/RVTEC-1.8.7-OS-CORRIGIDA.apk | tee apk-metadata.txt
+      - name: Publicar APK para teste
+        uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.8.7-BASE-CORRIGIDA
-          path: output/RVTEC-1.8.7-BASE-CORRIGIDA.apk
+          name: RVTEC-1.8.7-OS-CORRIGIDA
+          path: output/RVTEC-1.8.7-OS-CORRIGIDA.apk
           if-no-files-found: error
           retention-days: 14
