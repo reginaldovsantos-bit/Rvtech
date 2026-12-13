@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "RVTEC-1.8.7-FONTE-TAREFAS-1-E-2.zip"
+      - "RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip"
       - ".github/workflows/build-rvtec-187-selected.yml"
 
 permissions:
@@ -37,9 +37,9 @@ jobs:
 
       - name: Extrair a fonte selecionada
         run: |
-          test -s RVTEC-1.8.7-FONTE-TAREFAS-1-E-2.zip
+          test -s RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip
           mkdir -p /tmp/rvtec-selected
-          unzip -q RVTEC-1.8.7-FONTE-TAREFAS-1-E-2.zip -d /tmp/rvtec-selected
+          unzip -q RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip -d /tmp/rvtec-selected
           PROJECT_DIR=/tmp/rvtec-selected/recovered-187
           test -f "$PROJECT_DIR/settings.gradle"
           test -f "$PROJECT_DIR/app/build.gradle"
