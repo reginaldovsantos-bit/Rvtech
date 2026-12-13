@@ -54,7 +54,7 @@ jobs:
           python3 - <<'PY'
           import re, pathlib
           html = pathlib.Path('app/src/main/assets/index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script\\s*>', html, re.S | re.I)
+          scripts = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script\s*>', html, re.S | re.I)
           for i, script in enumerate(scripts):
               if script.strip():
                   pathlib.Path(f'/tmp/rvtec-inline-{i}.js').write_text(script)
