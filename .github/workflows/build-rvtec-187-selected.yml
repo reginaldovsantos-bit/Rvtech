@@ -53,6 +53,11 @@ jobs:
           from pathlib import Path
           p = Path('app/src/main/assets/index.html')
           s = p.read_text(encoding='utf-8')
+          broken_qr = 'style="width:320px;height:320px">\\n</body></html>'
+          fixed_qr = 'style="width:320px;height:320px"></body></html>'
+          if broken_qr not in s:
+              raise SystemExit('Não encontrei a quebra de linha inválida na impressão do QR; abortando patch.')
+          s = s.replace(broken_qr, fixed_qr, 1)
           old = "if(!window.RVTEC_HTML_PREVIEW)firebase.appCheck().activate(rvtecNativeAppCheckProvider,true);"
           new = "try{if(!window.RVTEC_HTML_PREVIEW)firebase.appCheck().activate(rvtecNativeAppCheckProvider,true);}catch(appCheckInitError){console.error('RVTEC App Check não inicializou; mantendo autenticação disponível:',appCheckInitError);window.rvtecAppCheckInitError=appCheckInitError;}"
           if old not in s:
