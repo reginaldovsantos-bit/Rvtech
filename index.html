@@ -117,6 +117,26 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 @media(max-width:650px){nav{padding:9px 10px!important;gap:5px!important}nav button{padding:9px 11px!important;font-size:12px!important}}
 </style>
 
+<style id="rvtec-tasks-1-2">
+/* Tarefa 1: compactar somente os três indicadores de situação no Painel geral. */
+#inicio #homeStoppedCard,#inicio #homeServiceCard,#inicio #homeProductionCard{padding:9px 11px!important;min-height:0!important;gap:4px!important}
+#inicio #homeStoppedCard>span,#inicio #homeServiceCard>span,#inicio #homeProductionCard>span{font-size:12px;line-height:1.2}
+#inicio #homeStoppedCard>strong,#inicio #homeServiceCard>strong,#inicio #homeProductionCard>strong{font-size:25px;line-height:1.05}
+#inicio .home-status-details{font-size:10px;line-height:1.2;max-height:38px;overflow:auto;margin-top:2px}
+/* Tarefa 2: três cartões quadrados, lado a lado, sem duplicar listagens. */
+#rvtecUnifiedMachineStates .rvtec-unified-state-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+#rvtecUnifiedMachineStates .rvtec-state-card{box-sizing:border-box;aspect-ratio:1/1;min-width:0;min-height:0;padding:9px 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;overflow:hidden;border:1px solid transparent}
+#rvtecUnifiedMachineStates .rvtec-state-card.red{background:#c62828;color:#fff;border-color:#a51f1f}
+#rvtecUnifiedMachineStates .rvtec-state-card.yellow{background:#f2c94c;color:#332600;border-color:#d6a514}
+#rvtecUnifiedMachineStates .rvtec-state-card.green{background:#239b62;color:#fff;border-color:#16794b}
+#rvtecUnifiedMachineStates .rvtec-state-title{font-size:clamp(9px,2.5vw,12px);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+#rvtecUnifiedMachineStates .rvtec-state-count{font-size:clamp(23px,6.5vw,32px);font-weight:900;line-height:1.05;margin:5px 0}
+#rvtecUnifiedMachineStates .rvtec-state-machines{width:100%;min-height:0;overflow:auto;font-size:10px;line-height:1.2;text-align:left}
+#rvtecUnifiedMachineStates .rvtec-state-machine{padding:3px 0;border-top:1px solid currentColor;overflow-wrap:anywhere}
+#rvtecUnifiedMachineStates .rvtec-state-machine strong{display:block;font-size:10px}
+#rvtecUnifiedMachineStates .rvtec-state-empty{font-size:10px;opacity:.85;margin-top:4px}
+@media(max-width:340px){#rvtecUnifiedMachineStates .rvtec-unified-state-grid{gap:5px}#rvtecUnifiedMachineStates .rvtec-state-card{padding:7px 4px}}
+</style>
 </head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
@@ -635,6 +655,36 @@ function saveMachineEdit(id){let m=db.machines.find(x=>x.id===id);if(!m)return;l
 function deleteMachine(id){let m=db.machines.find(x=>x.id===id);if(!m)return;if(!confirm(`Excluir a máquina ${m.name}? O histórico de paradas, ordens e diagnósticos será preservado.`))return;db.machines=db.machines.filter(x=>x.id!==id);save()}
 function addMachine(){let name=$('mName').value.trim(),hours=Number($('mHoursDay').value);if(!name)return alert('Informe o nome da máquina.');if(!hours||hours<1||hours>24)return alert('Informe as horas programadas por dia (de 1 a 24).');db.machines.push({id:Date.now(),name,sector:$('mSector').value,code:$('mCode').value,owner:$('mOwner').value,kgH:Math.max(0,Number($('mKgH').value)||0),hoursDay:hours});['mName','mSector','mCode','mOwner','mKgH'].forEach(x=>$(x).value='');$('mHoursDay').value='24';save()}
 function shiftFor(value){let d=new Date(value),mins=d.getHours()*60+d.getMinutes();if(mins>=390&&mins<870)return '1º turno (06:30–14:30)';if(mins>=870&&mins<1350)return '2º turno (14:30–22:30)';return '3º turno (22:30–06:30)'}
+function rvtecRenderUnifiedMachineStates(){
+ const host=$('rvtecUnifiedMachineStates');if(!host)return;
+ const machines=Array.isArray(db.machines)?db.machines:[];
+ const activeOrders=(db.orders||[]).filter(o=>!['Concluída','Cancelada'].includes(o.status)&&!o.finished);
+ const openStops=(db.stops||[]).filter(st=>!st.end);
+ const stateByMachine=new Map();
+ // Uma máquina aparece em apenas uma categoria; a OS ativa define se aguarda ou já foi assumida.
+ machines.forEach(m=>{
+  const key=String(m.id);
+  const order=activeOrders.find(o=>String(o.machine)===key);
+  const stop=openStops.find(st=>String(st.machine)===key);
+  if(order||stop){
+   const accepted=!!(order&&(order.acknowledgedAt||order.acceptedAt||order.startedAt||order.serviceStartAt));
+   stateByMachine.set(key,{machine:m,state:accepted?'yellow':'red',specialty:order?.specialty||order?.area||stop?.specialty||m.specialty||m.area||'',technician:order?.startedBy||order?.acceptedBy||order?.assignee||order?.assignedTechnicianName||stop?.owner||''});
+  }
+ });
+ const groups=[
+  {key:'red',title:'AGUARDANDO',items:machines.filter(m=>stateByMachine.get(String(m.id))?.state==='red')},
+  {key:'yellow',title:'EM ATENDIMENTO',items:machines.filter(m=>stateByMachine.get(String(m.id))?.state==='yellow')},
+  {key:'green',title:'LIBERADAS',items:machines.filter(m=>!stateByMachine.has(String(m.id)))}
+ ];
+ host.innerHTML='<div class="rvtec-unified-state-grid">'+groups.map(g=>{
+  const rows=g.items.map(m=>{
+   const info=stateByMachine.get(String(m.id));
+   const extra=info?[info.specialty,info.technician].filter(Boolean).join(' • '):'';
+   return '<div class="rvtec-state-machine"><strong>'+esc(m.name||('Máquina '+m.id))+'</strong>'+(extra?'<span>'+esc(extra)+'</span>':'')+'</div>';
+  }).join('');
+  return '<section class="rvtec-state-card '+g.key+'"><div class="rvtec-state-title">'+g.title+'</div><div class="rvtec-state-count">'+g.items.length+'</div><div class="rvtec-state-machines">'+(rows||'<div class="rvtec-state-empty">Nenhuma máquina</div>')+'</div></section>';
+ }).join('')+'</div>';
+}
 function rvtecRenderMachineStopAlert(){
  const open=(db.stops||[]).filter(x=>!x.end);
  const navBtn=document.querySelector('nav button[data-tab="maquinas"]');
@@ -805,7 +855,7 @@ $('reliabilitySummary').innerHTML=kpis.length?`<table><tr><th>Máquina</th><th>M
 
 let recent=[...db.stops.slice(0,3).map(s=>`Parada: ${mname(s.machine)} — ${s.cause}`),...db.orders.slice(0,2).map(o=>`OS: ${mname(o.machine)} — ${o.status}`)].slice(0,5);
 $('recent').innerHTML=recent.length?recent.map(x=>`• ${esc(x)}`).join('<br>'):'Nenhuma movimentação registrada.';
-rvtecRenderMachineStopAlert();if(!$('graficos')?.classList.contains('hidden'))renderCharts();}
+rvtecRenderMachineStopAlert();rvtecRenderUnifiedMachineStates();if(!$('graficos')?.classList.contains('hidden'))renderCharts();}
 function renderCharts(){
  const canvas=$('rvtecChart'),empty=$('chartEmpty'),summary=$('chartSummary');if(!canvas)return;
  const st=rvtecSettings(),days=$('chartPeriod')?.value||'30',type=$('chartType')?.value||st.chartType||'machineStops';
