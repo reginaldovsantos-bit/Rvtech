@@ -1,0 +1,72 @@
+name: RVTEC 1.8.7 - Fonte Tarefas 1 e 2
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "RVTEC-1.8.7-FONTE-TAREFAS-1-E-2.zip"
+      - ".github/workflows/build-rvtec-187-selected.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Preparar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Preparar Android SDK
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Extrair a fonte selecionada
+        run: |
+          test -s RVTEC-1.8.7-FONTE-TAREFAS-1-E-2.zip
+          mkdir -p /tmp/rvtec-selected
+          unzip -q RVTEC-1.8.7-FONTE-TAREFAS-1-E-2.zip -d /tmp/rvtec-selected
+          PROJECT_DIR=/tmp/rvtec-selected/recovered-187
+          test -f "$PROJECT_DIR/settings.gradle"
+          test -f "$PROJECT_DIR/app/build.gradle"
+          test -f "$PROJECT_DIR/app/src/main/assets/index.html"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Validar versão e integrações da fonte
+        run: |
+          cd "$PROJECT_DIR"
+          python3 -m py_compile scripts/validate_rvtec.py
+          python3 scripts/validate_rvtec.py
+
+      - name: Compilar APK Debug
+        run: |
+          cd "$PROJECT_DIR"
+          gradle --no-daemon clean assembleDebug
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$APK" "$GITHUB_WORKSPACE/output/RVTEC-1.8.7-TAREFAS-1-E-2.apk"
+          sha256sum "$GITHUB_WORKSPACE/output/RVTEC-1.8.7-TAREFAS-1-E-2.apk"
+
+      - name: Publicar APK compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVTEC-1.8.7-TAREFAS-1-E-2-APK
+          path: output/RVTEC-1.8.7-TAREFAS-1-E-2.apk
+          if-no-files-found: error
+          retention-days: 14
