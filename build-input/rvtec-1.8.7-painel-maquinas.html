@@ -1351,7 +1351,7 @@ function rvtecRenderPanelMachineTable(){
   const hay=[rvtecMachineNumber(x.m),x.m.name,x.m.sector,x.m.code].join(' ').toLocaleLowerCase('pt-BR');
   return (!query||hay.includes(query))&&(filter==='all'||x.state.key===filter);
  }).sort((a,b)=>String(rvtecMachineNumber(a.m)).localeCompare(String(rvtecMachineNumber(b.m)),'pt-BR',{numeric:true}));
- const pageSize=6,totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+ const pageSize=30,totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
  rvtecPanelMachinePage=Math.min(Math.max(1,rvtecPanelMachinePage),totalPages);
  const start=(rvtecPanelMachinePage-1)*pageSize,visible=rows.slice(start,start+pageSize);
  const escTable=v=>typeof esc==='function'?esc(String(v??'')):String(v??'');
