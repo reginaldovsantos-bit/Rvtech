@@ -55,6 +55,65 @@ jobs:
           ASSET="$PROJECT_DIR/app/src/main/assets/index.html"
           test -f "$ASSET"
           cp build-input/rvtec-1.8.7-painel-maquinas.html "$ASSET"
+          # Restore native QR generation and camera scanning bridge.
+          python3 - "$PROJECT_DIR" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          gradle=p/"app/build.gradle"
+          g=gradle.read_text()
+          dep="    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'\\n"
+          if "zxing-android-embedded" not in g:
+              g=g.replace("dependencies {", "dependencies {\\n"+dep.rstrip())
+              gradle.write_text(g)
+          manifest=p/"app/src/main/AndroidManifest.xml"
+          m=manifest.read_text()
+          if 'android.permission.CAMERA' not in m:
+              m=m.replace('<uses-permission android:name="android.permission.INTERNET" />','<uses-permission android:name="android.permission.INTERNET" />\\n    <uses-permission android:name="android.permission.CAMERA" />')
+              manifest.write_text(m)
+          java=p/"app/src/main/java/com/rvtec/manutencao/MainActivity.java"
+          s=java.read_text()
+          if "com.google.zxing" not in s:
+              s=s.replace("import org.json.JSONObject;", "import org.json.JSONObject;\\nimport com.google.zxing.BarcodeFormat;\\nimport com.google.zxing.MultiFormatWriter;\\nimport com.google.zxing.common.BitMatrix;\\nimport com.journeyapps.barcodescanner.ScanContract;\\nimport com.journeyapps.barcodescanner.ScanOptions;")
+              s=s.replace("import android.graphics.Bitmap;", "import android.graphics.Bitmap;\\nimport android.graphics.Color;\\nimport java.io.ByteArrayOutputStream;")
+              s=s.replace("    private Bitmap selectedPartPhoto;", "    private Bitmap selectedPartPhoto;\\n    private final androidx.activity.result.ActivityResultLauncher<ScanOptions> qrScanner = registerForActivityResult(new ScanContract(), result -> {\\n        String value = result.getContents();\\n        sendQrScanResult(value, value == null ? \"Leitura cancelada.\" : null);\\n    });")
+              s=s.replace("        @JavascriptInterface\\n        public void choosePhoto", """        @JavascriptInterface
+        public String generateMachineQr(String payload) {
+            try {
+                BitMatrix matrix = new MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, 640, 640);
+                Bitmap bitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888);
+                for (int y=0; y<640; y++) for (int x=0; x<640; x++) bitmap.setPixel(x,y,matrix.get(x,y)?Color.BLACK:Color.WHITE);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+                bitmap.recycle();
+                return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+            } catch (Exception e) { return null; }
+        }
+
+        @JavascriptInterface
+        public void scanMachineQr() {
+            runOnUiThread(() -> {
+                ScanOptions options = new ScanOptions();
+                options.setDesiredBarcodeFormats(ScanOptions.QR_CODE);
+                options.setPrompt("Leia o QR Code da máquina RVTEC");
+                options.setBeepEnabled(false);
+                options.setOrientationLocked(false);
+                qrScanner.launch(options);
+            });
+        }
+
+        @JavascriptInterface
+        public void choosePhoto""")
+              s=s.replace("    private void sendAppCheckTokenResult(", """    private void sendQrScanResult(String value, String error) {
+        if (webView == null) return;
+        String js = "window.rvtecQrScanResult(" + (value == null ? "null" : JSONObject.quote(value)) + "," +
+                (error == null ? "null" : JSONObject.quote(error)) + ");";
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+    }
+
+    private void sendAppCheckTokenResult(""")
+              java.write_text(s)
+          PY
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "APK_SOURCE=$ASSET" >> "$GITHUB_ENV"
 
