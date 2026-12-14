@@ -1,2 +1,2 @@
-solicitacao=build-rvtec-187
-sequencia=2
+solicitacao=diagnostico-qr-android
+sequencia=3
