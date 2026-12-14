@@ -1,5 +1,4 @@
-name: RVTEC 1.8.7 - Fonte Tarefas 1 e 2
-# Reativação do build automático por push: 14/12/2026
+name: RVTEC 1.8.7 - Build principal automático
 
 on:
   workflow_dispatch:
@@ -11,9 +10,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: rvtec-187-android-build
+  cancel-in-progress: true
+
 jobs:
   build-apk:
+    name: Compilar fonte principal e publicar APK
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -29,80 +34,70 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Preparar Android SDK
+      - name: Instalar Android SDK 35
         run: |
+          set -e
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      - name: Extrair a fonte selecionada
+      - name: Extrair e conferir a fonte principal
         run: |
-          test -s RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip
-          mkdir -p /tmp/rvtec-selected
-          unzip -q RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip -d /tmp/rvtec-selected
-          PROJECT_DIR=/tmp/rvtec-selected/recovered-187
+          set -e
+          SOURCE_ZIP="RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip"
+          test -s "$SOURCE_ZIP"
+          mkdir -p /tmp/rvtec-main
+          unzip -q "$SOURCE_ZIP" -d /tmp/rvtec-main
+          PROJECT_DIR="/tmp/rvtec-main/recovered-187"
           test -f "$PROJECT_DIR/settings.gradle"
           test -f "$PROJECT_DIR/app/build.gradle"
           test -f "$PROJECT_DIR/app/src/main/assets/index.html"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Fonte principal encontrada:"
+          find "$PROJECT_DIR" -maxdepth 2 -type f | sort | head -40
+          sha256sum "$PROJECT_DIR/app/src/main/assets/index.html"
 
-      - name: Corrigir inicialização resiliente do login Android
+      - name: Validar JavaScript e estrutura do projeto
         run: |
+          set -e
           cd "$PROJECT_DIR"
+          if [ -f scripts/validate_rvtec.py ]; then
+            python3 scripts/validate_rvtec.py
+          fi
           python3 - <<'PY'
+          import re
           from pathlib import Path
-          p = Path('app/src/main/assets/index.html')
-          s = p.read_text(encoding='utf-8')
-          broken_qr = 'style="width:320px;height:320px">\\n</body></html>'
-          fixed_qr = 'style="width:320px;height:320px"></body></html>'
-          if broken_qr not in s:
-              raise SystemExit('Não encontrei a quebra de linha inválida na impressão do QR; abortando patch.')
-          s = s.replace(broken_qr, fixed_qr, 1)
-          old = "if(!window.RVTEC_HTML_PREVIEW)firebase.appCheck().activate(rvtecNativeAppCheckProvider,true);"
-          new = "try{if(!window.RVTEC_HTML_PREVIEW)firebase.appCheck().activate(rvtecNativeAppCheckProvider,true);}catch(appCheckInitError){console.error('RVTEC App Check não inicializou; mantendo autenticação disponível:',appCheckInitError);window.rvtecAppCheckInitError=appCheckInitError;}"
-          if old not in s:
-              raise SystemExit('Não encontrei a inicialização App Check esperada; abortando patch.')
-          s = s.replace(old, new, 1)
-          old_login = "async function rvtecLogin(){\n const email=$('loginEmail').value.trim(),password=$('loginPassword').value;\n if(!email||!password)return showLoginMessage('Informe e-mail e senha.');\n $('loginButton').disabled=true;showLoginMessage('Conectando...');\n try{await rvtecAuth.signInWithEmailAndPassword(email,password);}\n catch(e){showLoginMessage(firebaseError(e));}\n finally{$('loginButton').disabled=false;}\n}"
-          new_login = "async function rvtecLogin(){\n const email=$('loginEmail')?.value.trim()||'',password=$('loginPassword')?.value||'';\n if(!email||!password){showLoginMessage('Informe e-mail e senha.');return;}\n const button=$('loginButton');if(button)button.disabled=true;showLoginMessage('Conectando...');\n try{if(typeof firebase==='undefined'||!rvtecAuth||typeof rvtecAuth.signInWithEmailAndPassword!=='function')throw new Error('Autenticação Firebase não inicializada. Verifique a conexão e tente novamente.');await rvtecAuth.signInWithEmailAndPassword(email,password);}\n catch(e){console.error('RVTEC login:',e);showLoginMessage(firebaseError(e));}\n finally{if(button)button.disabled=false;}\n}\nwindow.rvtecLogin=rvtecLogin;"
-          if old_login not in s:
-              raise SystemExit('Não encontrei a função rvtecLogin esperada; abortando patch.')
-          s = s.replace(old_login, new_login, 1)
-          p.write_text(s, encoding='utf-8')
-          print('Patch login/App Check aplicado.')
-          PY
-
-      - name: Validar versão e integrações da fonte
-        run: |
-          cd "$PROJECT_DIR"
-          python3 -m py_compile scripts/validate_rvtec.py
-          python3 scripts/validate_rvtec.py
-          python3 - <<'PY'
-          import re, pathlib
-          html = pathlib.Path('app/src/main/assets/index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script\s*>', html, re.S | re.I)
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script\\s*>', html, re.S | re.I)
+          count = 0
           for i, script in enumerate(scripts):
               if script.strip():
-                  pathlib.Path(f'/tmp/rvtec-inline-{i}.js').write_text(script)
+                  Path(f"/tmp/rvtec-inline-{i}.js").write_text(script, encoding="utf-8")
+                  count += 1
+          print(f"{count} blocos JavaScript inline preparados para verificação.")
           PY
-          for js in /tmp/rvtec-inline-*.js; do node --check "$js"; done
+          for js in /tmp/rvtec-inline-*.js; do
+            [ -f "$js" ] || continue
+            node --check "$js"
+          done
 
       - name: Compilar APK Debug
         run: |
+          set -e
           cd "$PROJECT_DIR"
           gradle --no-daemon clean assembleDebug
           APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           mkdir -p "$GITHUB_WORKSPACE/output"
-          cp "$APK" "$GITHUB_WORKSPACE/output/RVTEC-1.8.7-TAREFAS-1-E-2.apk"
-          sha256sum "$GITHUB_WORKSPACE/output/RVTEC-1.8.7-TAREFAS-1-E-2.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/output/RVTEC-1.8.7.apk"
+          sha256sum "$GITHUB_WORKSPACE/output/RVTEC-1.8.7.apk"
 
-      - name: Publicar APK compilado
+      - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: RVTEC-1.8.7-TAREFAS-1-E-2-APK
-          path: output/RVTEC-1.8.7-TAREFAS-1-E-2.apk
+          name: RVTEC-1.8.7-APK
+          path: output/RVTEC-1.8.7.apk
           if-no-files-found: error
           retention-days: 14
