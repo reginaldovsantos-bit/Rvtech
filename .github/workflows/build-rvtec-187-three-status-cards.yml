@@ -127,9 +127,10 @@ jobs:
           ]
           for dependency in required:
               if dependency not in g:
-                  if not re.search(r"dependencies\\s*\\{", g):
+                  marker="dependencies {"
+                  if marker not in g:
                       raise SystemExit("Bloco dependencies não encontrado em app/build.gradle.")
-                  g=re.sub(r"(dependencies\\s*\\{)", r"\\1\\n    "+dependency, g, count=1)
+                  g=g.replace(marker, marker+"\\n    "+dependency, 1)
           gradle.write_text(g)
           check=gradle.read_text()
           for dependency in required:
