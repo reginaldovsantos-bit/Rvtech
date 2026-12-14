@@ -63,8 +63,8 @@ jobs:
           source=java.read_text()
           source=source.replace("import android.graphics.BitmapFactory;", "import android.graphics.BitmapFactory;\nimport android.util.Base64;")
           source=source.replace("import org.json.JSONObject;", """import org.json.JSONObject;
-          import com.google.android.gms.mlkit.codescanner.GmsBarcodeScanning;
-          import com.google.android.gms.mlkit.codescanner.GmsBarcodeScannerOptions;
+          import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+          import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
           import com.google.zxing.BarcodeFormat;
           import com.google.zxing.MultiFormatWriter;
           import com.google.zxing.common.BitMatrix;""")
