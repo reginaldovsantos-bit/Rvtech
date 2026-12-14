@@ -1,6 +1,5 @@
 name: Recover RVTEC 1.8.7 source
 on:
-  push:
   workflow_dispatch:
 jobs:
   recover:
