@@ -3,10 +3,6 @@ name: RVTEC 1.8.7 - Build APK Android
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "RVTEC_1.8.7_PAINEL_MAQUINAS_VISUAL.zip"
-      - ".github/workflows/build-rvtec-187-apk.yml"
 
 permissions:
   contents: read
