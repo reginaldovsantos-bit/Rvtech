@@ -1289,7 +1289,7 @@ function rvtecRenderUnifiedMachineStates(){
  const summary=defs.map(d=>'<article class="rvtec-panel-summary '+d.key+'"><span>'+d.label+'</span><strong>'+groups[d.key].length+'</strong></article>').join('');
  const cards=defs.map(d=>{
   const list=groups[d.key].sort((a,b)=>stamp(b.order)-stamp(a.order));
-  if(!list.length)return '<article class="rvtec-machine-square '+d.key+'" role="button" tabindex="0" onclick="rvtecOpenMachineDetails('+Number(machine.id)+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();rvtecOpenMachineDetails('+Number(machine.id)+')}"><div class="rvtec-square-sector">RVTEC • MANUTENÇÃO</div><div class="rvtec-square-empty">Nenhuma máquina nesta situação</div><div class="rvtec-square-status">'+d.status+'</div></article>';
+  if(!list.length)return '<article class="rvtec-machine-square '+d.key+'"><div class="rvtec-square-sector">RVTEC • MANUTENÇÃO</div><div class="rvtec-square-empty">Nenhuma máquina nesta situação</div><div class="rvtec-square-status">'+d.status+'</div></article>';
   const index=(window.rvtecPanelSquareIndex[d.key]||0)%list.length;
   window.rvtecPanelSquareIndex[d.key]=index;
   const {machine,order}=list[index];
@@ -2732,10 +2732,9 @@ function rvtecDashboardCloseOrder(id){const o=(db.orders||[]).find(x=>String(x.i
  #painelMaquinas .rvtec-square-number{font-size:clamp(28px,9vw,40px)}
 }
 
-/* Painel de Máquinas: cartões de estado acionáveis para abrir a ficha da máquina. */
-#painelMaquinas .rvtec-machine-square[role="button"]{cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
-#painelMaquinas .rvtec-machine-square[role="button"]:active{transform:scale(.985)}
-#painelMaquinas .rvtec-machine-square[role="button"]:focus-visible{outline:3px solid #176eb0;outline-offset:2px}
+
+/* Oculta somente os cartões grandes da grade na aba Máquinas. Painel de Máquinas permanece intacto. */
+#maquinas #rvtecMachineGrid{display:none!important}
 </style>
 </body></html>
 <!-- disparo de compilacao APK RVTEC 1.8.7 -->
