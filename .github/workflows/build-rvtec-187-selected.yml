@@ -62,6 +62,18 @@ jobs:
         run: |
           set -e
           cd "$PROJECT_DIR"
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p = Path("app/src/main/assets/index.html")
+          html = p.read_text(encoding="utf-8")
+          fixed, n = re.subn(r"(w\\.document\\.write\\('.*?height:320px\">)\\n", r"\\1\\\\n", html, count=1, flags=re.S)
+          if n:
+              p.write_text(fixed, encoding="utf-8")
+              print("Corrigida quebra de linha na string de impressão do QR Code.")
+          else:
+              print("Nenhuma quebra de linha problemática encontrada no trecho do QR Code.")
+          PY
           if [ -f scripts/validate_rvtec.py ]; then
             python3 scripts/validate_rvtec.py
           fi
