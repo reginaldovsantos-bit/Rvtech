@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "build-input/rvtec-1.8.7-painel-maquinas.html"
+      - "RVTEC_1.8.7_OPENROUTER_PRINCIPAL.zip"
       - ".github/workflows/build-rvtec-187-three-status-cards.yml"
   workflow_dispatch:
 
