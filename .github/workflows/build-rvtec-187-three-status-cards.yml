@@ -55,6 +55,77 @@ jobs:
           ASSET="$PROJECT_DIR/app/src/main/assets/index.html"
           test -f "$ASSET"
           cp build-input/rvtec-1.8.7-painel-maquinas.html "$ASSET"
+          python3 - "$PROJECT_DIR" <<'PY'
+          from pathlib import Path
+          import sys
+          project=Path(sys.argv[1])
+          java=project/"app/src/main/java/com/rvtec/manutencao/MainActivity.java"
+          source=java.read_text()
+          source=source.replace("import android.graphics.BitmapFactory;", "import android.graphics.BitmapFactory;\\nimport android.util.Base64;")
+          source=source.replace("import org.json.JSONObject;", """import org.json.JSONObject;
+          import com.google.android.gms.mlkit.codescanner.GmsBarcodeScanning;
+          import com.google.android.gms.mlkit.codescanner.GmsBarcodeScannerOptions;
+          import com.google.zxing.BarcodeFormat;
+          import com.google.zxing.MultiFormatWriter;
+          import com.google.zxing.common.BitMatrix;""")
+          marker="        @JavascriptInterface\\n        public void choosePhoto(String source) {"
+          methods="""        @JavascriptInterface
+                  public String generateMachineQr(String payload) {
+                      try {
+                          if (payload == null || payload.trim().isEmpty()) return null;
+                          BitMatrix matrix = new MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, 640, 640);
+                          Bitmap bitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888);
+                          for (int y = 0; y < 640; y++) for (int x = 0; x < 640; x++)
+                              bitmap.setPixel(x, y, matrix.get(x, y) ? android.graphics.Color.BLACK : android.graphics.Color.WHITE);
+                          java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                          bitmap.compress(Bitmap.CompressFormat.PNG, 100, output);
+                          bitmap.recycle();
+                          return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
+                      } catch (Exception error) { return null; }
+                  }
+
+                  @JavascriptInterface
+                  public void scanMachineQr() {
+                      runOnUiThread(() -> {
+                          try {
+                              GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder()
+                                      .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
+                                      .enableAutoZoom().build();
+                              GmsBarcodeScanning.getClient(MainActivity.this, options).startScan()
+                                      .addOnSuccessListener(barcode -> sendMachineQrResult(barcode.getRawValue(), null))
+                                      .addOnCanceledListener(() -> sendMachineQrResult(null, "Leitura cancelada."))
+                                      .addOnFailureListener(error -> sendMachineQrResult(null,
+                                              error.getMessage() == null ? "Não foi possível abrir o leitor de QR Code." : error.getMessage()));
+                          } catch (Exception error) {
+                              sendMachineQrResult(null, error.getMessage() == null ? "Falha ao iniciar leitor de QR Code." : error.getMessage());
+                          }
+                      });
+                  }
+
+          """
+          if "public void scanMachineQr()" not in source:
+              if marker not in source: raise SystemExit("Não encontrei o ponto de inclusão da ponte QR no MainActivity.")
+              source=source.replace(marker, methods+marker, 1)
+          callback="    private void sendAppCheckTokenResult(String requestId, String token, long expiresAt, String error) {"
+          callback_code="""    private void sendMachineQrResult(String value, String error) {
+              if (webView == null) return;
+              String js = "window.rvtecQrScanResult(" + (value == null ? "null" : JSONObject.quote(value)) + "," +
+                      (error == null ? "null" : JSONObject.quote(error)) + ");";
+              runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+          }
+
+          """
+          if "private void sendMachineQrResult(" not in source:
+              if callback not in source: raise SystemExit("Não encontrei o retorno JavaScript da ponte QR.")
+              source=source.replace(callback, callback_code+callback, 1)
+          java.write_text(source)
+          gradle=project/"app/build.gradle"
+          g=gradle.read_text()
+          if "play-services-code-scanner" not in g:
+              g=g.replace("    implementation 'org.reactivestreams:reactive-streams:1.0.4'", "    implementation 'org.reactivestreams:reactive-streams:1.0.4'\\n    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'\\n    implementation 'com.google.zxing:core:3.5.3'")
+          gradle.write_text(g)
+          print("Ponte Android QR instalada: geração ZXing + leitura Google Code Scanner.")
+          PY
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "APK_SOURCE=$ASSET" >> "$GITHUB_ENV"
 
