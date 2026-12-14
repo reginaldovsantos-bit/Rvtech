@@ -1,4 +1,4 @@
-name: Build RVTEC 1.8.7 - painel de máquinas
+name: Build RVTEC 1.8.7 - fonte da branch + painel 3 cartões
 
 on:
   push:
