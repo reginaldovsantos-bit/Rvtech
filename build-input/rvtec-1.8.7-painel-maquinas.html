@@ -991,9 +991,9 @@ const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso som
 const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 $('stopStart').value=nowLocal();
 const RVTEC_DEFAULT_SETTINGS={appName:'Manutenção Industrial',schedule:'',shift:'',theme:'light',accent:'#1877b9',chartStyle:'bar',chartType:'machineStops',menuVisibility:{},icons:{}};
-const RVTEC_TAB_LABELS={inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',apontamentos:'Apontamentos',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',};
+const RVTEC_TAB_LABELS={inicio:'Início',painelMaquinas:'Painel de Máquinas',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',apontamentos:'Apontamentos',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',};
 const RVTEC_ICON_OPTIONS=['⌂','📷','▦','⏱','👥','⚙️','🩺','📚','🤖','🧾','🛠️','📄','📊','☁️','🔧','💡','🏭','📈','🧰','🔍'];
-const RVTEC_DEFAULT_ICONS={inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',apontamentos:'📝',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
+const RVTEC_DEFAULT_ICONS={inicio:'⌂',painelMaquinas:'▦',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',apontamentos:'📝',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
 let rvtecCurrentTab='inicio',rvtecTabHistory=[];
 function rvtecSettings(){return {...RVTEC_DEFAULT_SETTINGS,...(db.settings||{}),menuVisibility:{...(db.settings?.menuVisibility||{})},icons:{...(db.settings?.icons||{})}};}
 function applyRvtecSettings(){
