@@ -1,2 +1,2 @@
-solicitacao=diagnostico-qr-android
-sequencia=3
+solicitacao=restaurar-fluxo-principal-rvtec-187
+sequencia=4
