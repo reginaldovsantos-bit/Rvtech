@@ -1292,6 +1292,7 @@ function rvtecRenderUnifiedMachineStates(){
   window.rvtecPanelSquareIndex[d.key]=index;
   const {machine,order}=list[index];
   const number=typeof rvtecMachineNumber==='function'?rvtecMachineNumber(machine):(machine.code||machine.name||'—');
+  const machineName=String(machine.name||machine.code||'Máquina sem identificação');
   const sector=machine.sector||machine.area||order.sector||'MANUTENÇÃO';
   const os=String(order.id??'').slice(-5)||'—';
   const specialty=order.specialty||order.specialtyAtAcceptance||order.area||'Não informada';
@@ -1309,7 +1310,7 @@ function rvtecRenderUnifiedMachineStates(){
    (d.key==='red'?'<div>Aberta em: '+escText(date)+'</div><div>Técnico: '+escText(tech)+'</div>':
    d.key==='yellow'?'<div>Técnico: '+escText(tech)+'</div><div>Início: '+escText(date)+'</div><div>Tempo: '+escText(elapsed)+'</div>':
    '<div>Técnico: '+escText(tech)+'</div><div>Liberada em: '+escText(date)+'</div>');
-  return '<article class="rvtec-machine-square '+d.key+'"><div class="rvtec-square-sector">'+escText(sector)+'</div><div class="rvtec-square-number">'+escText(number)+'</div><div class="rvtec-square-info">'+info+'</div><div class="rvtec-square-status">'+d.status+'</div>'+(list.length>1?'<div class="rvtec-square-pager">'+(index+1)+' de '+list.length+' máquinas • alternância automática</div>':'')+'</article>';
+  return '<article class="rvtec-machine-square '+d.key+'"><div class="rvtec-square-sector">'+escText(sector)+'</div><div class="rvtec-square-number">'+escText(number)+'</div><div class="rvtec-square-machine-name">'+(d.key==='red'?'MÁQUINA: ':'IDENTIFICAÇÃO: ')+escText(machineName)+'</div><div class="rvtec-square-info">'+info+'</div><div class="rvtec-square-status">'+d.status+'</div>'+(list.length>1?'<div class="rvtec-square-pager">'+(index+1)+' de '+list.length+' máquinas • alternância automática</div>':'')+'</article>';
  }).join('');
  host.innerHTML=summary+'<div class="rvtec-panel-display">'+cards+'</div>';
 }
@@ -1648,6 +1649,9 @@ function addOrder(){
  rvtecOrderLog(o,'OS criada',activeStop?'Vinculada à parada já aberta.':'Ordem criada.');
  db.orders.unshift(o);
  save();
+ // Atualiza imediatamente o cartão de status da máquina vinculada à nova OS.
+ if(typeof rvtecRenderUnifiedMachineStates==='function')rvtecRenderUnifiedMachineStates();
+ if(typeof rvtecUpdateDashboardOrderAlert==='function')rvtecUpdateDashboardOrderAlert();
  if($('orderDesc'))$('orderDesc').value='';
  if($('orderArea'))$('orderArea').value='';
  if($('orderSpecialty'))$('orderSpecialty').value='';
