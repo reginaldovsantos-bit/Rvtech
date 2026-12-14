@@ -549,15 +549,7 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 </section>
 
 <section id="maquinas" class="tab hidden">
-<h2>Máquinas</h2><div class="panel"><h3>Cadastrar máquina</h3><div class="formgrid">
-<div><label>Nome / identificação *</label><input id="mName" placeholder="Ex.: Extrusora 109"></div>
-<div><label>Setor</label><input id="mSector" placeholder="Ex.: Extrusão"></div>
-<div><label>Patrimônio / código</label><input id="mCode" placeholder="Opcional"></div>
-<div><label>Responsável</label><input id="mOwner" placeholder="Nome do responsável"></div>
-<div><label>Produção / peso (kg/h)</label><input id="mKgH" type="number" min="0" step="0.1" placeholder="Ex.: 250"></div>
-<div><label>Horas programadas por dia *</label><input id="mHoursDay" type="number" min="1" max="24" step="0.5" value="24"></div></div>
-<div class="actions"><button class="primary" onclick="addMachine()">Salvar máquina</button></div></div>
-<div class="rvtec-machine-legend"><span class="rvtec-machine-state rvtec-state-red">PARADA</span><span class="rvtec-machine-state rvtec-state-yellow">ATENDIMENTO</span><span class="rvtec-machine-state rvtec-state-green">EM OPERAÇÃO</span></div>
+<h2>Máquinas</h2><div class="rvtec-machine-legend"><span class="rvtec-machine-state rvtec-state-red">PARADA</span><span class="rvtec-machine-state rvtec-state-yellow">ATENDIMENTO</span><span class="rvtec-machine-state rvtec-state-green">EM OPERAÇÃO</span></div>
 <div id="rvtecMachineOverview" class="rvtec-machine-overview">
 <div class="rvtec-machine-overview-head"><div><h3 style="margin:0">Situação das máquinas</h3><small class="muted">Toque em um cartão para abrir indicadores e histórico.</small><div class="actions"><button class="primary" type="button" onclick="rvtecScanMachineQr()">Ler QR Code da máquina</button></div></div><div id="rvtecMachineCounts" class="rvtec-machine-counts"></div></div>
 <div id="rvtecMachineGrid" class="rvtec-machine-grid" aria-label="Grade de máquinas"></div></div>
@@ -689,6 +681,14 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 </section>
 <section id="configuracoes" class="tab hidden">
 <h2>Configurações do RVTEC</h2>
+<div class="panel" id="settingsMachineRegistration"><h3>Cadastrar máquina</h3><div class="formgrid">
+<div><label for="mName">Nome / identificação *</label><input id="mName" placeholder="Ex.: Extrusora 109"></div>
+<div><label for="mSector">Setor</label><input id="mSector" placeholder="Ex.: Extrusão"></div>
+<div><label for="mCode">Patrimônio / código</label><input id="mCode" placeholder="Opcional"></div>
+<div><label for="mOwner">Responsável</label><input id="mOwner" placeholder="Nome do responsável"></div>
+<div><label for="mKgH">Produção / peso (kg/h)</label><input id="mKgH" type="number" min="0" step="0.1" placeholder="Ex.: 250"></div>
+<div><label for="mHoursDay">Horas programadas por dia *</label><input id="mHoursDay" type="number" min="1" max="24" step="0.5" value="24"></div></div>
+<div class="actions"><button class="primary" onclick="addMachine()">Salvar máquina</button></div></div>
 <div class="panel"><h3>Identificação e jornada</h3><div class="settings-grid">
 <div><label for="settingsAppName">Nome exibido do aplicativo</label><input id="settingsAppName" maxlength="40" placeholder="Ex.: Manutenção Industrial"></div>
 <div><label for="settingsSchedule">Horário / escala de trabalho</label><input id="settingsSchedule" maxlength="100" placeholder="Ex.: 5x2 • 14:30 às 22:30"></div>
