@@ -22,18 +22,15 @@ jobs:
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
-
       - name: Preparar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Preparar Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
       - name: Instalar Android SDK 35
         run: |
           set -e
@@ -41,7 +38,6 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-
       - name: Extrair e conferir a fonte principal
         run: |
           set -e
@@ -55,28 +51,24 @@ jobs:
           test -f "$PROJECT_DIR/app/src/main/assets/index.html"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Fonte principal encontrada:"
-          find "$PROJECT_DIR" -maxdepth 2 -type f | sort | head -40
+          find "$PROJECT_DIR" -type f | sort | head -150
           sha256sum "$PROJECT_DIR/app/src/main/assets/index.html"
-
+      - name: Diagnosticar ponte Android e QR Code
+        run: |
+          set -e
+          cd "$PROJECT_DIR"
+          echo "=== CLASSES JAVA/KOTLIN ANDROID ==="
+          find app/src -type f \( -name "*.java" -o -name "*.kt" -o -name "AndroidManifest.xml" \) -print
+          echo "=== REFERENCIAS A QR E PONTE JAVASCRIPT ==="
+          grep -RniE "JavascriptInterface|addJavascriptInterface|removeJavascriptInterface|Gerar QR|Gerar QR Code|gerarQRCode|generateQRCode|QR Code|QRCode|scanQRCode|lerQRCode|file://" app/src/main --include="*.java" --include="*.kt" --include="*.xml" --include="*.html" --include="*.js" | head -240 || true
+          echo "=== ATIVOS E DEPENDENCIAS DE QR ==="
+          find app/src/main -type f | grep -Ei 'qr|zxing|activity|bridge|webview|manifest' | head -120 || true
+          echo "=== MANIFEST ==="
+          sed -n '1,240p' app/src/main/AndroidManifest.xml
       - name: Validar JavaScript e estrutura do projeto
         run: |
           set -e
           cd "$PROJECT_DIR"
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/assets/index.html")
-          html = p.read_text(encoding="utf-8")
-          broken = 'height:320px">\n'
-          corrected = 'height:320px">\\n'
-          if broken in html:
-              html = html.replace(broken, corrected, 1)
-              p.write_text(html, encoding="utf-8")
-              print("Corrigida quebra de linha literal na impressão do QR Code.")
-          elif corrected in html:
-              print("Impressão do QR Code já está corrigida.")
-          else:
-              print("Marcador de impressão do QR Code não encontrado; validação JavaScript seguirá normalmente.")
-          PY
           if [ -f scripts/validate_rvtec.py ]; then
             python3 scripts/validate_rvtec.py
           fi
@@ -92,13 +84,12 @@ jobs:
                   count += 1
           print(f"{count} blocos JavaScript inline preparados para verificação.")
           if count == 0:
-              raise SystemExit("Nenhum bloco JavaScript inline encontrado; validação interrompida.")
+              raise SystemExit("Nenhum bloco JavaScript inline encontrado.")
           PY
           for js in /tmp/rvtec-inline-*.js; do
             [ -f "$js" ] || continue
             node --check "$js"
           done
-
       - name: Compilar APK Debug
         run: |
           set -e
@@ -110,7 +101,6 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/output"
           cp "$APK" "$GITHUB_WORKSPACE/output/RVTEC-1.8.7.apk"
           sha256sum "$GITHUB_WORKSPACE/output/RVTEC-1.8.7.apk"
-
       - name: Publicar APK como download direto
         uses: softprops/action-gh-release@v2
         with:
@@ -124,7 +114,6 @@ jobs:
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true
-
       - name: Publicar cópia de segurança do APK
         uses: actions/upload-artifact@v4
         with:
