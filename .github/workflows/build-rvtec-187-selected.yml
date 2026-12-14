@@ -69,13 +69,15 @@ jobs:
           import re
           from pathlib import Path
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script\\s*>', html, re.S | re.I)
+          scripts = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script\s*>', html, re.S | re.I)
           count = 0
           for i, script in enumerate(scripts):
               if script.strip():
                   Path(f"/tmp/rvtec-inline-{i}.js").write_text(script, encoding="utf-8")
                   count += 1
           print(f"{count} blocos JavaScript inline preparados para verificação.")
+          if count == 0:
+              raise SystemExit("Nenhum bloco JavaScript inline encontrado; validação interrompida.")
           PY
           for js in /tmp/rvtec-inline-*.js; do
             [ -f "$js" ] || continue
