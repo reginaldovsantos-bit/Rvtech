@@ -5,7 +5,6 @@ on:
   push:
     paths:
       - "RVTEC-1.8.7-FONTE-TAREFAS-1-E-2-LIMPA.zip"
-      - ".github/workflows/build-rvtec-187-selected.yml"
 
 permissions:
   contents: read
@@ -63,22 +62,19 @@ jobs:
           set -e
           cd "$PROJECT_DIR"
           python3 - <<'PY'
-          import re
           from pathlib import Path
           p = Path("app/src/main/assets/index.html")
           html = p.read_text(encoding="utf-8")
-          marker = 'height:320px">\n'
-          if marker in html:
-              html = html.replace(marker, 'height:320px">\\n', 1)
+          broken = 'height:320px">\n'
+          corrected = 'height:320px">\\n'
+          if broken in html:
+              html = html.replace(broken, corrected, 1)
               p.write_text(html, encoding="utf-8")
-              print("Corrigida quebra de linha na string de impressão do QR Code.")
+              print("Corrigida quebra de linha literal na impressão do QR Code.")
+          elif corrected in html:
+              print("Impressão do QR Code já está corrigida.")
           else:
-              print("Trecho do QR Code já está sem quebra de linha literal.")
-          if n:
-              p.write_text(fixed, encoding="utf-8")
-              print("Corrigida quebra de linha na string de impressão do QR Code.")
-          else:
-              print("Nenhuma quebra de linha problemática encontrada no trecho do QR Code.")
+              print("Marcador de impressão do QR Code não encontrado; validação JavaScript seguirá normalmente.")
           PY
           if [ -f scripts/validate_rvtec.py ]; then
             python3 scripts/validate_rvtec.py
