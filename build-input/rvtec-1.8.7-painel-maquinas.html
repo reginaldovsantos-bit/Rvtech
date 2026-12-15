@@ -453,6 +453,25 @@ body[data-theme="dark"] .stat strong{color:#edf5ff!important}
 /* RVTEC cleanup: no blinking/pulsing on OS alerts or machine-state cards. */
 .rvtec-os-alert,.rvtec-os-alert .rvtec-alert-dot,.rvtec-os-fixed,.rvtec-state-red,.rvtec-state-yellow,.rvtec-state-green,.rvtec-machine-tile,nav button.rvtec-machine-stopped,#rvtecStoppedMachinesCard,#rvtecAttendanceMachinesCard{animation:none!important}
 </style>
+<style id="rvtec-stop-list-compact">
+/* Controle de paradas: cartões e ações compactos para celular. */
+#paradas #stopList>.item{padding:12px!important;margin-bottom:10px!important;gap:10px!important;border-radius:12px!important;align-items:flex-start!important}
+#paradas #stopList>.item>div:first-child{min-width:0!important}
+#paradas #stopList>.item h3{font-size:15px!important;line-height:1.25!important;margin:0 0 5px!important}
+#paradas #stopList>.item .muted{font-size:13px!important;line-height:1.45!important}
+#paradas #stopList>.item>div:last-child{width:100%!important;min-width:0!important;margin-top:0!important;gap:7px!important}
+#paradas #stopList>.item button.whatsapp{width:100%!important;height:auto!important;min-height:42px!important;max-height:48px!important;padding:9px 12px!important;font-size:13px!important;line-height:1.2!important;white-space:normal!important}
+#paradas #stopList>.item .actions{display:flex!important;gap:6px!important;margin-top:7px!important}
+#paradas #stopList>.item .actions button{min-height:36px!important;height:auto!important;padding:7px 10px!important;font-size:12px!important;line-height:1.2!important;flex:1 1 auto!important}
+#paradas #stopList>.item .tag{font-size:10px!important;padding:4px 8px!important;align-self:flex-start!important}
+#paradas #stopList .time-edit{margin-top:9px!important;padding:10px!important}
+@media(max-width:420px){
+ #paradas #stopList>.item{padding:10px!important}
+ #paradas #stopList>.item .muted{font-size:12px!important}
+ #paradas #stopList>.item button.whatsapp{min-height:40px!important;max-height:44px!important}
+ #paradas #stopList>.item .actions button{font-size:11px!important;padding:7px 6px!important}
+}
+</style>
 </head>
 <body>
 <div id="loginGate" style="position:fixed;inset:0;z-index:1000;background:#f2f5f8;display:flex;align-items:center;justify-content:center;padding:20px">
