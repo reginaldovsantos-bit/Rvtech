@@ -180,3 +180,5 @@ jobs:
             release/RVTEC-1.8.7-PAINEL-3-CARTOES.apk
             release/RVTEC-1.8.7-FONTE-3-CARTOES.zip
           retention-days: 14
+
+# Build acionado para validar o ajuste de layout do painel em dispositivos móveis.
