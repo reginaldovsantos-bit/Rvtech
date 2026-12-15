@@ -827,7 +827,10 @@ const rvtecNativeAppCheckProvider={
   setTimeout(()=>{if(rvtecAppCheckPending[id]){delete rvtecAppCheckPending[id];reject(new Error('Tempo esgotado ao obter token App Check nativo.'));}},20000);
  })
 };
-if(!window.RVTEC_HTML_PREVIEW)firebase.appCheck().activate(rvtecNativeAppCheckProvider,true);
+if(!window.RVTEC_HTML_PREVIEW){
+ try{firebase.appCheck().activate(rvtecNativeAppCheckProvider,true);}
+ catch(appCheckError){console.error('RVTEC App Check não iniciou:',appCheckError);window.rvtecAppCheckInitError=appCheckError;}
+}
 const rvtecAuth=firebase.auth();
 const rvtecStore=firebase.firestore();
 const ADMIN_EMAIL='reginaldovsantos@gmail.com';
@@ -837,6 +840,19 @@ let cloudKnownRevision=null;
 const roleNames={admin:'Administrador',supervisor:'Supervisor',electrician:'Eletricista',production:'Produção'};
 function setCloudStatus(msg){const el=document.getElementById('cloudStatus');if(el)el.textContent=msg;}
 function showLoginMessage(msg){const el=document.getElementById('loginMessage');if(el)el.textContent=msg;}
+window.addEventListener('error',function(event){
+ const gate=document.getElementById('loginGate');
+ if(gate&&gate.style.display!=='none'){
+  const message=event.message||'Falha ao iniciar a tela de acesso.';
+  showLoginMessage('Erro ao iniciar o RVTEC: '+message);
+ }
+});
+window.addEventListener('unhandledrejection',function(event){
+ const gate=document.getElementById('loginGate');
+ if(gate&&gate.style.display!=='none'){
+  const reason=event.reason;showLoginMessage('Falha no acesso: '+(reason?.message||String(reason||'erro desconhecido')));
+ }
+});
 function appAccess(yes){document.body.classList.toggle('authenticated',!!yes);$('loginGate').style.display=yes?'none':'flex';$('logoutButton').style.display=yes?'inline-block':'none';}
 function canEditData(){return !!userProfile&&['admin','supervisor','electrician'].includes(userProfile.role);}
 function applyPermissions(){
