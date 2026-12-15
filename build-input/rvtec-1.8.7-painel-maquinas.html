@@ -2793,5 +2793,58 @@ function rvtecDashboardCloseOrder(id){const o=(db.orders||[]).find(x=>String(x.i
 @media(min-width:700px){#painelMaquinas .rvtec-panel-display{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 </style>
+
+<style id="rvtec-panel-compact-fullscreen">
+/* Painel compacto: cartões dimensionados para celular sem alterar dados ou regras operacionais. */
+#painelMaquinas{--rvtec-panel-gap:8px}
+#painelMaquinas .rvtec-unified-state-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin:10px 0 12px}
+#painelMaquinas .rvtec-dashboard-state-card{min-width:0!important;min-height:76px!important;padding:9px 7px!important;border-radius:12px!important;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
+#painelMaquinas .rvtec-dashboard-state-card strong{font-size:clamp(21px,5.5vw,29px)!important;line-height:1.05!important;margin:3px 0!important}
+#painelMaquinas .rvtec-dashboard-state-card .rvtec-dashboard-card-title{font-size:clamp(9px,2.7vw,12px)!important;line-height:1.15!important;overflow-wrap:anywhere}
+#painelMaquinas .rvtec-panel-machine-list{font-size:12px!important;gap:4px!important}
+#painelMaquinas .rvtec-panel-machine-table{padding:10px!important;margin-top:8px!important}
+#painelMaquinas .rvtec-machine-table-head{gap:6px;align-items:center}
+#painelMaquinas .rvtec-machine-table-head h3{font-size:16px!important;margin:0!important}
+#painelMaquinas .rvtec-machine-table-tools{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:7px!important}
+#painelMaquinas .rvtec-machine-table-tools input,#painelMaquinas .rvtec-machine-table-tools select{min-width:0!important;width:100%!important;padding:8px!important;font-size:13px!important}
+#painelMaquinas .rvtec-machine-table th,#painelMaquinas .rvtec-machine-table td{padding:7px 6px!important;font-size:12px!important;white-space:nowrap}
+#painelMaquinas .rvtec-panel-fullscreen-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--blue2);color:var(--text);font-weight:800;font-size:13px}
+body.rvtec-panel-fullscreen{overflow:hidden!important}
+body.rvtec-panel-fullscreen header,body.rvtec-panel-fullscreen #nav,body.rvtec-panel-fullscreen #rvtecQuickNav,body.rvtec-panel-fullscreen #navShade{display:none!important}
+body.rvtec-panel-fullscreen main{position:fixed!important;inset:0!important;z-index:9998!important;max-width:none!important;width:100%!important;height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain;padding:12px 10px 24px!important;margin:0!important;background:var(--bg)!important}
+body.rvtec-panel-fullscreen #painelMaquinas{display:block!important;min-height:100%}
+body.rvtec-panel-fullscreen #painelMaquinas .rvtec-panel-fullscreen-button{position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #0002}
+body.rvtec-panel-fullscreen .rvtec-machine-table-scroll{overflow-x:auto!important}
+@media(max-width:420px){
+ #painelMaquinas .rvtec-unified-state-grid{gap:5px!important}
+ #painelMaquinas .rvtec-dashboard-state-card{min-height:68px!important;padding:7px 4px!important}
+ #painelMaquinas .rvtec-panel-machine-table{padding:8px!important}
+ #painelMaquinas .rvtec-machine-table-tools{grid-template-columns:minmax(0,1fr) 100px}
+}
+</style>
+
+<script id="rvtec-panel-fullscreen-behavior">
+(function(){
+ function panelIsOpen(){const p=document.getElementById('painelMaquinas');return !!p&&!p.classList.contains('hidden');}
+ function setPanelFullscreen(enabled){
+   if(!panelIsOpen()&&enabled)return;
+   document.body.classList.toggle('rvtec-panel-fullscreen',!!enabled);
+   const b=document.getElementById('rvtecPanelFullscreenToggle');
+   if(b){b.textContent=enabled?'⤢ Sair da tela cheia':'⛶ Tela cheia';b.setAttribute('aria-pressed',enabled?'true':'false');}
+ }
+ window.rvtecTogglePanelFullscreen=function(){setPanelFullscreen(!document.body.classList.contains('rvtec-panel-fullscreen'));};
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('rvtec-panel-fullscreen'))setPanelFullscreen(false);});
+ document.addEventListener('click',function(e){
+   const tabButton=e.target.closest('#nav button[data-tab="painelMaquinas"],#rvtecQuickNav button[onclick*="painelMaquinas"]');
+   if(tabButton){setTimeout(function(){const p=document.getElementById('painelMaquinas');if(p&&!p.classList.contains('hidden'))setPanelFullscreen(false);},0);}
+ });
+ document.addEventListener('DOMContentLoaded',function(){
+   const p=document.getElementById('painelMaquinas');if(!p)return;
+   const h=p.querySelector('h2');if(h&&!document.getElementById('rvtecPanelFullscreenToggle')){
+     const b=document.createElement('button');b.type='button';b.id='rvtecPanelFullscreenToggle';b.className='rvtec-panel-fullscreen-button';b.textContent='⛶ Tela cheia';b.onclick=window.rvtecTogglePanelFullscreen;h.insertAdjacentElement('afterend',b);
+   }
+ });
+})();
+</script>
 </body></html>
 <!-- disparo de compilacao APK RVTEC 1.8.7 -->
