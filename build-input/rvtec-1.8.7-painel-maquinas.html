@@ -1484,6 +1484,18 @@ function rvtecPrintMachineQr(){const box=$('rvtecMachineQrResult');if(!box)retur
  #painelMaquinas .rvtec-machine-square.compact .rvtec-compact-status{font-size:9px!important}
 }
 </style>
+
+<style id="rvtec-panel-stronger-colors">
+/* Cores mais fortes, mantendo a mesma paleta de estados. */
+#painelMaquinas .rvtec-panel-summary.red,
+#painelMaquinas .rvtec-machine-square.red{background:#e53935!important;color:#fff!important;border:1px solid #b71c1c!important}
+#painelMaquinas .rvtec-panel-summary.yellow,
+#painelMaquinas .rvtec-machine-square.yellow{background:#ffc107!important;color:#302400!important;border:1px solid #d49b00!important}
+#painelMaquinas .rvtec-panel-summary.green,
+#painelMaquinas .rvtec-machine-square.green{background:#159447!important;color:#fff!important;border:1px solid #087536!important}
+#painelMaquinas .rvtec-machine-square .rvtec-square-info{background:rgba(255,255,255,.78)!important}
+</style>
+
 </body></html>');w.document.close();w.focus();w.print();}
 function rvtecScanMachineQr(){if(!window.RVTECNative||!RVTECNative.scanMachineQr)return alert('Leitura de QR Code disponível somente no aplicativo Android.');RVTECNative.scanMachineQr();}
 window.rvtecQrScanResult=function(value,error){if(error){if(error!=='Leitura cancelada.')alert(error);return;}const parts=String(value||'').split('|');if(parts.length!==3||parts[0]!=='RVTEC'||parts[1]!=='MACHINE'){alert('Este QR Code não pertence a uma máquina RVTEC.');return;}const m=(db.machines||[]).find(x=>String(x.id)===String(parts[2]));if(!m){alert('Máquina do QR Code não encontrada neste cadastro.');return;}rvtecOpenMachineDetails(m.id);};
