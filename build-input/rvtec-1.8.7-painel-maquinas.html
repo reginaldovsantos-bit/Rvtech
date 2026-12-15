@@ -657,7 +657,17 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 </section>
 
 <section id="relatorios" class="tab hidden">
-<h2>Relatórios</h2><div class="grid">
+<h2>Relatórios</h2>
+<div class="panel" id="rvtecProductionReportPanel">
+<h3>Registro de produção</h3><p class="muted">Registre a quantidade realmente produzida. A capacidade nominal (kg/h) permanece separada.</p>
+<div class="formgrid">
+<div><label for="rvtecProdMachine">Selecionar máquina *</label><select id="rvtecProdMachine"><option value="">Selecione a máquina</option></select></div>
+<div><label for="rvtecProdKg">Quantidade produzida (kg) *</label><input id="rvtecProdKg" type="number" min="0.1" step="0.1" placeholder="Ex.: 850"></div>
+<div><label for="rvtecProdDate">Data e hora *</label><input id="rvtecProdDate" type="datetime-local"></div>
+<div><label for="rvtecProdShift">Turno *</label><select id="rvtecProdShift"><option value="">Selecione o turno</option><option value="1º turno">1º turno • 06:30–14:30</option><option value="2º turno">2º turno • 14:30–22:30</option><option value="3º turno">3º turno • 22:30–06:30</option><option value="ADM">Administrativo</option></select></div>
+</div><div class="actions"><button class="primary" type="button" onclick="rvtecAddProductionRecord()">Registrar produção</button></div>
+<div id="rvtecProductionReportSummary" class="muted">Nenhum apontamento de produção registrado.</div><div id="rvtecProductionReportHistory"></div>
+<div class="actions"><button class="secondary" type="button" onclick="rvtecExportProductionCSV()">Exportar produção (CSV)</button></div></div><div class="grid">
 <div class="stat"><span>Total de paradas</span><strong id="rStops">0</strong></div><div class="stat"><span>Tempo total parado</span><strong id="rTime">0 min</strong></div><div class="stat"><span>Ordens concluídas</span><strong id="rDone">0</strong></div><div class="stat"><span>Ordens pendentes</span><strong id="rPending">0</strong></div>
 <div class="stat"><span>MTBF médio</span><strong id="rMTBF">—</strong></div>
 <div class="stat"><span>MTTR médio</span><strong id="rMTTR">—</strong></div>
@@ -753,7 +763,7 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 <script>
 const LEGACY_KEY='manutencaoIndustrial10';
 let KEY=LEGACY_KEY;
-const EMPTY_DB={machines:[],stops:[],orders:[],preventives:[],diagnostics:[],technicalMemory:[],failures:[],staff:[],stock:[],stopDeletions:[],notifications:[],settings:{}};
+const EMPTY_DB={machines:[],productionRecords:[],stops:[],orders:[],preventives:[],diagnostics:[],technicalMemory:[],failures:[],staff:[],stock:[],stopDeletions:[],notifications:[],settings:{}};
 let db=JSON.parse(localStorage.getItem(KEY)||JSON.stringify(EMPTY_DB));
 function rvtecLoadUserData(uid,role){
  KEY=LEGACY_KEY+'_'+String(uid||'').replace(/[^a-zA-Z0-9_-]/g,'_');
@@ -766,9 +776,9 @@ function rvtecLoadUserData(uid,role){
    catch(e){db={...EMPTY_DB};}
   }else db={...EMPTY_DB};
  }
- db.diagnostics=db.diagnostics||[];db.technicalMemory=db.technicalMemory||[];db.stock=db.stock||[];db.failures=db.failures||[];db.staff=db.staff||[];db.stopDeletions=db.stopDeletions||[];db.notifications=db.notifications||[];db.settings=db.settings||{};
+ db.productionRecords=db.productionRecords||[];db.diagnostics=db.diagnostics||[];db.technicalMemory=db.technicalMemory||[];db.stock=db.stock||[];db.failures=db.failures||[];db.staff=db.staff||[];db.stopDeletions=db.stopDeletions||[];db.notifications=db.notifications||[];db.settings=db.settings||{};
 }
-db.diagnostics=db.diagnostics||[]; db.technicalMemory=db.technicalMemory||[]; db.stock=db.stock||[]; db.failures=db.failures||[]; db.staff=db.staff||[]; db.stopDeletions=db.stopDeletions||[]; db.settings=db.settings||{};
+db.productionRecords=db.productionRecords||[]; db.diagnostics=db.diagnostics||[]; db.technicalMemory=db.technicalMemory||[]; db.stock=db.stock||[]; db.failures=db.failures||[]; db.staff=db.staff||[]; db.stopDeletions=db.stopDeletions||[]; db.settings=db.settings||{};
 
 // Firebase real no APK Android; modo local isolado somente no navegador sem ponte nativa.
 const RVTEC_NATIVE_FIREBASE=!!(window.RVTECNative&&typeof window.RVTECNative.getAppCheckToken==='function');
@@ -1358,6 +1368,7 @@ function rvtecRenderMachineOverview(){
 }
 
 function render(){
+ if(typeof rvtecRenderProductionReport==='function')rvtecRenderProductionReport();
 applyRvtecSettings();renderSettings();
 ['stopMachine','orderMachine','prevMachine','diagMachine'].forEach(machineOptions);
 if(typeof rvtecFillOrderArea==='function')rvtecFillOrderArea();
@@ -1509,6 +1520,31 @@ function shareSelectedReportWhatsApp(){
  const url='https://wa.me/?text='+encodeURIComponent(lines.join('\n'));
  window.open(url,'_blank');
 }
+
+function rvtecRenderProductionReport(){
+ const select=$('rvtecProdMachine');if(!select)return;const current=select.value;
+ select.innerHTML='<option value="">Selecione a máquina</option>'+(db.machines||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+(m.sector?' — '+esc(m.sector):'')+'</option>').join('');
+ if((db.machines||[]).some(m=>String(m.id)===String(current)))select.value=current;
+ const records=(db.productionRecords||[]).slice().sort((a,b)=>new Date(b.date)-new Date(a.date)),total=records.reduce((n,r)=>n+Number(r.kg||0),0);
+ const summary=$('rvtecProductionReportSummary');if(summary)summary.textContent=records.length?records.length+' apontamento(s) • Total registrado: '+total.toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg':'Nenhum apontamento de produção registrado.';
+ const history=$('rvtecProductionReportHistory');if(history)history.innerHTML=records.length?'<div class="table-scroll"><table><thead><tr><th>Data</th><th>Máquina</th><th>Turno</th><th>Operador</th><th>Produção</th></tr></thead><tbody>'+records.slice(0,100).map(r=>'<tr><td>'+esc(new Date(r.date).toLocaleString('pt-BR'))+'</td><td>'+esc(mname(r.machine))+'</td><td>'+esc(r.shift||'—')+'</td><td>'+esc(r.operator||'—')+'</td><td>'+Number(r.kg).toLocaleString('pt-BR')+' kg</td></tr>').join('')+'</tbody></table></div>':'';
+}
+function rvtecAddProductionRecord(){
+ if(!canEditData())return alert('Seu perfil não tem permissão para registrar produção.');
+ const machine=$('rvtecProdMachine')?.value,kg=Number($('rvtecProdKg')?.value),date=$('rvtecProdDate')?.value,shift=$('rvtecProdShift')?.value;
+ if(!machine)return alert('Selecione a máquina.');if(!Number.isFinite(kg)||kg<=0)return alert('Informe a quantidade produzida em kg.');
+ if(!date||!Number.isFinite(new Date(date).getTime()))return alert('Informe a data e a hora.');if(!shift)return alert('Selecione o turno.');
+ const operator=userProfile?.name||cloudUser?.displayName||cloudUser?.email||'Operador não identificado';
+ db.productionRecords=db.productionRecords||[];db.productionRecords.push({id:Date.now(),machine:String(machine),kg,date:new Date(date).toISOString(),shift,operator,createdAt:new Date().toISOString(),createdBy:cloudUser?.uid||''});
+ $('rvtecProdKg').value='';$('rvtecProdDate').value=nowLocal();save();
+}
+function rvtecExportProductionCSV(){
+ const rows=[['Data','Máquina','Turno','Operador','Produção (kg)'],...(db.productionRecords||[]).map(r=>[new Date(r.date).toLocaleString('pt-BR'),mname(r.machine),r.shift||'',r.operator||'',r.kg])];
+ if(rows.length===1)return alert('Não há registros de produção para exportar.');
+ const csv='\\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='relatorio_producao_rvtec.csv';a.click();URL.revokeObjectURL(a.href);
+}
+
 function exportCSV(){let rows=[['Maquina','Causa','Responsavel','Inicio','Fim','Status','Duracao']];db.stops.forEach(s=>rows.push([mname(s.machine),s.cause,s.owner,new Date(s.start).toLocaleString('pt-BR'),s.end?new Date(s.end).toLocaleString('pt-BR'):'',s.status,duration(s)]));let csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='relatorio_paradas.csv';a.click();URL.revokeObjectURL(a.href)}
 // Assistente IA RVTEC: chamada direta via Firebase AI Logic + Gemini Developer API.
 const RVTEC_AI_MODEL = 'gemini-2.5-flash';
