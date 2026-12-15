@@ -2836,7 +2836,7 @@ body.rvtec-panel-fullscreen .rvtec-machine-table-scroll{overflow-x:auto!importan
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('rvtec-panel-fullscreen'))setPanelFullscreen(false);});
  document.addEventListener('click',function(e){
    const tabButton=e.target.closest('#nav button[data-tab="painelMaquinas"],#rvtecQuickNav button[onclick*="painelMaquinas"]');
-   if(tabButton){setTimeout(function(){const p=document.getElementById('painelMaquinas');if(p&&!p.classList.contains('hidden'))setPanelFullscreen(false);},0);}
+   if(tabButton){setTimeout(function(){const p=document.getElementById('painelMaquinas');if(p&&!p.classList.contains('hidden'))setPanelFullscreen(true);},0);}
  });
  document.addEventListener('DOMContentLoaded',function(){
    const p=document.getElementById('painelMaquinas');if(!p)return;
