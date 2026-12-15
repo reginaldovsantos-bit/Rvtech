@@ -2915,5 +2915,58 @@ body.rvtec-panel-fullscreen .rvtec-machine-table-scroll{overflow-x:auto!importan
  #painelMaquinas .rvtec-machine-square .rvtec-square-info{font-size:9px!important}
 }
 </style>
+
+<style id="rvtec-panel-card-overlap-fix">
+/* Correção visual pós-teste em celular: informações em linhas separadas e cartões uniformes. */
+#painelMaquinas .rvtec-panel-display{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;align-items:stretch!important}
+#painelMaquinas .rvtec-machine-square{
+ min-width:0!important;width:100%!important;height:198px!important;min-height:198px!important;
+ padding:9px 8px!important;display:flex!important;flex-direction:column!important;
+ align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;
+ overflow:hidden!important;box-sizing:border-box!important
+}
+#painelMaquinas .rvtec-machine-square .rvtec-compact-sector{
+ display:block!important;width:100%!important;flex:0 0 auto!important;
+ font-size:10px!important;line-height:1.2!important;text-align:center!important
+}
+#painelMaquinas .rvtec-machine-square .rvtec-compact-number{
+ display:block!important;flex:0 0 auto!important;margin:0!important;padding:1px 0!important;
+ font-size:clamp(28px,7vw,38px)!important;line-height:1.05!important;text-align:center!important
+}
+#painelMaquinas .rvtec-machine-square .rvtec-square-info{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ justify-content:center!important;align-items:stretch!important;gap:5px!important;
+ width:100%!important;min-height:0!important;margin:0!important;padding:7px 6px!important;
+ box-sizing:border-box!important;border-radius:8px!important;background:rgba(255,255,255,.58)!important;
+ overflow:hidden!important
+}
+#painelMaquinas .rvtec-machine-square .rvtec-square-info div{
+ display:block!important;flex:0 0 auto!important;width:100%!important;
+ margin:0!important;padding:0!important;font-size:10px!important;line-height:1.25!important;
+ text-align:center!important;overflow-wrap:anywhere!important;word-break:normal!important
+}
+#painelMaquinas .rvtec-machine-square .rvtec-compact-status{
+ display:block!important;flex:0 0 auto!important;width:100%!important;
+ margin:0!important;padding:4px 2px!important;font-size:10px!important;line-height:1.2!important;
+ text-align:center!important;white-space:normal!important
+}
+#painelMaquinas .rvtec-machine-square .rvtec-square-pager{
+ display:block!important;flex:0 0 auto!important;width:100%!important;
+ margin:0!important;padding:3px 2px!important;font-size:8px!important;line-height:1.15!important;
+ text-align:center!important;white-space:normal!important
+}
+#painelMaquinas .rvtec-machine-square:not(:has(.rvtec-square-info)){
+ justify-content:center!important;align-items:center!important
+}
+#painelMaquinas .rvtec-machine-square:not(:has(.rvtec-square-info)) .rvtec-compact-status{
+ margin-top:0!important;padding:8px 4px!important
+}
+#painelMaquinas .rvtec-machine-table-scroll{width:100%!important;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
+@media(max-width:420px){
+ #painelMaquinas .rvtec-machine-square{height:198px!important;min-height:198px!important;padding:8px 6px!important}
+ #painelMaquinas .rvtec-machine-square .rvtec-square-info div{font-size:9px!important}
+}
+</style>
+
 </body></html>
 <!-- disparo de compilacao APK RVTEC 1.8.7 -->
