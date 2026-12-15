@@ -2626,7 +2626,33 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     addPicker();
     if($("rvtec-openrouter-models")&&!state.models.length&&!state.loading) loadModels();
     const send=$("aiSendButton");
-    if(send&&!send.dataset.rvtecOpenrouterBound){send.dataset.rvtecOpenrouterBound="1";send.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();const chosen=$("rvtec-openrouter-models");if(!chosen||!chosen.querySelector("input:checked")){const status=$("rvtec-openrouter-status");if(status)status.textContent="Carregando modelos OpenRouter...";loadModels().then(()=>{if(chosen&&chosen.querySelector("input:checked"))status.textContent="Modelo OpenRouter pronto. Envie sua pergunta.";});return;}ask();},true);}
+    if(send){
+      // O HTML antigo ainda declara onclick="rvtecAskAI()" (Gemini nativo/App Check).
+      // Remova esse handler para que o botão principal use exclusivamente OpenRouter.
+      send.onclick=null;
+      send.removeAttribute("onclick");
+      if(!send.dataset.rvtecOpenrouterBound){
+        send.dataset.rvtecOpenrouterBound="1";
+        send.addEventListener("click",e=>{
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const chosen=$("rvtec-openrouter-models");
+          if(!chosen||!chosen.querySelector("input:checked")){
+            const status=$("rvtec-openrouter-status")||$("aiStatus");
+            if(status)status.textContent="Carregando modelos OpenRouter...";
+            loadModels().then(()=>{
+              const ready=$("rvtec-openrouter-models");
+              if(ready&&ready.querySelector("input:checked")){
+                const st=$("rvtec-openrouter-status")||$("aiStatus");
+                if(st)st.textContent="Modelo OpenRouter pronto. Toque em Enviar pergunta novamente.";
+              }
+            });
+            return;
+          }
+          ask();
+        },true);
+      }
+    }
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",install,{once:true}); else install();
   new MutationObserver(install).observe(document.documentElement,{childList:true,subtree:true});
