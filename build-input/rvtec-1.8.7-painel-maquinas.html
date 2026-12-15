@@ -1343,6 +1343,147 @@ function rvtecPrintMachineQr(){const box=$('rvtecMachineQrResult');if(!box)retur
  #painelMaquinas .rvtec-panel-display{gap:7px}
 }
 </style>
+
+<style id="rvtec-panel-layout-final-fix">
+/* Correção final dos cartões do Painel de Máquinas: nenhuma informação se sobrepõe. */
+#painelMaquinas .rvtec-panel-display{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:10px!important;
+ align-items:stretch!important;
+}
+#painelMaquinas .rvtec-machine-square.compact{
+ display:grid!important;
+ grid-template-rows:auto auto minmax(0,1fr) auto auto!important;
+ align-content:stretch!important;
+ align-items:stretch!important;
+ justify-items:stretch!important;
+ width:100%!important;
+ min-width:0!important;
+ height:218px!important;
+ min-height:218px!important;
+ max-height:218px!important;
+ box-sizing:border-box!important;
+ padding:9px 8px 7px!important;
+ margin:0!important;
+ gap:5px!important;
+ overflow:hidden!important;
+ border:0!important;
+ border-radius:13px!important;
+ text-align:center!important;
+}
+#painelMaquinas .rvtec-machine-square.compact .rvtec-compact-sector{
+ display:block!important;
+ min-width:0!important;
+ width:100%!important;
+ padding:0!important;
+ margin:0!important;
+ font-size:10px!important;
+ line-height:1.15!important;
+ font-weight:900!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere!important;
+}
+#painelMaquinas .rvtec-machine-square.compact .rvtec-compact-number{
+ display:block!important;
+ min-width:0!important;
+ width:100%!important;
+ padding:0!important;
+ margin:0!important;
+ font-size:clamp(30px,8vw,40px)!important;
+ line-height:1!important;
+ font-weight:950!important;
+}
+#painelMaquinas .rvtec-machine-square.compact .rvtec-square-info{
+ display:flex!important;
+ flex-direction:column!important;
+ justify-content:center!important;
+ align-items:stretch!important;
+ align-self:stretch!important;
+ min-width:0!important;
+ min-height:0!important;
+ width:100%!important;
+ height:auto!important;
+ box-sizing:border-box!important;
+ margin:0!important;
+ padding:7px 6px!important;
+ gap:5px!important;
+ overflow:hidden!important;
+ border-radius:8px!important;
+ background:rgba(255,255,255,.62)!important;
+ color:#202020!important;
+}
+#painelMaquinas .rvtec-machine-square.compact .rvtec-square-info div{
+ display:block!important;
+ width:100%!important;
+ min-width:0!important;
+ margin:0!important;
+ padding:0!important;
+ font-size:10px!important;
+ line-height:1.25!important;
+ font-weight:750!important;
+ text-align:center!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere!important;
+}
+#painelMaquinas .rvtec-machine-square.compact .rvtec-compact-status{
+ display:block!important;
+ align-self:stretch!important;
+ width:100%!important;
+ min-width:0!important;
+ margin:0!important;
+ padding:5px 3px!important;
+ box-sizing:border-box!important;
+ font-size:10px!important;
+ line-height:1.2!important;
+ font-weight:950!important;
+ text-align:center!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere!important;
+}
+#painelMaquinas .rvtec-machine-square.compact .rvtec-square-pager{
+ display:block!important;
+ width:100%!important;
+ min-width:0!important;
+ margin:0!important;
+ padding:3px 2px!important;
+ box-sizing:border-box!important;
+ font-size:8px!important;
+ line-height:1.15!important;
+ text-align:center!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere!important;
+}
+#painelMaquinas .rvtec-machine-square.compact:not(:has(.rvtec-square-info)){
+ grid-template-rows:auto auto minmax(0,1fr) auto!important;
+ justify-items:center!important;
+}
+#painelMaquinas .rvtec-machine-square.compact:not(:has(.rvtec-square-info)) .rvtec-compact-status{
+ align-self:end!important;
+}
+#painelMaquinas .rvtec-machine-table-scroll{
+ display:block!important;
+ width:100%!important;
+ max-width:100%!important;
+ overflow-x:auto!important;
+ -webkit-overflow-scrolling:touch!important;
+}
+#painelMaquinas .rvtec-machine-table{
+ width:max-content!important;
+ min-width:520px!important;
+ table-layout:auto!important;
+}
+#painelMaquinas .rvtec-panel-machine-table{min-width:0!important;max-width:100%!important;overflow:hidden!important}
+@media(max-width:380px){
+ #painelMaquinas .rvtec-panel-display{gap:7px!important}
+ #painelMaquinas .rvtec-machine-square.compact{
+  height:210px!important;min-height:210px!important;max-height:210px!important;
+  padding:8px 6px 6px!important;gap:4px!important
+ }
+ #painelMaquinas .rvtec-machine-square.compact .rvtec-square-info div{font-size:9px!important}
+ #painelMaquinas .rvtec-machine-square.compact .rvtec-compact-status{font-size:9px!important}
+}
+</style>
 </body></html>');w.document.close();w.focus();w.print();}
 function rvtecScanMachineQr(){if(!window.RVTECNative||!RVTECNative.scanMachineQr)return alert('Leitura de QR Code disponível somente no aplicativo Android.');RVTECNative.scanMachineQr();}
 window.rvtecQrScanResult=function(value,error){if(error){if(error!=='Leitura cancelada.')alert(error);return;}const parts=String(value||'').split('|');if(parts.length!==3||parts[0]!=='RVTEC'||parts[1]!=='MACHINE'){alert('Este QR Code não pertence a uma máquina RVTEC.');return;}const m=(db.machines||[]).find(x=>String(x.id)===String(parts[2]));if(!m){alert('Máquina do QR Code não encontrada neste cadastro.');return;}rvtecOpenMachineDetails(m.id);};
