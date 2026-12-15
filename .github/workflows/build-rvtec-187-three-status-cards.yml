@@ -182,3 +182,5 @@ jobs:
           retention-days: 14
 
 # Build acionado para validar o ajuste de layout do painel em dispositivos móveis.
+
+# Rebuild solicitado para validar a correção visual do painel.
