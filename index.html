@@ -593,21 +593,18 @@ function startRvtecRealtimeSync(){
   if(!cloudUser||cloudUser.uid!==uid||!userProfile)return;
   if(!snap.exists||!snap.data()?.dados)return;
   const record=snap.data(),remote=record.dados;
-  cloudKnownRevision=Number(record.revision||0);
+  const remoteRevision=Number(record.revision||0);
   const remoteSnapshot=JSON.stringify(remote),localSnapshot=JSON.stringify(db);
-  if(remoteSnapshot===localSnapshot)return;
+  if(remoteSnapshot===localSnapshot){cloudKnownRevision=remoteRevision;return;}
   if(cloudBusy&&record.updatedBy===uid)return;
+  // Nunca substituir silenciosamente dados locais divergentes por um snapshot remoto.
   localStorage.setItem(KEY+'_backup_antes_realtime',localSnapshot);
-  db={...EMPTY_DB,...remote};
-  for(const k of Object.keys(EMPTY_DB)){
-   if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
-  }
-  db.settings=db.settings||{};
-  localStorage.setItem(KEY,JSON.stringify(db));
-  render();
-  if(typeof renderStock==='function')renderStock();
-  if(typeof rvtecRenderAtendimento==='function'&&rvtecCurrentTab==='atendimento')rvtecRenderAtendimento();
-  setCloudStatus('Nuvem: atualização em tempo real • '+new Date().toLocaleTimeString('pt-BR'));
+  localStorage.setItem(KEY+'_backup_nuvem_conflito',remoteSnapshot);
+  cloudPushQueued=false;
+  cloudConflictBlocked=true;
+  setCloudStatus('Conflito em tempo real: dados locais e da nuvem preservados. Revise a sincronização antes de gravar.');
+  console.warn('RVTEC: snapshot remoto divergente bloqueado para evitar sobrescrita local.',{localBytes:localSnapshot.length,remoteBytes:remoteSnapshot.length,remoteRevision});
+  return;
  },error=>{
   console.error('RVTEC realtime listener:',error);
   setCloudStatus('Falha na atualização em tempo real: '+firebaseError(error));
