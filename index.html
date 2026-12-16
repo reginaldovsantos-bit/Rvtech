@@ -140,7 +140,18 @@ nav button.rvtec-machine-stopped,
 }
 </style>
 
-</head>
+<style id="rvtec-web-machine-panel">
+.rvtec-web-machine-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.rvtec-web-machine-state{border-radius:12px;padding:14px 10px;text-align:center;color:#fff;font-weight:800;min-height:84px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.rvtec-web-machine-state strong{font-size:26px;line-height:1}
+.rvtec-web-machine-state.red{background:#c62828}.rvtec-web-machine-state.yellow{background:#d9a000;color:#302400}.rvtec-web-machine-state.green{background:#16834b}
+.rvtec-web-machine-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.rvtec-web-machine-row:last-child{border-bottom:0}
+.rvtec-web-machine-row strong{display:block}.rvtec-web-machine-row small{display:block;color:var(--muted);margin-top:4px}
+.rvtec-web-machine-pill{display:inline-block;padding:6px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.rvtec-web-machine-pill.red{background:#c62828;color:#fff}.rvtec-web-machine-pill.yellow{background:#d9a000;color:#302400}.rvtec-web-machine-pill.green{background:#16834b;color:#fff}
+@media(max-width:420px){.rvtec-web-machine-summary{gap:6px}.rvtec-web-machine-state{padding:10px 4px;font-size:11px}.rvtec-web-machine-state strong{font-size:22px}.rvtec-web-machine-row{align-items:flex-start;flex-direction:column}}
+</style>\n</head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
  <div class="panel" style="width:min(100%,420px);padding:24px">
@@ -155,7 +166,7 @@ nav button.rvtec-machine-stopped,
 <header><button class="backButton" id="rvtecBackButton" type="button" onclick="rvtecBack()">← Voltar</button><button class="menuToggle" id="rvtecSettingsTop" type="button" onclick="tab('configuracoes')" aria-label="Abrir configurações" title="Configurações">⚙</button><div class="small">Gestão técnica • manutenção</div><h1 id="appHeading">Manutenção Industrial</h1><div style="font-size:14px;font-weight:700;letter-spacing:2px;margin-top:5px">RVTEC</div><div style="font-size:12px;opacity:.78;margin-top:5px" id="appSubheading">Painel de controle da equipe</div></header>
 <div id="navShade" onclick="rvtecMenuToggle(false)"></div>
 <nav id="nav">
-<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
+<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="painelMaquinas" data-label="Painel de Máquinas">▦ Painel de Máquinas</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
 </nav>
 <style id="rvtec-stop-alert-style">
 @keyframes rvtecStopBlink{0%,49%{background:#b91c1c;color:#fff;box-shadow:0 0 0 2px #fecaca}50%,100%{background:#fff;color:#b91c1c;box-shadow:0 0 0 2px #b91c1c}}
@@ -217,7 +228,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="panel muted">Acesso protegido por conta individual. Os dados operacionais são compartilhados pela nuvem conforme as permissões do seu perfil.</div>
 </section>
 
-<section id="maquinas" class="tab hidden">
+<section id="painelMaquinas" class="tab hidden"><h2>Painel de Máquinas</h2><p class="muted">Visão consolidada das máquinas, ordens e paradas registradas.</p><div id="rvtecWebMachineSummary" class="rvtec-web-machine-summary"></div><div class="panel"><div class="formgrid"><div><label>Pesquisar máquina</label><input id="rvtecWebMachineSearch" type="search" placeholder="Número, nome ou setor" oninput="rvtecRenderPanelMaquinas()"></div><div><label>Filtrar situação</label><select id="rvtecWebMachineFilter" onchange="rvtecRenderPanelMaquinas()"><option value="all">Todas</option><option value="red">Paradas</option><option value="yellow">Em atendimento</option><option value="green">Liberadas</option></select></div></div><div id="rvtecWebMachineRows"></div></div></section>\n\n<section id="maquinas" class="tab hidden">
 <h2>Máquinas</h2><div class="panel"><h3>Cadastrar máquina</h3><div class="formgrid">
 <div><label>Nome / identificação *</label><input id="mName" placeholder="Ex.: Extrusora 109"></div>
 <div><label>Setor</label><input id="mSector" placeholder="Ex.: Extrusão"></div>
@@ -567,9 +578,9 @@ const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso som
 const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 $('stopStart').value=nowLocal();
 const RVTEC_DEFAULT_SETTINGS={appName:'Manutenção Industrial',schedule:'',shift:'',theme:'dark',accent:'#2496e8',chartStyle:'bar',chartType:'machineStops',menuVisibility:{},icons:{}};
-const RVTEC_TAB_LABELS={apontamentos:'Apontamentos',inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
+const RVTEC_TAB_LABELS={painelMaquinas:'Painel de Máquinas',apontamentos:'Apontamentos',inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
 const RVTEC_ICON_OPTIONS=['⌂','📷','▦','⏱','👥','⚙️','🩺','📚','🤖','🧾','🛠️','📄','📊','☁️','🔧','💡','🏭','📈','🧰','🔍'];
-const RVTEC_DEFAULT_ICONS={apontamentos:'📝',inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
+const RVTEC_DEFAULT_ICONS={painelMaquinas:'▦',apontamentos:'📝',inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
 let rvtecCurrentTab='inicio',rvtecTabHistory=[];
 function rvtecSettings(){return {...RVTEC_DEFAULT_SETTINGS,...(db.settings||{}),menuVisibility:{...(db.settings?.menuVisibility||{})},icons:{...(db.settings?.icons||{})}};}
 function applyRvtecSettings(){
@@ -1458,7 +1469,31 @@ const rvtecRenderBase=render;
 render=function(){rvtecRenderBase();rvtecRenderApontamentos();};
 </script>
 
-</body></html>
+<script id="rvtec-web-machine-panel-logic">
+function rvtecWebMachineState(machine){
+ const id=String(machine.id);
+ const activeOrders=(db.orders||[]).filter(o=>String(o.machine)===id&&!['Concluída','Cancelada','Concluido','Cancelado'].includes(String(o.status||'').trim()));
+ const openStops=(db.stops||[]).filter(x=>String(x.machine)===id&&!x.end);
+ const accepted=activeOrders.some(o=>o.startedAt||o.serviceStartAt||o.acknowledgedAt||o.status==='Em atendimento');
+ if(accepted)return {key:'yellow',label:'EM ATENDIMENTO'};
+ if(activeOrders.length||openStops.length)return {key:'red',label:'PARADA'};
+ return {key:'green',label:'LIBERADA'};
+}
+function rvtecRenderPanelMaquinas(){
+ const summary=document.getElementById('rvtecWebMachineSummary'),host=document.getElementById('rvtecWebMachineRows');
+ if(!summary||!host||typeof db==='undefined')return;
+ const machines=Array.isArray(db.machines)?db.machines:[];
+ const states=machines.map(m=>({machine:m,state:rvtecWebMachineState(m)}));
+ const counts={red:0,yellow:0,green:0};states.forEach(x=>counts[x.state.key]++);
+ summary.innerHTML=['red','yellow','green'].map(k=>'<div class="rvtec-web-machine-state '+k+'"><strong>'+counts[k]+'</strong>'+({red:'MÁQUINAS PARADAS',yellow:'EM ATENDIMENTO',green:'LIBERADAS'}[k])+'</div>').join('');
+ const q=(document.getElementById('rvtecWebMachineSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+ const filter=document.getElementById('rvtecWebMachineFilter')?.value||'all';
+ const rows=states.filter(x=>(!q||[x.machine.name,x.machine.code,x.machine.sector].join(' ').toLocaleLowerCase('pt-BR').includes(q))&&(filter==='all'||x.state.key===filter));
+ host.innerHTML=rows.length?rows.map(x=>'<div class="rvtec-web-machine-row"><div><strong>'+esc(x.machine.name||'Máquina sem nome')+'</strong><small>'+esc(x.machine.sector||'Setor não informado')+' • Nº '+esc(String(x.machine.code||x.machine.id))+'</small></div><span class="rvtec-web-machine-pill '+x.state.key+'">'+x.state.label+'</span></div>').join(''):'<div class="muted" style="padding:14px 0">Nenhuma máquina encontrada.</div>';
+}
+const rvtecRenderBeforeMachinePanel=render;
+render=function(){rvtecRenderBeforeMachinePanel();rvtecRenderPanelMaquinas();};
+</script>\n</body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
 <!-- Pages redeploy trigger -->
