@@ -163,7 +163,8 @@ nav button.rvtec-machine-stopped,
 .rvtec-web-machine-pill{display:inline-block;padding:6px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
 .rvtec-web-machine-pill.red{background:#c62828;color:#fff}.rvtec-web-machine-pill.yellow{background:#d9a000;color:#302400}.rvtec-web-machine-pill.green{background:#16834b;color:#fff}
 @media(max-width:420px){.rvtec-web-machine-summary{gap:6px}.rvtec-web-machine-state{padding:10px 4px;font-size:11px}.rvtec-web-machine-state strong{font-size:22px}.rvtec-web-machine-row{align-items:flex-start;flex-direction:column}}
-</style>\n</head>
+</style>
+</head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
  <div class="panel" style="width:min(100%,420px);padding:24px">
@@ -240,7 +241,9 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="panel muted">Acesso protegido por conta individual. Os dados operacionais são compartilhados pela nuvem conforme as permissões do seu perfil.</div>
 </section>
 
-<section id="painelMaquinas" class="tab hidden"><h2>Painel de Máquinas</h2><p class="muted">Visão consolidada das máquinas, ordens e paradas registradas.</p><div id="rvtecWebMachineSummary" class="rvtec-web-machine-summary"></div><div class="panel"><div class="formgrid"><div><label>Pesquisar máquina</label><input id="rvtecWebMachineSearch" type="search" placeholder="Número, nome ou setor" oninput="rvtecRenderPanelMaquinas()"></div><div><label>Filtrar situação</label><select id="rvtecWebMachineFilter" onchange="rvtecRenderPanelMaquinas()"><option value="all">Todas</option><option value="red">Paradas</option><option value="yellow">Em atendimento</option><option value="green">Liberadas</option></select></div></div><div id="rvtecWebMachineRows"></div></div></section>\n\n<section id="maquinas" class="tab hidden">
+<section id="painelMaquinas" class="tab hidden"><h2>Painel de Máquinas</h2><p class="muted">Visão consolidada das máquinas, ordens e paradas registradas.</p><div id="rvtecWebMachineSummary" class="rvtec-web-machine-summary"></div><div class="panel"><div class="formgrid"><div><label>Pesquisar máquina</label><input id="rvtecWebMachineSearch" type="search" placeholder="Número, nome ou setor" oninput="rvtecRenderPanelMaquinas()"></div><div><label>Filtrar situação</label><select id="rvtecWebMachineFilter" onchange="rvtecRenderPanelMaquinas()"><option value="all">Todas</option><option value="red">Paradas</option><option value="yellow">Em atendimento</option><option value="green">Liberadas</option></select></div></div><div id="rvtecWebMachineRows"></div></div></section>
+
+<section id="maquinas" class="tab hidden">
 <h2>Máquinas</h2><div class="panel"><h3>Cadastrar máquina</h3><div class="formgrid">
 <div><label>Nome / identificação *</label><input id="mName" placeholder="Ex.: Extrusora 109"></div>
 <div><label>Setor</label><input id="mSector" placeholder="Ex.: Extrusão"></div>
@@ -330,7 +333,11 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
  <div id="rvtecApontamentosList"></div>
 </section>
 
-<section id="atendimento" class="tab hidden">\n<h2>Atendimento</h2><p class="muted">Ordens aceitas e em execução. O registro permanece vinculado à OS original; não cria uma nova ordem.</p><div id="rvtecAtendimentoList"></div>\n</section>\n\n<section id="preventivas" class="tab hidden">
+<section id="atendimento" class="tab hidden">
+<h2>Atendimento</h2><p class="muted">Ordens aceitas e em execução. O registro permanece vinculado à OS original; não cria uma nova ordem.</p><div id="rvtecAtendimentoList"></div>
+</section>
+
+<section id="preventivas" class="tab hidden">
 <h2>Manutenção preventiva</h2><div class="panel"><h3>Cadastrar preventiva</h3><div class="formgrid">
 <div><label>Máquina *</label><select id="prevMachine"></select></div>
 <div><label>Próxima data</label><input id="prevDate" type="date"></div>
@@ -766,7 +773,7 @@ $('diagnosisList').innerHTML=db.diagnostics.length?db.diagnostics.map(d=>`<div c
 $('orderList').innerHTML=db.orders.length?db.orders.map(o=>`<div class="item"><div><h3>OS #${o.id.toString().slice(-5)} — ${esc(mname(o.machine))}</h3><div class="muted">${esc(o.desc)}<br>Prioridade: ${esc(o.priority)} • Área responsável: ${esc(o.area||'Não definida')}</div></div><div style="text-align:right"><span class="tag ${o.status==='Concluída'?'done':'open'}">${o.status}</span>${o.status!=='Concluída'?`<div class="actions"><button class="secondary" onclick="finishOrder(${o.id})">Concluir</button></div>`:''}</div></div>`).join(''):'<div class="empty">Nenhuma ordem cadastrada.</div>';
 renderTechnicalMemory();
 $('prevList').innerHTML=db.preventives.length?db.preventives.map(p=>`<div class="item"><div><h3>${esc(mname(p.machine))}</h3><div class="muted">${esc(p.task)}<br>Periodicidade: ${esc(p.period)} • Próxima data: ${p.date?new Date(p.date+'T12:00:00').toLocaleDateString('pt-BR'):'Não definida'} • ${esc(p.owner||'Sem responsável')}</div></div><span class="tag">Programada</span></div>`).join(''):'<div class="empty">Nenhuma preventiva cadastrada.</div>';
-let openStops=db.stops.filter(s=>!s.end);
+let openStops=db.stops.filter(s=>!s.end&&db.machines.some(m=>String(m.id)===String(s.machine)));
 let today=new Date();let todayKey=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
 let todayStops=db.stops.filter(s=>{let d=new Date(s.start);return d.getFullYear()===today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate()});
 let stoppedMachines=new Set(openStops.map(s=>s.machine)).size;
@@ -1452,7 +1459,7 @@ rvtecRenderOrders=function(){
    const list=document.getElementById('stopList'); if(!list)return;
    let host=document.getElementById('rvtecStopCarousel');
    if(!host){host=document.createElement('div');host.id='rvtecStopCarousel';list.parentNode.insertBefore(host,list);}
-   const data=(db.stops||[]).filter(stop=>!stop.end).map(cardData);
+   const data=(db.stops||[]).filter(stop=>!stop.end&&(db.machines||[]).some(machine=>String(machine.id)===String(stop.machine))).map(cardData);
    if(!data.length){host.innerHTML='';if(timer){clearInterval(timer);timer=null;}return;}
    if(index>=data.length)index=0;
    const d=data[index], number=esc(mname(d.stop.machine));
@@ -1595,7 +1602,8 @@ function rvtecRenderPanelMaquinas(){
 }
 const rvtecRenderBeforeMachinePanel=render;
 render=function(){rvtecRenderBeforeMachinePanel();rvtecRenderPanelMaquinas();};
-</script>\n
+</script>
+
 
 <script id="rvtec-web-atendimento-view">
 function rvtecRenderAtendimento(){
