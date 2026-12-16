@@ -13,6 +13,9 @@ permissions:
 jobs:
   build-and-smoke-test:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout da branch de teste
         uses: actions/checkout@v4
@@ -28,8 +31,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Recuperar a fonte original do artefato validado
         uses: actions/download-artifact@v4
@@ -61,7 +62,13 @@ jobs:
         run: node "$RVTEC_PROJECT/scripts/test_order_flow.js" "$RVTEC_PROJECT/app/src/main/assets/index.html"
 
       - name: Instalar plataformas e ferramentas Android
-        run: sdkmanager "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print | sort | tail -n 1)
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0"
 
       - name: Compilar APK Debug
         working-directory: ${{ env.RVTEC_PROJECT }}
