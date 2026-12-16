@@ -1,4 +1,4 @@
- return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();<!doctype html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -1755,7 +1755,7 @@ render=function(){rvtecRenderBase();rvtecRenderApontamentos();};
 
 <script id="rvtec-web-machine-panel-logic">
 function rvtecNormalizeMachineStatus(value){
- return String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase();
+ return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 }
 function rvtecMachineTimestamp(value){
  if(!value)return null;
