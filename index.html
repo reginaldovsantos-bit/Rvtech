@@ -953,16 +953,20 @@ function rvtecSaveOrderDetails(id){
 }
 function rvtecFinishOrder(id){
  const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;
- if(o.status==='Concluída')return alert('Esta OS já está concluída.');
+ if(['Concluída','Concluido','Cancelada','Cancelado'].includes(String(o.status||'')))return alert('Esta OS já está encerrada.');
  const diagnosis=$('rvdiag'+id)?.value??o.diagnosis??'';
  const parts=$('rvparts'+id)?.value??o.parts??'';
  const work=$('rvwork'+id)?.value??o.workDone??'';
  if(!String(diagnosis).trim())return alert('Informe o diagnóstico antes de concluir a OS.');
  if(!String(work).trim())return alert('Descreva o serviço executado antes de concluir a OS.');
  if(!confirm('Confirmar encerramento da OS e retorno da máquina à operação?'))return;
+ const finished=new Date().toISOString();
  o.diagnosis=String(diagnosis).trim();o.parts=String(parts).trim();o.workDone=String(work).trim();
- o.status='Concluída';o.finished=new Date().toISOString();o.returnedAt=o.finished;
- rvtecOrderLog(o,'OS encerrada / máquina liberada',`Diagnóstico e serviço registrados. Tempo total: ${duration({start:o.created,end:o.finished})}`);
+ o.serviceEndAt=finished;o.finished=finished;o.returnedAt=finished;o.status='Concluída';o.machineStopped=false;
+ const stop=(db.stops||[]).find(x=>String(x.id)===String(o.stopId))||(db.stops||[]).find(x=>String(x.orderId)===String(o.id)&&!x.end);
+ if(stop){stop.orderId=o.id;stop.end=finished;stop.status='Finalizada';stop.solution=o.workDone;o.stopId=stop.id;o.downtimeEndAt=finished;}
+ o.downtimeEndAt=stop?.end||o.downtimeEndAt||null;
+ rvtecOrderLog(o,'OS encerrada / máquina liberada',`Diagnóstico e serviço registrados. Tempo total: ${duration({start:o.created,end:finished})}`);
  save();
 }
 function rvtecCheckEscalations(){
