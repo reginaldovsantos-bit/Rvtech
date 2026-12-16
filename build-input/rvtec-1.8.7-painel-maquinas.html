@@ -2973,6 +2973,52 @@ function rvtecDashboardCloseOrder(id){const o=(db.orders||[]).find(x=>String(x.i
   $id('rvtecFsSearch').addEventListener('input',e=>{fsQuery=e.target.value.toLocaleLowerCase('pt-BR');renderList();const el=$id('rvtecFsSearch');el.focus();el.setSelectionRange(el.value.length,el.value.length);});
   $id('rvtecFsFilter').addEventListener('change',e=>{fsFilter=e.target.value;renderList();});
  }
+ // Atualiza os cartões sem recriar os campos de pesquisa/filtro nem perder o foco.
+ function refreshVisibleMachineCards(){
+  const layer=$id('rvtecFullscreenLayer'),host=$id('rvtecFullscreenContent');
+  if(!layer||!layer.classList.contains('open')||fsMode!=='list'||!host)return;
+  const machines=(db.machines||[]).map(m=>{
+   const st=typeof rvtecMachineState==='function'?rvtecMachineState(m.id):{key:'green',label:'EM OPERAÇÃO'};
+   const orders=(db.orders||[]).filter(o=>String(o.machine)===String(m.id)).sort((a,b)=>new Date(b.serviceStartAt||b.startedAt||b.createdAt||b.created||0)-new Date(a.serviceStartAt||a.startedAt||a.createdAt||a.created||0));
+   const active=orders.find(o=>typeof rvtecOrderIsActive==='function'?rvtecOrderIsActive(o):!['Concluída','Concluido','Cancelada','Cancelado'].includes(String(o.status||'')));
+   const order=active||orders[0]||{};
+   const specialty=order.specialty||order.area||order.department||m.specialty||m.area||'—';
+   return {m,st,specialty};
+  }).filter(x=>(fsFilter==='all'||x.st.key===fsFilter)&&[rvtecMachineNumber(x.m),x.specialty,x.st.label].join(' ').toLocaleLowerCase('pt-BR').includes(fsQuery));
+  const list=host.querySelector('.rvtec-fs-machine-list');
+  if(!list)return;
+  $id('rvtecFullscreenTitle').textContent='Máquinas cadastradas ('+machines.length+')';
+  list.innerHTML=machines.map(({m,st,specialty})=>'<button type="button" class="rvtec-fs-machine rvtec-state-'+safe(st.key)+'" onclick="rvtecOpenFullscreenMachine('+Number(m.id)+')"><strong>'+safe(rvtecMachineNumber(m))+'</strong><span>'+safe(specialty)+'</span><small>'+safe(st.label)+'</small></button>').join('')||'<div class="empty">Nenhuma máquina encontrada.</div>';
+ }
+ // Consulta a revisão compartilhada enquanto o painel está aberto. Só aplica dados
+ // remotos quando não há gravação local pendente, evitando sobrescrever alterações.
+ async function refreshSupervisorCloudData(){
+  const layer=$id('rvtecFullscreenLayer');
+  if(!layer||!layer.classList.contains('open')||!cloudUser||!userProfile||userProfile.role==='production'||cloudBusy||cloudPushQueued||!navigator.onLine||typeof rvtecStore==='undefined')return;
+  try{
+   const snap=await rvtecStore.collection('rvtec_data').doc('main').get();
+   if(!snap.exists||!snap.data().dados)return;
+   const revision=Number(snap.data().revision||0);
+   if(revision<=Number(cloudKnownRevision||0))return;
+   if(cloudBusy||cloudPushQueued)return;
+   const remote=snap.data().dados;
+   db={...EMPTY_DB,...remote};
+   for(const key of Object.keys(EMPTY_DB))if(Array.isArray(EMPTY_DB[key])&&!Array.isArray(db[key]))db[key]=[];
+   db.settings=db.settings||{};
+   cloudKnownRevision=revision;
+   localStorage.setItem(KEY,JSON.stringify(db));
+   if(typeof rvtecRenderUnifiedMachineStates==='function')rvtecRenderUnifiedMachineStates();
+   if(typeof rvtecRenderPanelMachineTable==='function')rvtecRenderPanelMachineTable();
+   refreshVisibleMachineCards();
+   setCloudStatus('Nuvem: painel atualizado • revisão '+revision+' • '+new Date().toLocaleTimeString('pt-BR'));
+  }catch(error){console.warn('RVTEC painel supervisor: falha na atualização automática',error);}
+ }
+ if(!window.rvtecSupervisorPanelRefreshTimer){
+  window.rvtecSupervisorPanelRefreshTimer=setInterval(()=>{
+   refreshVisibleMachineCards();
+   refreshSupervisorCloudData();
+  },5000);
+ }
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$id('rvtecFullscreenLayer')?.classList.contains('open'))window.rvtecCloseFullscreen();});
 })();
 </script>
