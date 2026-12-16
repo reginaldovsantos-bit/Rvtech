@@ -85,9 +85,15 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 
 
 /* RVTEC Web: análise de fotos é exclusiva do Android; estoque manual permanece disponível. */
-@supports selector(section:has(.photoDrop)) {
-  section:has(.photoDrop) .photoDrop,
-  section:has(.photoDrop) #partResultPanel { display:none !important; }
+#nav button[data-tab="pecasFoto"], #pecasFoto { display:none !important; }
+/* Regra definitiva dos cartões: cores estáveis, sem piscar. */
+nav button.rvtec-machine-stopped,
+.rvtec-os-alert, .rvtec-os-alert .rvtec-alert-dot,
+.rvtec-os-fixed, .rvtec-state-red, .rvtec-state-yellow, .rvtec-state-green,
+.rvtec-machine-tile, #rvtecStoppedMachinesCard,
+#rvtecAttendanceMachinesCard, #rvtecMachineStopBanner {
+  animation:none !important;
+  transition:none !important;
 }
 </style>
 <style id="rvtec-os-workflow-style">
