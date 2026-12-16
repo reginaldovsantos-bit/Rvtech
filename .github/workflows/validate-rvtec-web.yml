@@ -56,7 +56,8 @@ jobs:
           test -s index.html
           grep -q 'data-tab="pecasFoto"' index.html
           grep -q 'RVTEC Web: análise de fotos é exclusiva do Android' index.html
-          grep -q 'filter(stop=>!stop.end).map(cardData)' index.html
+          grep -q 'filter(stop=>!stop.end&&(db.machines||[]).some(machine=>String(machine.id)===String(stop.machine))).map(cardData)' index.html
           grep -q 'rvtec-stop-carousel-script-v1' index.html
           grep -q 'animation:none !important;' index.html
+          grep -q 'db.stops.filter(s=>!s.end&&db.machines.some(m=>String(m.id)===String(s.machine)))' index.html
           echo "Validação estática concluída."
