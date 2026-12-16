@@ -2912,24 +2912,29 @@ function rvtecDashboardCloseOrder(id){const o=(db.orders||[]).find(x=>String(x.i
 
 </style>
 <style id="rvtec-fullscreen-machine-ui">
-#rvtecFullscreenLayer{position:fixed;inset:0;z-index:9999;background:var(--bg,#f2f5f8);color:var(--text,#172635);display:none;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));}
-#rvtecFullscreenLayer.open{display:block}
-.rvtec-fs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:var(--bg,#f2f5f8);padding:5px 0 12px;z-index:2;border-bottom:1px solid var(--line)}
-.rvtec-fs-head h2{margin:0;font-size:20px}
-.rvtec-fs-back{min-height:42px;padding:9px 13px!important}
-.rvtec-fs-machine-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.rvtec-fs-machine{min-width:0;border:1px solid var(--line);border-left:5px solid #64748b;border-radius:13px;background:var(--card);padding:12px;box-shadow:var(--shadow);cursor:pointer;text-align:left;color:var(--text)}
-.rvtec-fs-machine.rvtec-state-red{border-left-color:#c62828}.rvtec-fs-machine.rvtec-state-yellow{border-left-color:#d6a514}.rvtec-fs-machine.rvtec-state-green{border-left-color:#23834a}
-.rvtec-fs-machine strong{display:block;font-size:25px;line-height:1.1;margin-bottom:7px}
-.rvtec-fs-machine small{display:block;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
-.rvtec-fs-tools{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;margin-top:12px}
-.rvtec-fs-tools input,.rvtec-fs-tools select{min-width:0}
-.rvtec-fs-detail{margin-top:14px}
-.rvtec-fs-detail .panel{margin-bottom:12px}
+/* Painel do supervisor: usa a área integral da TV/monitor e se adapta à resolução. */
+#rvtecFullscreenLayer{position:fixed;inset:0;z-index:9999;width:100vw;height:100vh;height:100dvh;min-height:0;background:var(--bg,#f2f5f8);color:var(--text,#172635);display:none;overflow:hidden;padding:clamp(6px,1vw,16px);box-sizing:border-box;flex-direction:column;gap:clamp(6px,.8vw,12px)}
+#rvtecFullscreenLayer.open{display:flex}
+.rvtec-fs-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg,#f2f5f8);padding:0 0 clamp(5px,.6vw,10px);z-index:2;border-bottom:1px solid var(--line)}
+.rvtec-fs-head h2{margin:0;font-size:clamp(16px,1.5vw,25px);line-height:1.15}
+.rvtec-fs-back{min-height:34px;padding:6px 12px!important;font-size:clamp(12px,.9vw,15px)}
+#rvtecFullscreenContent{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+.rvtec-fs-machine-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(135px,14vw,245px),1fr));grid-auto-rows:minmax(clamp(88px,10vh,150px),auto);gap:clamp(6px,.8vw,14px);margin:0;align-content:start}
+.rvtec-fs-machine{min-width:0;min-height:0;border:2px solid transparent;border-radius:clamp(8px,.8vw,14px);padding:clamp(8px,1vw,18px);box-shadow:none;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(3px,.5vw,8px);color:#fff}
+.rvtec-fs-machine.rvtec-state-red{background:#c62828!important;border-color:#a91f1f!important;color:#fff!important}
+.rvtec-fs-machine.rvtec-state-yellow{background:#e0ad18!important;border-color:#bd8d08!important;color:#342500!important}
+.rvtec-fs-machine.rvtec-state-green{background:#16834b!important;border-color:#10683b!important;color:#fff!important}
+.rvtec-fs-machine strong{display:block;font-size:clamp(23px,2.2vw,42px);line-height:1.05;margin:0}
+.rvtec-fs-machine span{font-size:clamp(12px,1.1vw,19px);font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.rvtec-fs-machine small{display:block;color:inherit;opacity:.96;font-size:clamp(10px,.9vw,15px);font-weight:800;margin:0;overflow-wrap:anywhere}
+.rvtec-fs-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,190px);gap:8px;margin:0 0 clamp(6px,.7vw,10px)}
+.rvtec-fs-tools input,.rvtec-fs-tools select{min-width:0;padding:8px 10px;font-size:clamp(12px,.95vw,15px)}
+.rvtec-fs-detail{margin:0}
+.rvtec-fs-detail .panel{margin-bottom:8px}
 .rvtec-fs-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .rvtec-fullscreen-row{cursor:pointer}
-@media(max-width:380px){.rvtec-fs-machine-list{gap:7px}.rvtec-fs-machine{padding:9px}.rvtec-fs-tools{grid-template-columns:1fr}}
-@media(min-width:700px){.rvtec-fs-machine-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.rvtec-fs-machine-list{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(90px,auto)}.rvtec-fs-tools{grid-template-columns:minmax(0,1fr) 120px}}
+@media(orientation:landscape) and (min-width:700px){.rvtec-fs-machine-list{grid-template-columns:repeat(auto-fit,minmax(clamp(150px,13vw,260px),1fr))}}
 </style>
 <div id="rvtecFullscreenLayer" role="dialog" aria-modal="true" aria-label="Painel de máquinas em tela cheia">
  <div class="rvtec-fs-head"><h2 id="rvtecFullscreenTitle">Máquinas</h2><button type="button" class="secondary rvtec-fs-back" onclick="rvtecCloseFullscreen()">← Voltar</button></div>
