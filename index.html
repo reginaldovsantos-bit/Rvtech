@@ -1401,15 +1401,21 @@ function rvtecStartFromApontamento(id){
  const o=(db.orders||[]).find(x=>String(x.id)===String(id));
  if(!o||['Concluída','Cancelada'].includes(String(o.status||'')))return;
  if(o.startedAt||o.serviceStartAt)return alert('O atendimento desta OS já foi iniciado.');
+ const machineKey=String(o.machine);
+ const otherActive=(db.orders||[]).find(x=>String(x.id)!==String(o.id)&&String(x.machine)===machineKey&&!['Concluída','Concluido','Cancelada','Cancelado'].includes(String(x.status||''))&&(x.startedAt||x.serviceStartAt||x.acknowledgedAt||String(x.status||'')==='Em atendimento'));
+ if(otherActive)return alert('Já existe outra OS ativa para esta máquina (#'+String(otherActive.id).slice(-5)+'). Verifique antes de iniciar para evitar duplicidade.');
  const now=new Date().toISOString();
  o.acknowledgedAt=o.acknowledgedAt||now;
  o.assignee=o.assignee||userProfile?.name||cloudUser?.email||'Técnico';
  o.technician=o.technician||o.assignee;
  o.startedAt=now;o.serviceStartAt=now;o.status='Em atendimento';
  let stop=(db.stops||[]).find(x=>String(x.id)===String(o.stopId)&&!x.end)||(db.stops||[]).find(x=>String(x.orderId)===String(o.id)&&!x.end);
+ if(!stop)stop=(db.stops||[]).find(x=>String(x.machine)===machineKey&&!x.end&&!x.orderId);
  if(!stop){
   stop={id:'stop-'+String(o.id),machine:o.machine,cause:o.desc||'Parada vinculada à OS',owner:o.technician,start:o.created||now,end:null,status:'Aberta',shift:o.shift||'',orderId:o.id,source:'OS_APONTAMENTO'};
   db.stops.unshift(stop);
+ }else{
+  stop.orderId=o.id;stop.owner=stop.owner||o.technician;stop.cause=stop.cause||o.desc||'Parada vinculada à OS';
  }
  o.stopId=stop.id;o.machineStopped=true;
  rvtecOrderLog(o,'Atendimento iniciado em Apontamentos','Técnico: '+o.technician+' • '+new Date(now).toLocaleString('pt-BR'));
