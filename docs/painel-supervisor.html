@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2a"><title>RVTEC • Painel do Supervisor</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1420;--panel:#142235;--line:#2a3d53;--muted:#a9b8c9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px system-ui,Segoe UI,Arial;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 2.4vw;background:#101e30;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(22px,2.4vw,36px);margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+button,input{font:inherit;border-radius:9px;padding:11px 14px}button{border:0;background:#1976b9;color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#293c51}input{width:100%;border:1px solid #40556d;background:#0c1827;color:white}
+#login{max-width:420px;margin:9vh auto;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+#login h2{margin-top:0}label{display:block;margin:14px 0 6px;color:#d5dfeb;font-size:14px}
+#loginMessage,#status{color:var(--muted);font-size:14px}
+#app{display:none}.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 2.4vw}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:#d8e2ed;font-size:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.red{background:#d52f36}.yellow{background:#e3b321}.green{background:#168c59}
+#grid{padding:0 2.4vw 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.machine{min-height:150px;border-radius:15px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;box-shadow:0 7px 22px #0005;border:2px solid #ffffff20}
+.machine.red{background:#a91f29}.machine.yellow{background:#bd8b0d;color:#171300}.machine.green{background:#126b48}
+.machine h2{font-size:clamp(27px,3vw,42px);margin:0;line-height:1.1}.machine .specialty{font-size:14px;font-weight:700;opacity:.92}
+.machine .state{font-size:clamp(15px,1.4vw,20px);font-weight:850;letter-spacing:.04em}
+.machine small{font-size:12px;opacity:.9}
+.empty{grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+@media(min-width:1400px){#grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}.machine{min-height:175px}}
+</style>
+</head>
+<body>
+<section id="login">
+ <h2>RVTEC • Acesso do supervisor</h2><p>Entre com sua conta RVTEC de administrador ou supervisor.</p>
+ <form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
+ <label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required>
+ <p><button id="loginButton" type="submit">Entrar no painel</button></p></form><p id="loginMessage" role="status"></p>
+</section>
+<section id="app">
+ <header><div><h1>RVTEC • Painel do Supervisor</h1><p id="account"></p></div><button class="secondary" id="logout">Sair</button></header>
+ <div class="toolbar"><div class="legend"><span><i class="dot red"></i>Parada / OS aberta</span><span><i class="dot yellow"></i>Em atendimento</span><span><i class="dot green"></i>Liberada</span></div><span id="status">Conectando...</span></div>
+ <main id="grid"><div class="empty">Carregando máquinas...</div></main>
+</section>
+<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore-compat.js"></script>
+<script>
+'use strict';
+const firebaseConfig={apiKey:'AIzaSyCNqRK8qcEP1dA4T0dFoFzbE2Lotfpq1K0',authDomain:'rvtech-cfd2e.firebaseapp.com',projectId:'rvtech-cfd2e',storageBucket:'rvtech-cfd2e.firebasestorage.app',messagingSenderId:'171095099635',appId:'1:171095099635:web:58017bc059de606f7ecf86'};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),store=firebase.firestore();
+const $=id=>document.getElementById(id);
+let profile=null,refreshTimer=null,refreshing=false;
+const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function message(text){$('loginMessage').textContent=text;}
+function machineKey(value){const s=String(value??'').trim().toLocaleLowerCase('pt-BR');const n=s.match(/\d+/);return n?'n:'+n[0]:'s:'+s.replace(/\s+/g,' ');}
+function machineLabel(m){const raw=String(m.code||m.name||'Máquina');const n=raw.match(/\d+/);return n?'Máquina '+n[0]:raw;}
+function isClosed(o){return o.status==='Concluída'||!!o.finished;}
+function isAccepted(o){return !!(o.acknowledgedAt||o.acceptedAt||o.status==='Em atendimento'||o.startedAt||o.serviceStartAt);}
+function renderMachines(data,requests){
+ const machines=Array.isArray(data.machines)?data.machines:[];
+ const orders=Array.isArray(data.orders)?data.orders:[];
+ const activeRequests=requests.filter(r=>r.status==='Pendente');
+ const seen=new Set(),cards=[];
+ for(const m of machines){
+  if(!m||m.id==null)continue;
+  const key=machineKey(m.code||m.name||m.id);if(seen.has(key))continue;seen.add(key);
+  const candidates=orders.filter(o=>!isClosed(o)&&machineKey(o.machine)===machineKey(m.id)||!isClosed(o)&&machineKey(o.machine)===key);
+  const pending=activeRequests.filter(r=>machineKey(r.machineName||r.machine)===key);
+  const order=candidates.sort((a,b)=>Number(isAccepted(b))-Number(isAccepted(a)))[0];
+  let color='green',label='MÁQUINA LIBERADA',detail='Sem OS ativa';
+  if(order){color=isAccepted(order)?'yellow':'red';label=color==='yellow'?'EM ATENDIMENTO':'OS ABERTA';detail=(order.assignee||order.technician||order.requester||'Aguardando técnico')+' • '+(order.specialty||order.area||'');}
+  else if(pending.length){color='red';label='PARADA • SOLICITAÇÃO';detail='Aguardando conversão em OS • '+(pending[0].requesterName||'Produção');}
+  cards.push({color,label,detail,name:machineLabel(m),specialty:m.specialty||m.sector||m.area||'Manutenção'});
+ }
+ // Solicitações de máquinas ainda não cadastradas continuam visíveis para o supervisor.
+ for(const r of activeRequests){const key=machineKey(r.machineName||r.machine);if(seen.has(key))continue;seen.add(key);cards.push({color:'red',label:'PARADA • SOLICITAÇÃO',detail:r.description||'Aguardando OS',name:r.machineName||r.machine||'Máquina',specialty:r.area||'Não informada'});}
+ $('grid').innerHTML=cards.length?cards.map(c=>'<article class="machine '+c.color+'"><div><h2>'+safe(c.name)+'</h2><div class="specialty">'+safe(c.specialty)+'</div></div><div><div class="state">'+safe(c.label)+'</div><small>'+safe(c.detail)+'</small></div></article>').join(''):'<div class="empty">Nenhuma máquina cadastrada.</div>';
+}
+async function refresh(){
+ if(refreshing||!auth.currentUser||!profile)return;refreshing=true;
+ try{
+  const [mainSnap,requestSnap]=await Promise.all([store.collection('rvtec_data').doc('main').get(),store.collection('rvtec_solicitacoes').limit(500).get()]);
+  if(!mainSnap.exists||!mainSnap.data().dados)throw new Error('O documento compartilhado do RVTEC não foi encontrado.');
+  const data=mainSnap.data().dados;
+  const requests=requestSnap.docs.map(d=>({id:d.id,...d.data()}));
+  renderMachines(data,requests);
+  const rev=Number(mainSnap.data().revision||0);
+  $('status').textContent='Online • revisão '+rev+' • atualizado '+new Date().toLocaleTimeString('pt-BR');
+ }catch(e){$('status').textContent='Falha de sincronização: '+(e.message||'verifique conexão e regras Firestore');console.error(e);}
+ finally{refreshing=false;}
+}
+async function enter(user){
+ try{
+  const snap=await store.collection('rvtec_users').doc(user.uid).get();
+  if(!snap.exists)throw new Error('Usuário sem perfil cadastrado no RVTEC.');
+  profile=snap.data();
+  if(profile.active!==true||!['admin','supervisor'].includes(profile.role))throw new Error('Acesso permitido somente para administrador ou supervisor ativo.');
+  $('login').style.display='none';$('app').style.display='block';$('account').textContent=(profile.name||user.email)+' • Painel somente leitura';
+  await refresh();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(refresh,5000);
+ }catch(e){profile=null;await auth.signOut();$('app').style.display='none';$('login').style.display='block';message(e.message||'Não foi possível validar o acesso.');}
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;message('Validando acesso...');try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);}catch(err){message(err.message||'Falha no login.');}finally{$('loginButton').disabled=false;}});
+$('logout').addEventListener('click',()=>auth.signOut());
+auth.onAuthStateChanged(user=>{if(user)enter(user);else{profile=null;if(refreshTimer)clearInterval(refreshTimer);$('app').style.display='none';$('login').style.display='block';}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+</script>
+</body></html>
