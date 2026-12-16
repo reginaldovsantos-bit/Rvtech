@@ -1427,7 +1427,7 @@ rvtecRenderOrders=function(){
 .rvtec-stop-state{font-size:11px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;margin-top:10px;opacity:.95}
 .rvtec-stop-pager{text-align:center;font-size:12px;color:var(--muted);padding:7px}
 </style>
-<script id="rvtec-stop-carousel-v1">
+<script id="rvtec-stop-carousel-script-v1">
 (function(){
  let index=0, timer=null;
  function specialty(stop,order){
@@ -1452,7 +1452,7 @@ rvtecRenderOrders=function(){
    const list=document.getElementById('stopList'); if(!list)return;
    let host=document.getElementById('rvtecStopCarousel');
    if(!host){host=document.createElement('div');host.id='rvtecStopCarousel';list.parentNode.insertBefore(host,list);}
-   const data=(db.stops||[]).map(cardData);
+   const data=(db.stops||[]).filter(stop=>!stop.end).map(cardData);
    if(!data.length){host.innerHTML='';if(timer){clearInterval(timer);timer=null;}return;}
    if(index>=data.length)index=0;
    const d=data[index], number=esc(mname(d.stop.machine));
