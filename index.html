@@ -238,6 +238,29 @@ nav#nav button[data-tab="configuracoes"]:after{content:"Ajustes";font-size:13px!
 #cloudBar{margin:12px 18px!important;border:1px solid #cbd9e8!important;border-radius:18px!important;padding:12px 14px!important;background:#eaf4ff!important;color:#29445f!important;flex-wrap:wrap!important}
 @media(max-width:650px){nav#nav{margin:10px 12px 8px!important;padding:8px!important}nav#nav button{flex-basis:108px!important;min-width:108px!important;min-height:112px!important}}
 </style>
+
+<style id="rvtec-web-show-all-existing-screens">
+/* Correção: nenhuma tela/módulo existente fica oculto pelo menu de paridade visual. */
+nav#nav{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;justify-content:flex-start!important}
+nav#nav button,
+nav#nav button[data-tab="inicio"],
+nav#nav button[data-tab="ordens"],
+nav#nav button[data-tab="maquinas"],
+nav#nav button[data-tab="relatorios"],
+nav#nav button[data-tab="configuracoes"]{
+ display:flex!important;flex:0 0 112px!important;min-width:112px!important;
+ min-height:94px!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:6px!important;padding:9px 7px!important;
+ text-align:center!important;white-space:normal!important;font-size:12px!important;
+ background:#edf2f7!important;color:#536575!important;border:1px solid #d5e0eb!important;
+}
+nav#nav button.active{background:#102d50!important;color:#fff!important;border-color:#102d50!important}
+nav#nav button:before,nav#nav button:after{content:none!important;display:none!important}
+nav#nav button[data-tab="inicio"],nav#nav button[data-tab="ordens"],
+nav#nav button[data-tab="maquinas"],nav#nav button[data-tab="relatorios"],
+nav#nav button[data-tab="configuracoes"]{font-size:12px!important}
+@media(max-width:650px){nav#nav button{flex-basis:105px!important;min-width:105px!important;min-height:88px!important}}
+</style>
 </head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
