@@ -395,7 +395,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <p id="aiMasterStatus" class="muted" role="status" style="margin-top:12px">IA desligada. Ative quando quiser usar o assistente.</p>
 <p class="muted">Faça perguntas por texto ou voz. A resposta pode ser lida em voz alta.</p>
 <div id="aiConversation" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;margin:14px 0"><div class="item"><div><h3>IA RVTEC</h3><div class="muted">Olá! Sou a IA RVTEC. Posso ajudar com falhas, inversores, motores e manutenção. O servidor seguro está preparado e ficará disponível após a publicação da função pelo administrador.</div></div></div></div>
-<label for="aiQuestion">Sua pergunta</label><textarea id="aiQuestion" placeholder="Ex.: O que pode causar falha F074 no inversor WEG?" rows="3"></textarea>
+<label for="aiModelSelect">Modelo de IA</label><select id="aiModelSelect"><option value="">Aguardando login e catálogo...</option></select><p id="aiModelStatus" class="muted">Modelos carregados após autenticação.</p><label for="aiQuestion">Sua pergunta</label><textarea id="aiQuestion" placeholder="Ex.: O que pode causar falha F074 no inversor WEG?" rows="3"></textarea>
 <div class="actions"><button class="primary" id="aiSendButton" onclick="rvtecAskAI()">Enviar pergunta</button><button class="secondary" onclick="rvtecToggleMic()">🎙 Falar</button><button class="secondary" id="aiVoiceButton" onclick="rvtecToggleVoice()">🔊 Voz: ligada</button></div>
 <p id="aiStatus" class="muted" role="status">Aguardando configuração segura do serviço de IA.</p>
 </div>
@@ -444,7 +444,7 @@ firebase.initializeApp(firebaseConfig);
 const rvtecAuth=firebase.auth();
 const rvtecStore=firebase.firestore();
 const ADMIN_EMAIL='reginaldovsantos@gmail.com';
-let cloudUser=null, userProfile=null, cloudBusy=false, cloudReady=false, cloudPushQueued=false;
+let cloudUser=null, userProfile=null, cloudBusy=false, cloudReady=false, cloudPushQueued=false, rvtecRealtimeUnsubscribe=null;
 const roleNames={admin:'Administrador',supervisor:'Supervisor',electrician:'Eletricista',production:'Produção'};
 function setCloudStatus(msg){const el=document.getElementById('cloudStatus');if(el)el.textContent=msg;}
 function showLoginMessage(msg){const el=document.getElementById('loginMessage');if(el)el.textContent=msg;}
@@ -512,6 +512,41 @@ async function syncCloud(){
   setCloudStatus('Nuvem: conectado • '+(canEditData()?'sincronização ativa':'consulta somente'));
  }catch(e){setCloudStatus('Falha na nuvem: '+firebaseError(e));console.error(e);}
 }
+function stopRvtecRealtimeSync(){
+ if(typeof rvtecRealtimeUnsubscribe==='function'){
+  rvtecRealtimeUnsubscribe();
+  rvtecRealtimeUnsubscribe=null;
+ }
+}
+function startRvtecRealtimeSync(){
+ if(!cloudUser||!userProfile)return;
+ stopRvtecRealtimeSync();
+ const uid=cloudUser.uid;
+ setCloudStatus('Nuvem: ativando atualização em tempo real...');
+ rvtecRealtimeUnsubscribe=rvtecStore.collection('rvtec_data').doc('main').onSnapshot(snap=>{
+  if(!cloudUser||cloudUser.uid!==uid||!userProfile)return;
+  if(!snap.exists||!snap.data()?.dados)return;
+  const record=snap.data(),remote=record.dados;
+  const remoteSnapshot=JSON.stringify(remote),localSnapshot=JSON.stringify(db);
+  if(remoteSnapshot===localSnapshot)return;
+  if(cloudBusy&&record.updatedBy===uid)return;
+  localStorage.setItem(KEY+'_backup_antes_realtime',localSnapshot);
+  db={...EMPTY_DB,...remote};
+  for(const k of Object.keys(EMPTY_DB)){
+   if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
+  }
+  db.settings=db.settings||{};
+  localStorage.setItem(KEY,JSON.stringify(db));
+  render();
+  if(typeof renderStock==='function')renderStock();
+  if(typeof rvtecRenderAtendimento==='function'&&rvtecCurrentTab==='atendimento')rvtecRenderAtendimento();
+  setCloudStatus('Nuvem: atualização em tempo real • '+new Date().toLocaleTimeString('pt-BR'));
+ },error=>{
+  console.error('RVTEC realtime listener:',error);
+  setCloudStatus('Falha na atualização em tempo real: '+firebaseError(error));
+ });
+}
+
 window.addEventListener('online',()=>{if(cloudPushQueued)pushCloud();});
 async function runFirebaseDiagnostic(){
  const status=$('firebaseDiagnosticStatus'),detail=$('firebaseDiagnosticDetail');
@@ -549,6 +584,7 @@ async function createRvtecUser(){
 }
 const RVTEC_LOCAL_TEST_MODE=false;
 rvtecAuth.onAuthStateChanged(async user=>{
+  stopRvtecRealtimeSync();
  if(RVTEC_LOCAL_TEST_MODE){
   cloudUser=null;userProfile={name:'Teste local',email:'',role:'admin',active:true};cloudReady=false;
   KEY=LEGACY_KEY+'_test';
@@ -565,7 +601,7 @@ rvtecAuth.onAuthStateChanged(async user=>{
  try{
   userProfile=await ensureProfile(user);
   rvtecLoadUserData(user.uid,userProfile.role);
-  cloudReady=true;appAccess(true);applyPermissions();applyRvtecSettings();render();await syncCloud();
+  cloudReady=true;appAccess(true);applyPermissions();applyRvtecSettings();render();await syncCloud();startRvtecRealtimeSync();rvtecLoadOpenRouterModels();
  }catch(e){await rvtecAuth.signOut();appAccess(false);showLoginMessage(firebaseError(e));setCloudStatus('Acesso não autorizado');}
 });
 
@@ -859,11 +895,11 @@ let rvtecSpeechRecognition = null;
 let rvtecVoiceEnabled = true;
 function rvtecApplyAIState(){
  const toggle=$('aiMasterToggle'), status=$('aiMasterStatus');
- const controls=['aiQuestion','aiSendButton'];
+ const controls=['aiQuestion','aiSendButton','aiModelSelect'];
  controls.forEach(id=>{const el=$(id);if(el)el.disabled=!rvtecAIEnabled;});
  document.querySelectorAll('#iaRvtec .actions button').forEach(el=>{if(el.id!=='aiMasterToggle')el.disabled=!rvtecAIEnabled;});
  if(toggle)toggle.textContent=rvtecAIEnabled?'Desativar IA':'Ativar IA';
- if(status)status.textContent=rvtecAIEnabled?'IA ativada. Gemini via Firebase AI Logic.':'IA desligada. Ative quando quiser usar o assistente.';
+ if(status)status.textContent=rvtecAIEnabled?'IA ativada. OpenRouter via servidor seguro.':'IA desligada. Ative quando quiser usar o assistente.';
 }
 function rvtecToggleAI(){
  rvtecAIEnabled=!rvtecAIEnabled;
@@ -876,7 +912,48 @@ function rvtecAppendMessage(who,message){const box=$('aiConversation');const ite
 function rvtecToggleVoice(){if(!rvtecAIEnabled)return;rvtecVoiceEnabled=!rvtecVoiceEnabled;$('aiVoiceButton').textContent=rvtecVoiceEnabled?'🔊 Voz: ligada':'🔇 Voz: desligada';}
 function rvtecSpeak(message){if(!rvtecVoiceEnabled||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='pt-BR';window.speechSynthesis.speak(u);}
 function rvtecToggleMic(){if(!rvtecAIEnabled)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('aiStatus').textContent='Reconhecimento de voz indisponível neste WebView. Digite sua pergunta.';return;}if(rvtecSpeechRecognition){rvtecSpeechRecognition.stop();rvtecSpeechRecognition=null;return;}const rec=new SR();rvtecSpeechRecognition=rec;rec.lang='pt-BR';rec.interimResults=false;rec.onresult=e=>{$('aiQuestion').value=e.results[0][0].transcript;$('aiStatus').textContent='Pergunta transcrita. Toque em Enviar pergunta.';};rec.onerror=e=>$('aiStatus').textContent='Falha no microfone: '+e.error;rec.onend=()=>rvtecSpeechRecognition=null;$('aiStatus').textContent='Ouvindo…';try{rec.start();}catch(e){rvtecSpeechRecognition=null;$('aiStatus').textContent='Não foi possível iniciar o microfone. Verifique a permissão.';}}
-async function rvtecAskAI(){if(!cloudUser||!userProfile){$('aiStatus').textContent='Faça login para usar a IA RVTEC.';appAccess(false);return;}if(!rvtecAIEnabled){$('aiStatus').textContent='Ative a IA para enviar uma pergunta.';return;}if(!['admin','supervisor','electrician'].includes(userProfile.role)){ $('aiStatus').textContent='Seu perfil não tem acesso à IA RVTEC.';return;}const question=$('aiQuestion').value.trim();if(!question){$('aiStatus').textContent='Digite ou dite uma pergunta.';return;}$('aiSendButton').disabled=true;$('aiStatus').textContent='Consultando Gemini…';rvtecAppendMessage('Você',question);try{if(!window.rvtecGeminiReady)throw new Error('Módulo Gemini não foi carregado. Verifique a conexão.');await window.rvtecGeminiReady;const context={machines:db.machines,stops:db.stops.slice(0,30),orders:db.orders.slice(0,30),diagnostics:db.diagnostics.slice(0,30),technicalMemory:(db.technicalMemory||[]).slice(0,40),preventives:db.preventives.slice(0,30)};const answer=String(await window.rvtecGeminiGenerate(question,context,userProfile.role));if(!answer.trim())throw new Error('O Gemini não retornou resposta.');rvtecAppendMessage('IA RVTEC',answer);rvtecSpeak(answer);$('aiQuestion').value='';$('aiStatus').textContent='Resposta recebida pelo Gemini.';}catch(e){$('aiStatus').textContent='Erro ao consultar IA: '+(e?.message||String(e));}finally{$('aiSendButton').disabled=false;}}
+async function rvtecAskAI(){if(!cloudUser||!userProfile){$('aiStatus').textContent='Faça login para usar a IA RVTEC.';appAccess(false);return;}if(!rvtecAIEnabled){$('aiStatus').textContent='Ative a IA para enviar uma pergunta.';return;}if(!['admin','supervisor','electrician'].includes(userProfile.role)){$('aiStatus').textContent='Seu perfil não tem acesso à IA RVTEC.';return;}const question=$('aiQuestion').value.trim();if(!question){$('aiStatus').textContent='Digite ou dite uma pergunta.';return;}$('aiSendButton').disabled=true;$('aiStatus').textContent='Consultando OpenRouter…';rvtecAppendMessage('Você',question);try{const context={machines:db.machines,stops:db.stops.slice(0,30),orders:db.orders.slice(0,30),diagnostics:db.diagnostics.slice(0,30),technicalMemory:(db.technicalMemory||[]).slice(0,40),preventives:db.preventives.slice(0,30)};const answer=String(await rvtecOpenRouterGenerate(question,context));if(!answer.trim())throw new Error('O serviço não retornou resposta.');rvtecAppendMessage('IA RVTEC',answer);rvtecSpeak(answer);$('aiQuestion').value='';$('aiStatus').textContent='Resposta recebida pelo OpenRouter.';}catch(e){$('aiStatus').textContent='Erro ao consultar IA: '+(e?.message||String(e));}finally{$('aiSendButton').disabled=false;}}
+
+
+// IA RVTEC via Cloudflare Worker + OpenRouter. A chave privada permanece no servidor.
+const RVTEC_OPENROUTER_URL='https://rvtec-openrouter.reginaldovsantos.workers.dev';
+const RVTEC_MODEL_FALLBACK=[
+ {id:'nvidia/nemotron-3-ultra-550b-a55b:free',name:'NVIDIA Nemotron 3 Ultra — principal gratuito'},
+ {id:'~google/gemini-hydrogen-latest',name:'Gemini Hydrogen — pago por uso'},
+ {id:'nvidia/nemotron-3.5-super-vl:free',name:'NVIDIA Nemotron 3.5 Super VL — visão gratuita'}
+];
+async function rvtecOpenRouterHeaders(){
+ if(!cloudUser||typeof cloudUser.getIdToken!=='function')throw new Error('Sessão Firebase não disponível. Entre novamente no sistema.');
+ return {'Content-Type':'application/json','Authorization':'Bearer '+await cloudUser.getIdToken()};
+}
+async function rvtecLoadOpenRouterModels(){
+ const select=$('aiModelSelect'),status=$('aiModelStatus');if(!select)return;
+ select.innerHTML='<option value="">Carregando modelos...</option>';
+ try{
+  const response=await fetch(RVTEC_OPENROUTER_URL+'/models',{method:'GET',headers:await rvtecOpenRouterHeaders()});
+  let data={};try{data=await response.json();}catch(_){}
+  if(!response.ok)throw new Error(data.error||('Servidor respondeu HTTP '+response.status+'.'));
+  const models=Array.isArray(data.data)?data.data.filter(m=>m&&m.id):[];
+  if(!models.length)throw new Error('O servidor não retornou modelos disponíveis.');
+  select.innerHTML='';
+  models.forEach(m=>{const option=document.createElement('option');option.value=m.id;option.textContent=m.name||m.id;select.appendChild(option);});
+  select.value=models[0].id;
+  if(status)status.textContent=models.length+' modelos carregados do OpenRouter.';
+ }catch(e){
+  select.innerHTML='';
+  RVTEC_MODEL_FALLBACK.forEach(m=>{const option=document.createElement('option');option.value=m.id;option.textContent=m.name;select.appendChild(option);});
+  select.value=RVTEC_MODEL_FALLBACK[0].id;
+  if(status)status.textContent='Catálogo indisponível; modelos de contingência exibidos. '+(e.message||e);
+ }
+}
+async function rvtecOpenRouterGenerate(question,context){
+ const model=$('aiModelSelect')?.value||RVTEC_MODEL_FALLBACK[0].id;
+ const response=await fetch(RVTEC_OPENROUTER_URL+'/chat',{method:'POST',headers:await rvtecOpenRouterHeaders(),body:JSON.stringify({question,context,mode:'single',model})});
+ let data={};try{data=await response.json();}catch(_){}
+ if(!response.ok)throw new Error(data.error||('Servidor respondeu HTTP '+response.status+'.'));
+ if(!data.answer)throw new Error('O servidor não retornou uma resposta válida.');
+ return data.answer;
+}
 
 let rvtecSelectedPhoto=false, rvtecLastPartResult='';
 function rvtecMenuToggle(force){const nav=$('nav'),shade=$('navShade');nav.classList.remove('open');if(shade)shade.classList.remove('show');document.body.classList.remove('rvtec-menu-open');}
@@ -1533,6 +1610,58 @@ nav button.rvtec-machine-stopped,
   transition: none !important;
 }
 </style>
+
+<style id="rvtec-web-parity-fixed-status">
+/* Regra mestre: cartões de máquina estáveis, sem qualquer animação intermitente. */
+#orderList .item.rvtec-order-waiting,
+#stopList .item.rvtec-stop-waiting,
+#orderList .item.rvtec-os-open-red,
+#orderList .item.rvtec-os-in-service,
+#orderList .item.rvtec-os-released,
+#stopList .item.rvtec-stop-service,
+#stopList .item.rvtec-stop-done,
+#rvtecAtendimentoList .rvtec-attendance-waiting,
+#rvtecAtendimentoList .rvtec-attendance-active,
+.home-machine-status.is-stopped,
+.home-machine-status.is-service,
+.home-machine-status.is-production {
+ animation:none!important;
+ opacity:1!important;
+ filter:none!important;
+}
+#orderList .item.rvtec-order-waiting,
+#stopList .item.rvtec-stop-waiting,
+#orderList .item.rvtec-os-open-red,
+#rvtecAtendimentoList .rvtec-attendance-waiting,
+.home-machine-status.is-stopped {
+ background:#c62828!important;color:#fff!important;border:3px solid #8e1717!important;box-shadow:none!important;
+}
+#orderList .item.rvtec-order-service,
+#stopList .item.rvtec-stop-service,
+#orderList .item.rvtec-os-in-service,
+#rvtecAtendimentoList .rvtec-attendance-active,
+.home-machine-status.is-service {
+ background:#facc15!important;color:#171717!important;border:3px solid #ca8a04!important;box-shadow:none!important;
+}
+#orderList .item.rvtec-order-done,
+#stopList .item.rvtec-stop-done,
+#orderList .item.rvtec-os-released,
+.home-machine-status.is-production {
+ background:#16834b!important;color:#fff!important;border:3px solid #166534!important;box-shadow:none!important;
+}
+#orderList .item.rvtec-order-waiting *,
+#stopList .item.rvtec-stop-waiting *,
+#orderList .item.rvtec-os-open-red *,
+#rvtecAtendimentoList .rvtec-attendance-waiting *,
+#orderList .item.rvtec-order-service *,
+#stopList .item.rvtec-stop-service *,
+#orderList .item.rvtec-os-in-service *,
+#rvtecAtendimentoList .rvtec-attendance-active *,
+#orderList .item.rvtec-order-done *,
+#stopList .item.rvtec-stop-done *,
+#orderList .item.rvtec-os-released * {color:inherit!important}
+</style>
+
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
