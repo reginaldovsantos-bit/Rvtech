@@ -140,6 +140,32 @@ jobs:
           if "private void sendMachineQrResult(" not in source:
               if callback not in source: raise SystemExit("Não encontrei o retorno JavaScript da ponte QR.")
               source=source.replace(callback, callback_code+callback, 1)
+          photo_marker="        @JavascriptInterface\\n        public void choosePhoto(String source) {"
+          photo_method="""        @JavascriptInterface
+                  public void getSelectedPhotoDataUrl(String requestId) {
+                      Bitmap photo = selectedPartPhoto;
+                      String answer = null;
+                      String error = null;
+                      try {
+                          if (photo == null) throw new IllegalStateException("Selecione uma foto antes da análise.");
+                          java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                          photo.compress(Bitmap.CompressFormat.JPEG, 82, output);
+                          answer = "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
+                      } catch (Exception failure) {
+                          error = failure.getMessage() == null ? "Não foi possível preparar a foto." : failure.getMessage();
+                      }
+                      final String data = answer;
+                      final String message = error;
+                      String js = "window.rvtecPhotoDataResult(" + JSONObject.quote(requestId) + "," +
+                              (data == null ? "null" : JSONObject.quote(data)) + "," +
+                              (message == null ? "null" : JSONObject.quote(message)) + ");";
+                      runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+                  }
+
+          """
+          if "getSelectedPhotoDataUrl(String requestId)" not in source:
+              if photo_marker not in source: raise SystemExit("Não encontrei o ponto de inclusão da ponte de foto.")
+              source=source.replace(photo_marker, photo_method+photo_marker, 1)
           java.write_text(source)
           gradle=project/"app/build.gradle"
           g=gradle.read_text()
