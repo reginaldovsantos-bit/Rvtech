@@ -1465,7 +1465,7 @@ rvtecRenderOrders=function(){
    const d=data[index], number=esc(mname(d.stop.machine));
    const stateText=d.state==='waiting'?'Aguardando atendimento':d.state==='attending'?'Em atendimento':'Máquina liberada';
    host.innerHTML='<div class="rvtec-stop-slide '+d.state+'"><div class="rvtec-stop-machine">'+number+'</div><div class="rvtec-stop-specialty">'+esc(d.specialty)+'</div>'+(d.state!=='waiting'&&d.tech?'<div class="rvtec-stop-tech">Técnico: '+esc(d.tech)+'</div>':'')+'<div class="rvtec-stop-state">'+stateText+'</div></div>'+(data.length>1?'<div class="rvtec-stop-pager">Máquina '+(index+1)+' de '+data.length+' • alternância automática a cada 10 segundos</div>':'');
-   if(data.length>1&&!timer){timer=setInterval(()=>{index=(index+1)%((db.stops||[]).length||1);draw();},10000);}
+   if(data.length>1&&!timer){timer=setInterval(()=>{index=(index+1)%data.length;draw();},10000);}
    if(data.length===1&&timer){clearInterval(timer);timer=null;index=0;}
  }
  const previous=window.render;
