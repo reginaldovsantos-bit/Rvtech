@@ -1939,6 +1939,150 @@ renderStock();
 rvtecApplyAIState();
 // Guardar operaciones de escritura por perfil; las funciones originales y pantallas se conservan.
 ['addMachine','saveMachineEdit','deleteMachine','addStop','finishStop','removeStop','saveStopEdit','addOrder','finishOrder','addPrev','addDiagnosis','addStaff','saveStaffEdit','deleteStaff'].forEach(fn=>{if(typeof window[fn]==='function'){const original=window[fn];window[fn]=function(...args){if(!canEditData()){alert('Seu perfil não tem permissão para alterar dados.');return;}return original.apply(this,args);};}});
+
+
+// OpenRouter integrado ao script principal para garantir inicialização no Android WebView.
+(() => {
+  const WORKER = "https://rvtec-openrouter.reginaldovsantos.workers.dev";
+  const $ = id => document.getElementById(id);
+  const state = { models: [], loading: false };
+  const allowedRoles = ["admin","supervisor","electrician"];
+
+  function addPicker() {
+    if ($("rvtec-openrouter-native-picker")) return;
+    const field = $("aiQuestion");
+    if (!field || !field.parentNode) return;
+    const panel = document.createElement("section");
+    panel.id = "rvtec-openrouter-native-picker";
+    panel.innerHTML = '<strong>Modelos de IA — OpenRouter</strong><div><button type="button" id="rvtec-load-openrouter">Atualizar modelos</button><label><input type="checkbox" id="rvtec-team-openrouter"> Comparar até 3 IAs</label></div><div id="rvtec-openrouter-status">Conectando ao serviço OpenRouter...</div><div id="rvtec-openrouter-models"></div>';
+    field.parentNode.insertBefore(panel, field);
+    $("rvtec-load-openrouter").addEventListener("click", loadModels);
+  }
+
+  async function request(path, options={}) {
+    const user = (typeof cloudUser !== "undefined") ? cloudUser : null;
+    if (!user || typeof user.getIdToken !== "function") throw new Error("Entre no RVTEC para autenticar a IA.");
+    const token = await user.getIdToken(true);
+    const response = await fetch(WORKER + path, {
+      ...options,
+      headers: {...(options.headers||{}), Authorization:"Bearer "+token}
+    });
+    const raw = await response.text();
+    let data={};
+    try { data=raw?JSON.parse(raw):{}; } catch (_) { throw new Error("Resposta inválida do serviço OpenRouter (HTTP "+response.status+")."); }
+    if (!response.ok) throw new Error(data.error || ("Worker HTTP "+response.status));
+    return data;
+  }
+  window.rvtecOpenRouterRequest=request;
+
+  async function checkHealth() {
+    const status=$("rvtec-openrouter-status");
+    try {
+      const response=await fetch(WORKER+"/health");
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.ready) throw new Error("Worker sem configuração completa. Verifique os secrets OpenRouter e Firebase.");
+      if(status)status.textContent="Serviço OpenRouter online. Carregando modelos gratuitos...";
+    } catch(e) {
+      if(status)status.textContent="Serviço OpenRouter: "+e.message;
+    }
+  }
+
+  async function loadModels() {
+    if (state.loading) return;
+    state.loading = true;
+    const status=$("rvtec-openrouter-status"), button=$("rvtec-load-openrouter");
+    if(button)button.disabled=true;
+    if(status)status.textContent="Carregando catálogo de modelos gratuitos...";
+    try {
+      const data=await request("/models");
+      const available=Array.isArray(data.data)?data.data:[];
+      if(!available.length)throw new Error("O Worker não retornou modelos gratuitos disponíveis.");
+      const preferred=["nvidia/nemotron-3-ultra-550b-a55b:free","nvidia/nemotron-3.5-super-vl:free","google/gemini-hydrogen-latest"];
+      const ordered=preferred.map(id=>available.find(m=>m.id===id)).filter(Boolean);
+      available.forEach(m=>{if(!ordered.some(x=>x.id===m.id))ordered.push(m);});
+      state.models=ordered.slice(0,50);
+      const list=$("rvtec-openrouter-models");list.replaceChildren();
+      state.models.forEach((model,i)=>{
+        const label=document.createElement("label"),input=document.createElement("input"),name=document.createElement("span");
+        input.type="checkbox";input.name="rvtec-openrouter-model";input.value=model.id;
+        input.checked=(i===0);
+        input.addEventListener("change",()=>{
+          if(list.querySelectorAll("input:checked").length>3){
+            input.checked=false;
+            if(status)status.textContent="Selecione no máximo 3 modelos.";
+          }
+        });
+        name.textContent=(model.name||model.id)+" — "+model.id;
+        label.append(input,name);list.append(label);
+      });
+      if(status)status.textContent=state.models.length+" modelos gratuitos carregados. OpenRouter é a IA principal.";
+    } catch(e) {
+      if(status)status.textContent="Falha ao carregar OpenRouter: "+e.message;
+    } finally {
+      state.loading=false;
+      if(button)button.disabled=false;
+    }
+  }
+
+  async function ask() {
+    const field=$("aiQuestion"),status=$("aiStatus")||$("rvtec-openrouter-status"),send=$("aiSendButton");
+    if(!cloudUser||!userProfile){status.textContent="Faça login para usar a IA RVTEC.";return;}
+    if(typeof rvtecAIEnabled!=="undefined"&&!rvtecAIEnabled){status.textContent="Ative a IA para enviar uma pergunta.";return;}
+    if(!allowedRoles.includes(userProfile.role)){status.textContent="Seu perfil não tem acesso à IA RVTEC.";return;}
+    if(!field||!field.value.trim()){status.textContent="Digite ou dite uma pergunta.";return;}
+    if(!state.models.length)await loadModels();
+    const list=$("rvtec-openrouter-models");
+    const selected=list?[...list.querySelectorAll("input:checked")].map(x=>x.value).slice(0,3):[];
+    const team=$("rvtec-team-openrouter")&&$("rvtec-team-openrouter").checked;
+    if(!selected.length){status.textContent="Nenhum modelo selecionado. Atualize o catálogo OpenRouter.";return;}
+    if(team&&selected.length<2){status.textContent="Selecione pelo menos dois modelos para comparar.";return;}
+    const question=field.value.trim();
+    if(send)send.disabled=true;
+    status.textContent="Consultando OpenRouter...";
+    if(typeof rvtecAppendMessage==="function")rvtecAppendMessage("Você",question);
+    try {
+      const context={};
+      try {
+        if(typeof db!=="undefined"&&db)for(const k of ["machines","stops","orders","diagnostics","technicalMemory","preventives","apontamentos"])
+          context[k]=Array.isArray(db[k])?db[k].slice(0,k==="technicalMemory"||k==="apontamentos"?40:15):[];
+      } catch(_){}
+      const payload=team?{question,context,mode:"team",models:selected}:{question,context,mode:"single",model:selected[0]};
+      const data=await request("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const answer=String(data.answer||"");
+      if(!answer.trim())throw new Error("Resposta vazia do OpenRouter.");
+      if(typeof rvtecAppendMessage==="function")rvtecAppendMessage("IA RVTEC — OpenRouter",answer);
+      else {
+        const box=$("aiConversation"),item=document.createElement("div");
+        item.className="item";item.textContent=answer;if(box)box.append(item);
+      }
+      field.value="";
+      status.textContent="Resposta recebida pelo OpenRouter.";
+      if(typeof rvtecSpeak==="function")rvtecSpeak(answer);
+    } catch(e) {
+      status.textContent="Erro ao consultar OpenRouter: "+e.message;
+    } finally {
+      if(send)send.disabled=false;
+    }
+  }
+  window.rvtecOpenRouterAsk=ask;
+
+  function install() {
+    addPicker();
+    if($("rvtec-openrouter-models")&&!state.models.length&&!state.loading)loadModels();
+    const send=$("aiSendButton");
+    if(send&&!send.dataset.rvtecOpenrouterBound){
+      send.dataset.rvtecOpenrouterBound="1";
+      send.addEventListener("click",e=>{
+        e.preventDefault();e.stopImmediatePropagation();
+        ask();
+      },true);
+    }
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{install();checkHealth();},{once:true});
+  else {install();checkHealth();}
+  new MutationObserver(install).observe(document.documentElement,{childList:true,subtree:true});
+})();
+
 </script>
 
 <script>
@@ -2602,148 +2746,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 }
 </script>
 
-<script id="rvtec-openrouter-native-185">
-(() => {
-  const WORKER = "https://rvtec-openrouter.reginaldovsantos.workers.dev";
-  const $ = id => document.getElementById(id);
-  const state = { models: [], loading: false };
-  const allowedRoles = ["admin","supervisor","electrician"];
 
-  function addPicker() {
-    if ($("rvtec-openrouter-native-picker")) return;
-    const field = $("aiQuestion");
-    if (!field || !field.parentNode) return;
-    const panel = document.createElement("section");
-    panel.id = "rvtec-openrouter-native-picker";
-    panel.innerHTML = '<strong>Modelos de IA — OpenRouter</strong><div><button type="button" id="rvtec-load-openrouter">Atualizar modelos</button><label><input type="checkbox" id="rvtec-team-openrouter"> Comparar até 3 IAs</label></div><div id="rvtec-openrouter-status">Conectando ao serviço OpenRouter...</div><div id="rvtec-openrouter-models"></div>';
-    field.parentNode.insertBefore(panel, field);
-    $("rvtec-load-openrouter").addEventListener("click", loadModels);
-  }
-
-  async function request(path, options={}) {
-    const user = (typeof cloudUser !== "undefined") ? cloudUser : null;
-    if (!user || typeof user.getIdToken !== "function") throw new Error("Entre no RVTEC para autenticar a IA.");
-    const token = await user.getIdToken(true);
-    const response = await fetch(WORKER + path, {
-      ...options,
-      headers: {...(options.headers||{}), Authorization:"Bearer "+token}
-    });
-    const raw = await response.text();
-    let data={};
-    try { data=raw?JSON.parse(raw):{}; } catch (_) { throw new Error("Resposta inválida do serviço OpenRouter (HTTP "+response.status+")."); }
-    if (!response.ok) throw new Error(data.error || ("Worker HTTP "+response.status));
-    return data;
-  }
-  window.rvtecOpenRouterRequest=request;
-
-  async function checkHealth() {
-    const status=$("rvtec-openrouter-status");
-    try {
-      const response=await fetch(WORKER+"/health");
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok||!data.ready) throw new Error("Worker sem configuração completa. Verifique os secrets OpenRouter e Firebase.");
-      if(status)status.textContent="Serviço OpenRouter online. Carregando modelos gratuitos...";
-    } catch(e) {
-      if(status)status.textContent="Serviço OpenRouter: "+e.message;
-    }
-  }
-
-  async function loadModels() {
-    if (state.loading) return;
-    state.loading = true;
-    const status=$("rvtec-openrouter-status"), button=$("rvtec-load-openrouter");
-    if(button)button.disabled=true;
-    if(status)status.textContent="Carregando catálogo de modelos gratuitos...";
-    try {
-      const data=await request("/models");
-      const available=Array.isArray(data.data)?data.data:[];
-      if(!available.length)throw new Error("O Worker não retornou modelos gratuitos disponíveis.");
-      const preferred=["nvidia/nemotron-3-ultra-550b-a55b:free","nvidia/nemotron-3.5-super-vl:free","google/gemini-hydrogen-latest"];
-      const ordered=preferred.map(id=>available.find(m=>m.id===id)).filter(Boolean);
-      available.forEach(m=>{if(!ordered.some(x=>x.id===m.id))ordered.push(m);});
-      state.models=ordered.slice(0,50);
-      const list=$("rvtec-openrouter-models");list.replaceChildren();
-      state.models.forEach((model,i)=>{
-        const label=document.createElement("label"),input=document.createElement("input"),name=document.createElement("span");
-        input.type="checkbox";input.name="rvtec-openrouter-model";input.value=model.id;
-        input.checked=(i===0);
-        input.addEventListener("change",()=>{
-          if(list.querySelectorAll("input:checked").length>3){
-            input.checked=false;
-            if(status)status.textContent="Selecione no máximo 3 modelos.";
-          }
-        });
-        name.textContent=(model.name||model.id)+" — "+model.id;
-        label.append(input,name);list.append(label);
-      });
-      if(status)status.textContent=state.models.length+" modelos gratuitos carregados. OpenRouter é a IA principal.";
-    } catch(e) {
-      if(status)status.textContent="Falha ao carregar OpenRouter: "+e.message;
-    } finally {
-      state.loading=false;
-      if(button)button.disabled=false;
-    }
-  }
-
-  async function ask() {
-    const field=$("aiQuestion"),status=$("aiStatus")||$("rvtec-openrouter-status"),send=$("aiSendButton");
-    if(!cloudUser||!userProfile){status.textContent="Faça login para usar a IA RVTEC.";return;}
-    if(typeof rvtecAIEnabled!=="undefined"&&!rvtecAIEnabled){status.textContent="Ative a IA para enviar uma pergunta.";return;}
-    if(!allowedRoles.includes(userProfile.role)){status.textContent="Seu perfil não tem acesso à IA RVTEC.";return;}
-    if(!field||!field.value.trim()){status.textContent="Digite ou dite uma pergunta.";return;}
-    if(!state.models.length)await loadModels();
-    const list=$("rvtec-openrouter-models");
-    const selected=list?[...list.querySelectorAll("input:checked")].map(x=>x.value).slice(0,3):[];
-    const team=$("rvtec-team-openrouter")&&$("rvtec-team-openrouter").checked;
-    if(!selected.length){status.textContent="Nenhum modelo selecionado. Atualize o catálogo OpenRouter.";return;}
-    if(team&&selected.length<2){status.textContent="Selecione pelo menos dois modelos para comparar.";return;}
-    const question=field.value.trim();
-    if(send)send.disabled=true;
-    status.textContent="Consultando OpenRouter...";
-    if(typeof rvtecAppendMessage==="function")rvtecAppendMessage("Você",question);
-    try {
-      const context={};
-      try {
-        if(typeof db!=="undefined"&&db)for(const k of ["machines","stops","orders","diagnostics","technicalMemory","preventives","apontamentos"])
-          context[k]=Array.isArray(db[k])?db[k].slice(0,k==="technicalMemory"||k==="apontamentos"?40:15):[];
-      } catch(_){}
-      const payload=team?{question,context,mode:"team",models:selected}:{question,context,mode:"single",model:selected[0]};
-      const data=await request("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-      const answer=String(data.answer||"");
-      if(!answer.trim())throw new Error("Resposta vazia do OpenRouter.");
-      if(typeof rvtecAppendMessage==="function")rvtecAppendMessage("IA RVTEC — OpenRouter",answer);
-      else {
-        const box=$("aiConversation"),item=document.createElement("div");
-        item.className="item";item.textContent=answer;if(box)box.append(item);
-      }
-      field.value="";
-      status.textContent="Resposta recebida pelo OpenRouter.";
-      if(typeof rvtecSpeak==="function")rvtecSpeak(answer);
-    } catch(e) {
-      status.textContent="Erro ao consultar OpenRouter: "+e.message;
-    } finally {
-      if(send)send.disabled=false;
-    }
-  }
-  window.rvtecOpenRouterAsk=ask;
-
-  function install() {
-    addPicker();
-    if($("rvtec-openrouter-models")&&!state.models.length&&!state.loading)loadModels();
-    const send=$("aiSendButton");
-    if(send&&!send.dataset.rvtecOpenrouterBound){
-      send.dataset.rvtecOpenrouterBound="1";
-      send.addEventListener("click",e=>{
-        e.preventDefault();e.stopImmediatePropagation();
-        ask();
-      },true);
-    }
-  }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{install();checkHealth();},{once:true});
-  else {install();checkHealth();}
-  new MutationObserver(install).observe(document.documentElement,{childList:true,subtree:true});
-})();
-</script>
 
 <script id="rvtec-quick-maintenance-dashboard">
 function rvtecQuickTechnicianRecord(){
