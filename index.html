@@ -117,7 +117,41 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 @media(max-width:650px){nav{padding:9px 10px!important;gap:5px!important}nav button{padding:9px 11px!important;font-size:12px!important}}
 </style>
 
-</head>
+
+<style id="rvtec-protocol-fixed-status-no-blink">
+/* PROTOCOLO RVTEC: estados estáveis, sem piscar ou pulsar. */
+.rvtec-os-alert,
+.rvtec-os-alert .rvtec-alert-dot,
+.rvtec-os-fixed,
+.rvtec-state-red,
+.rvtec-state-yellow,
+.rvtec-state-green,
+.rvtec-machine-tile,
+nav button.rvtec-machine-stopped,
+#rvtecStoppedMachinesCard,
+#rvtecAttendanceMachinesCard,
+#rvtecStoppedMachinesCard strong {
+  animation: none !important;
+}
+.rvtec-machine-tile.rvtec-state-red {
+  background: #c62828 !important;
+  color: #fff !important;
+  filter: none !important;
+}
+</style>
+
+<style id="rvtec-web-machine-panel">
+.rvtec-web-machine-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.rvtec-web-machine-state{border-radius:12px;padding:14px 10px;text-align:center;color:#fff;font-weight:800;min-height:84px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.rvtec-web-machine-state strong{font-size:26px;line-height:1}
+.rvtec-web-machine-state.red{background:#c62828}.rvtec-web-machine-state.yellow{background:#d9a000;color:#302400}.rvtec-web-machine-state.green{background:#16834b}
+.rvtec-web-machine-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.rvtec-web-machine-row:last-child{border-bottom:0}
+.rvtec-web-machine-row strong{display:block}.rvtec-web-machine-row small{display:block;color:var(--muted);margin-top:4px}
+.rvtec-web-machine-pill{display:inline-block;padding:6px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.rvtec-web-machine-pill.red{background:#c62828;color:#fff}.rvtec-web-machine-pill.yellow{background:#d9a000;color:#302400}.rvtec-web-machine-pill.green{background:#16834b;color:#fff}
+@media(max-width:420px){.rvtec-web-machine-summary{gap:6px}.rvtec-web-machine-state{padding:10px 4px;font-size:11px}.rvtec-web-machine-state strong{font-size:22px}.rvtec-web-machine-row{align-items:flex-start;flex-direction:column}}
+</style>\n</head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
  <div class="panel" style="width:min(100%,420px);padding:24px">
@@ -132,7 +166,7 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 <header><button class="backButton" id="rvtecBackButton" type="button" onclick="rvtecBack()">← Voltar</button><button class="menuToggle" id="rvtecSettingsTop" type="button" onclick="tab('configuracoes')" aria-label="Abrir configurações" title="Configurações">⚙</button><div class="small">Gestão técnica • manutenção</div><h1 id="appHeading">Manutenção Industrial</h1><div style="font-size:14px;font-weight:700;letter-spacing:2px;margin-top:5px">RVTEC</div><div style="font-size:12px;opacity:.78;margin-top:5px" id="appSubheading">Painel de controle da equipe</div></header>
 <div id="navShade" onclick="rvtecMenuToggle(false)"></div>
 <nav id="nav">
-<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
+<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="painelMaquinas" data-label="Painel de Máquinas">▦ Painel de Máquinas</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button><button data-tab="atendimento" data-label="Atendimento">🧰 Atendimento</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
 </nav>
 <style id="rvtec-stop-alert-style">
 @keyframes rvtecStopBlink{0%,49%{background:#b91c1c;color:#fff;box-shadow:0 0 0 2px #fecaca}50%,100%{background:#fff;color:#b91c1c;box-shadow:0 0 0 2px #b91c1c}}
@@ -194,7 +228,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div class="panel muted">Acesso protegido por conta individual. Os dados operacionais são compartilhados pela nuvem conforme as permissões do seu perfil.</div>
 </section>
 
-<section id="maquinas" class="tab hidden">
+<section id="painelMaquinas" class="tab hidden"><h2>Painel de Máquinas</h2><p class="muted">Visão consolidada das máquinas, ordens e paradas registradas.</p><div id="rvtecWebMachineSummary" class="rvtec-web-machine-summary"></div><div class="panel"><div class="formgrid"><div><label>Pesquisar máquina</label><input id="rvtecWebMachineSearch" type="search" placeholder="Número, nome ou setor" oninput="rvtecRenderPanelMaquinas()"></div><div><label>Filtrar situação</label><select id="rvtecWebMachineFilter" onchange="rvtecRenderPanelMaquinas()"><option value="all">Todas</option><option value="red">Paradas</option><option value="yellow">Em atendimento</option><option value="green">Liberadas</option></select></div></div><div id="rvtecWebMachineRows"></div></div></section>\n\n<section id="maquinas" class="tab hidden">
 <h2>Máquinas</h2><div class="panel"><h3>Cadastrar máquina</h3><div class="formgrid">
 <div><label>Nome / identificação *</label><input id="mName" placeholder="Ex.: Extrusora 109"></div>
 <div><label>Setor</label><input id="mSector" placeholder="Ex.: Extrusão"></div>
@@ -275,9 +309,16 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <div><label>Prazo para assumir</label><select id="orderEscalation"><option value="10">10 minutos</option><option value="15" selected>15 minutos</option><option value="30">30 minutos</option><option value="60">60 minutos</option></select></div></div>
 <label>Descrição do serviço *</label><textarea id="orderDesc" placeholder="Descreva o serviço solicitado..."></textarea>
 <div class="actions"><button class="primary" onclick="addOrder()">Criar ordem</button></div></div><div id="orderList"></div>
+
 </section>
 
-<section id="preventivas" class="tab hidden">
+<section id="apontamentos" class="tab hidden">
+ <h2>Apontamentos técnicos</h2>
+ <p class="muted">Atenda e encerre as OS existentes. O apontamento fica vinculado à mesma ordem, sem criar registros duplicados.</p>
+ <div id="rvtecApontamentosList"></div>
+</section>
+
+<section id="atendimento" class="tab hidden">\n<h2>Atendimento</h2><p class="muted">Ordens aceitas e em execução. O registro permanece vinculado à OS original; não cria uma nova ordem.</p><div id="rvtecAtendimentoList"></div>\n</section>\n\n<section id="preventivas" class="tab hidden">
 <h2>Manutenção preventiva</h2><div class="panel"><h3>Cadastrar preventiva</h3><div class="formgrid">
 <div><label>Máquina *</label><select id="prevMachine"></select></div>
 <div><label>Próxima data</label><input id="prevDate" type="date"></div>
@@ -354,7 +395,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <p id="aiMasterStatus" class="muted" role="status" style="margin-top:12px">IA desligada. Ative quando quiser usar o assistente.</p>
 <p class="muted">Faça perguntas por texto ou voz. A resposta pode ser lida em voz alta.</p>
 <div id="aiConversation" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;margin:14px 0"><div class="item"><div><h3>IA RVTEC</h3><div class="muted">Olá! Sou a IA RVTEC. Posso ajudar com falhas, inversores, motores e manutenção. O servidor seguro está preparado e ficará disponível após a publicação da função pelo administrador.</div></div></div></div>
-<label for="aiQuestion">Sua pergunta</label><textarea id="aiQuestion" placeholder="Ex.: O que pode causar falha F074 no inversor WEG?" rows="3"></textarea>
+<label for="aiModelSelect">Modelo de IA</label><select id="aiModelSelect"><option value="">Aguardando login e catálogo...</option></select><p id="aiModelStatus" class="muted">Modelos carregados após autenticação.</p><label for="aiQuestion">Sua pergunta</label><textarea id="aiQuestion" placeholder="Ex.: O que pode causar falha F074 no inversor WEG?" rows="3"></textarea>
 <div class="actions"><button class="primary" id="aiSendButton" onclick="rvtecAskAI()">Enviar pergunta</button><button class="secondary" onclick="rvtecToggleMic()">🎙 Falar</button><button class="secondary" id="aiVoiceButton" onclick="rvtecToggleVoice()">🔊 Voz: ligada</button></div>
 <p id="aiStatus" class="muted" role="status">Aguardando configuração segura do serviço de IA.</p>
 </div>
@@ -403,7 +444,7 @@ firebase.initializeApp(firebaseConfig);
 const rvtecAuth=firebase.auth();
 const rvtecStore=firebase.firestore();
 const ADMIN_EMAIL='reginaldovsantos@gmail.com';
-let cloudUser=null, userProfile=null, cloudBusy=false, cloudReady=false, cloudPushQueued=false;
+let cloudUser=null, userProfile=null, cloudBusy=false, cloudReady=false, cloudPushQueued=false, rvtecRealtimeUnsubscribe=null;
 const roleNames={admin:'Administrador',supervisor:'Supervisor',electrician:'Eletricista',production:'Produção'};
 function setCloudStatus(msg){const el=document.getElementById('cloudStatus');if(el)el.textContent=msg;}
 function showLoginMessage(msg){const el=document.getElementById('loginMessage');if(el)el.textContent=msg;}
@@ -471,6 +512,41 @@ async function syncCloud(){
   setCloudStatus('Nuvem: conectado • '+(canEditData()?'sincronização ativa':'consulta somente'));
  }catch(e){setCloudStatus('Falha na nuvem: '+firebaseError(e));console.error(e);}
 }
+function stopRvtecRealtimeSync(){
+ if(typeof rvtecRealtimeUnsubscribe==='function'){
+  rvtecRealtimeUnsubscribe();
+  rvtecRealtimeUnsubscribe=null;
+ }
+}
+function startRvtecRealtimeSync(){
+ if(!cloudUser||!userProfile)return;
+ stopRvtecRealtimeSync();
+ const uid=cloudUser.uid;
+ setCloudStatus('Nuvem: ativando atualização em tempo real...');
+ rvtecRealtimeUnsubscribe=rvtecStore.collection('rvtec_data').doc('main').onSnapshot(snap=>{
+  if(!cloudUser||cloudUser.uid!==uid||!userProfile)return;
+  if(!snap.exists||!snap.data()?.dados)return;
+  const record=snap.data(),remote=record.dados;
+  const remoteSnapshot=JSON.stringify(remote),localSnapshot=JSON.stringify(db);
+  if(remoteSnapshot===localSnapshot)return;
+  if(cloudBusy&&record.updatedBy===uid)return;
+  localStorage.setItem(KEY+'_backup_antes_realtime',localSnapshot);
+  db={...EMPTY_DB,...remote};
+  for(const k of Object.keys(EMPTY_DB)){
+   if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
+  }
+  db.settings=db.settings||{};
+  localStorage.setItem(KEY,JSON.stringify(db));
+  render();
+  if(typeof renderStock==='function')renderStock();
+  if(typeof rvtecRenderAtendimento==='function'&&rvtecCurrentTab==='atendimento')rvtecRenderAtendimento();
+  setCloudStatus('Nuvem: atualização em tempo real • '+new Date().toLocaleTimeString('pt-BR'));
+ },error=>{
+  console.error('RVTEC realtime listener:',error);
+  setCloudStatus('Falha na atualização em tempo real: '+firebaseError(error));
+ });
+}
+
 window.addEventListener('online',()=>{if(cloudPushQueued)pushCloud();});
 async function runFirebaseDiagnostic(){
  const status=$('firebaseDiagnosticStatus'),detail=$('firebaseDiagnosticDetail');
@@ -508,6 +584,7 @@ async function createRvtecUser(){
 }
 const RVTEC_LOCAL_TEST_MODE=false;
 rvtecAuth.onAuthStateChanged(async user=>{
+  stopRvtecRealtimeSync();
  if(RVTEC_LOCAL_TEST_MODE){
   cloudUser=null;userProfile={name:'Teste local',email:'',role:'admin',active:true};cloudReady=false;
   KEY=LEGACY_KEY+'_test';
@@ -524,7 +601,7 @@ rvtecAuth.onAuthStateChanged(async user=>{
  try{
   userProfile=await ensureProfile(user);
   rvtecLoadUserData(user.uid,userProfile.role);
-  cloudReady=true;appAccess(true);applyPermissions();applyRvtecSettings();render();await syncCloud();
+  cloudReady=true;appAccess(true);applyPermissions();applyRvtecSettings();render();await syncCloud();startRvtecRealtimeSync();rvtecLoadOpenRouterModels();
  }catch(e){await rvtecAuth.signOut();appAccess(false);showLoginMessage(firebaseError(e));setCloudStatus('Acesso não autorizado');}
 });
 
@@ -537,9 +614,9 @@ const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso som
 const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 $('stopStart').value=nowLocal();
 const RVTEC_DEFAULT_SETTINGS={appName:'Manutenção Industrial',schedule:'',shift:'',theme:'dark',accent:'#2496e8',chartStyle:'bar',chartType:'machineStops',menuVisibility:{},icons:{}};
-const RVTEC_TAB_LABELS={inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
+const RVTEC_TAB_LABELS={painelMaquinas:'Painel de Máquinas',apontamentos:'Apontamentos',atendimento:'Atendimento',inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
 const RVTEC_ICON_OPTIONS=['⌂','📷','▦','⏱','👥','⚙️','🩺','📚','🤖','🧾','🛠️','📄','📊','☁️','🔧','💡','🏭','📈','🧰','🔍'];
-const RVTEC_DEFAULT_ICONS={inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
+const RVTEC_DEFAULT_ICONS={painelMaquinas:'▦',apontamentos:'📝',atendimento:'🧰',inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
 let rvtecCurrentTab='inicio',rvtecTabHistory=[];
 function rvtecSettings(){return {...RVTEC_DEFAULT_SETTINGS,...(db.settings||{}),menuVisibility:{...(db.settings?.menuVisibility||{})},icons:{...(db.settings?.icons||{})}};}
 function applyRvtecSettings(){
@@ -564,7 +641,7 @@ function saveRvtecSettings(){
 }
 function resetRvtecSettings(){if(!confirm('Restaurar as configurações visuais e do menu? Os dados de manutenção não serão apagados.'))return;db.settings={...RVTEC_DEFAULT_SETTINGS};saveRvtecSettings();}
 function rvtecBack(){let previous='inicio';while(rvtecTabHistory.length){const candidate=rvtecTabHistory.pop();if(candidate==='configuracoes'||rvtecSettings().menuVisibility[candidate]!==false){previous=candidate;break;}}if(rvtecCurrentTab!=='inicio'){tab(previous,false);return true;}if($('nav')?.classList.contains('open')){rvtecMenuToggle(false);return true;}return false;}
-function tab(id,addHistory=true){if(!cloudUser||!userProfile){appAccess(false);showLoginMessage('Faça login para acessar o RVTEC.');return;}if(id==='iaRvtec'&&(!cloudReady||!userProfile||!['admin','supervisor','electrician'].includes(userProfile.role))){showLoginMessage('A IA RVTEC está disponível para administrador, supervisor e eletricista.');return;}if(!document.getElementById(id)||!document.getElementById(id).classList.contains('tab'))return;if(id!=='configuracoes'&&rvtecSettings().menuVisibility[id]===false){alert('Esta tela está oculta. Reative-a em Configurações > Menu e telas.');return;}if(addHistory&&rvtecCurrentTab!==id)rvtecTabHistory.push(rvtecCurrentTab);rvtecCurrentTab=id;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));applyRvtecSettings();rvtecMenuToggle(false);render();if(id==='estoque')renderStock();if(id==='configuracoes')renderSettings();if(id==='graficos')renderCharts();}
+function tab(id,addHistory=true){if(!cloudUser||!userProfile){appAccess(false);showLoginMessage('Faça login para acessar o RVTEC.');return;}if(id==='iaRvtec'&&(!cloudReady||!userProfile||!['admin','supervisor','electrician'].includes(userProfile.role))){showLoginMessage('A IA RVTEC está disponível para administrador, supervisor e eletricista.');return;}if(!document.getElementById(id)||!document.getElementById(id).classList.contains('tab'))return;if(id!=='configuracoes'&&rvtecSettings().menuVisibility[id]===false){alert('Esta tela está oculta. Reative-a em Configurações > Menu e telas.');return;}if(addHistory&&rvtecCurrentTab!==id)rvtecTabHistory.push(rvtecCurrentTab);rvtecCurrentTab=id;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));applyRvtecSettings();rvtecMenuToggle(false);render();if(id==='estoque')renderStock();if(id==='configuracoes')renderSettings();if(id==='graficos')renderCharts();if(id==='apontamentos')rvtecRenderApontamentos();}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function machineOptions(id){let opts=db.machines.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');$(id).innerHTML=opts||'<option value="">Cadastre uma máquina primeiro</option>'}
 function toLocalInput(value){if(!value)return '';let d=new Date(value);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
@@ -638,7 +715,6 @@ function removeStop(id){let s=db.stops.find(x=>x.id===id);if(!s)return;let reaso
 function editStop(id){editingStopId=id;render()}
 function cancelStopEdit(){editingStopId=null;render()}
 function saveStopEdit(id){let s=db.stops.find(x=>x.id===id);if(!s)return;let sd=$('editStartDate').value,st=$('editStartTime').value,ed=$('editEndDate').value,et=$('editEndTime').value;if(!sd||!st)return alert('Informe a data e a hora de início.');let start=sd+'T'+st;let end=(ed||et)?(ed+'T'+et):'';if((ed&&!et)||(!ed&&et))return alert('Preencha a data e a hora do término.');if(end&&new Date(end)<new Date(start))return alert('A hora de parada não pode ser anterior ao início.');s.start=start;s.end=end?new Date(end).toISOString():null;s.cause=$('editStopCause').value.trim()||s.cause;s.solution=$('editStopSolution').value.trim();s.status=s.end?'Finalizada':'Aberta';editingStopId=null;save()}
-function addOrder(){let machine=+$('orderMachine').value,desc=$('orderDesc').value.trim();if(!machine||!desc)return alert('Preencha máquina e descrição.');db.orders.unshift({id:Date.now(),machine,priority:$('orderPriority').value,requester:$('orderRequester').value,area:$('orderArea').value,desc,status:'Aberta',created:new Date().toISOString()});$('orderDesc').value='';$('orderRequester').value='';$('orderArea').value='';save()}
 function finishOrder(id){let o=db.orders.find(x=>x.id===id);if(o){o.status='Concluída';o.finished=new Date().toISOString();save()}}
 function addPrev(){let machine=+$('prevMachine').value,task=$('prevTask').value.trim();if(!machine||!task)return alert('Preencha máquina e atividade.');db.preventives.unshift({id:Date.now(),machine,date:$('prevDate').value,period:$('prevPeriod').value,owner:$('prevOwner').value,task});$('prevTask').value='';$('prevOwner').value='';save()}
 
@@ -819,11 +895,11 @@ let rvtecSpeechRecognition = null;
 let rvtecVoiceEnabled = true;
 function rvtecApplyAIState(){
  const toggle=$('aiMasterToggle'), status=$('aiMasterStatus');
- const controls=['aiQuestion','aiSendButton'];
+ const controls=['aiQuestion','aiSendButton','aiModelSelect'];
  controls.forEach(id=>{const el=$(id);if(el)el.disabled=!rvtecAIEnabled;});
  document.querySelectorAll('#iaRvtec .actions button').forEach(el=>{if(el.id!=='aiMasterToggle')el.disabled=!rvtecAIEnabled;});
  if(toggle)toggle.textContent=rvtecAIEnabled?'Desativar IA':'Ativar IA';
- if(status)status.textContent=rvtecAIEnabled?'IA ativada. Gemini via Firebase AI Logic.':'IA desligada. Ative quando quiser usar o assistente.';
+ if(status)status.textContent=rvtecAIEnabled?'IA ativada. OpenRouter via servidor seguro.':'IA desligada. Ative quando quiser usar o assistente.';
 }
 function rvtecToggleAI(){
  rvtecAIEnabled=!rvtecAIEnabled;
@@ -836,7 +912,48 @@ function rvtecAppendMessage(who,message){const box=$('aiConversation');const ite
 function rvtecToggleVoice(){if(!rvtecAIEnabled)return;rvtecVoiceEnabled=!rvtecVoiceEnabled;$('aiVoiceButton').textContent=rvtecVoiceEnabled?'🔊 Voz: ligada':'🔇 Voz: desligada';}
 function rvtecSpeak(message){if(!rvtecVoiceEnabled||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='pt-BR';window.speechSynthesis.speak(u);}
 function rvtecToggleMic(){if(!rvtecAIEnabled)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('aiStatus').textContent='Reconhecimento de voz indisponível neste WebView. Digite sua pergunta.';return;}if(rvtecSpeechRecognition){rvtecSpeechRecognition.stop();rvtecSpeechRecognition=null;return;}const rec=new SR();rvtecSpeechRecognition=rec;rec.lang='pt-BR';rec.interimResults=false;rec.onresult=e=>{$('aiQuestion').value=e.results[0][0].transcript;$('aiStatus').textContent='Pergunta transcrita. Toque em Enviar pergunta.';};rec.onerror=e=>$('aiStatus').textContent='Falha no microfone: '+e.error;rec.onend=()=>rvtecSpeechRecognition=null;$('aiStatus').textContent='Ouvindo…';try{rec.start();}catch(e){rvtecSpeechRecognition=null;$('aiStatus').textContent='Não foi possível iniciar o microfone. Verifique a permissão.';}}
-async function rvtecAskAI(){if(!cloudUser||!userProfile){$('aiStatus').textContent='Faça login para usar a IA RVTEC.';appAccess(false);return;}if(!rvtecAIEnabled){$('aiStatus').textContent='Ative a IA para enviar uma pergunta.';return;}if(!['admin','supervisor','electrician'].includes(userProfile.role)){ $('aiStatus').textContent='Seu perfil não tem acesso à IA RVTEC.';return;}const question=$('aiQuestion').value.trim();if(!question){$('aiStatus').textContent='Digite ou dite uma pergunta.';return;}$('aiSendButton').disabled=true;$('aiStatus').textContent='Consultando Gemini…';rvtecAppendMessage('Você',question);try{if(!window.rvtecGeminiReady)throw new Error('Módulo Gemini não foi carregado. Verifique a conexão.');await window.rvtecGeminiReady;const context={machines:db.machines,stops:db.stops.slice(0,30),orders:db.orders.slice(0,30),diagnostics:db.diagnostics.slice(0,30),technicalMemory:(db.technicalMemory||[]).slice(0,40),preventives:db.preventives.slice(0,30)};const answer=String(await window.rvtecGeminiGenerate(question,context,userProfile.role));if(!answer.trim())throw new Error('O Gemini não retornou resposta.');rvtecAppendMessage('IA RVTEC',answer);rvtecSpeak(answer);$('aiQuestion').value='';$('aiStatus').textContent='Resposta recebida pelo Gemini.';}catch(e){$('aiStatus').textContent='Erro ao consultar IA: '+(e?.message||String(e));}finally{$('aiSendButton').disabled=false;}}
+async function rvtecAskAI(){if(!cloudUser||!userProfile){$('aiStatus').textContent='Faça login para usar a IA RVTEC.';appAccess(false);return;}if(!rvtecAIEnabled){$('aiStatus').textContent='Ative a IA para enviar uma pergunta.';return;}if(!['admin','supervisor','electrician'].includes(userProfile.role)){$('aiStatus').textContent='Seu perfil não tem acesso à IA RVTEC.';return;}const question=$('aiQuestion').value.trim();if(!question){$('aiStatus').textContent='Digite ou dite uma pergunta.';return;}$('aiSendButton').disabled=true;$('aiStatus').textContent='Consultando OpenRouter…';rvtecAppendMessage('Você',question);try{const context={machines:db.machines,stops:db.stops.slice(0,30),orders:db.orders.slice(0,30),diagnostics:db.diagnostics.slice(0,30),technicalMemory:(db.technicalMemory||[]).slice(0,40),preventives:db.preventives.slice(0,30)};const answer=String(await rvtecOpenRouterGenerate(question,context));if(!answer.trim())throw new Error('O serviço não retornou resposta.');rvtecAppendMessage('IA RVTEC',answer);rvtecSpeak(answer);$('aiQuestion').value='';$('aiStatus').textContent='Resposta recebida pelo OpenRouter.';}catch(e){$('aiStatus').textContent='Erro ao consultar IA: '+(e?.message||String(e));}finally{$('aiSendButton').disabled=false;}}
+
+
+// IA RVTEC via Cloudflare Worker + OpenRouter. A chave privada permanece no servidor.
+const RVTEC_OPENROUTER_URL='https://rvtec-openrouter.reginaldovsantos.workers.dev';
+const RVTEC_MODEL_FALLBACK=[
+ {id:'nvidia/nemotron-3-ultra-550b-a55b:free',name:'NVIDIA Nemotron 3 Ultra — principal gratuito'},
+ {id:'~google/gemini-hydrogen-latest',name:'Gemini Hydrogen — pago por uso'},
+ {id:'nvidia/nemotron-3.5-super-vl:free',name:'NVIDIA Nemotron 3.5 Super VL — visão gratuita'}
+];
+async function rvtecOpenRouterHeaders(){
+ if(!cloudUser||typeof cloudUser.getIdToken!=='function')throw new Error('Sessão Firebase não disponível. Entre novamente no sistema.');
+ return {'Content-Type':'application/json','Authorization':'Bearer '+await cloudUser.getIdToken()};
+}
+async function rvtecLoadOpenRouterModels(){
+ const select=$('aiModelSelect'),status=$('aiModelStatus');if(!select)return;
+ select.innerHTML='<option value="">Carregando modelos...</option>';
+ try{
+  const response=await fetch(RVTEC_OPENROUTER_URL+'/models',{method:'GET',headers:await rvtecOpenRouterHeaders()});
+  let data={};try{data=await response.json();}catch(_){}
+  if(!response.ok)throw new Error(data.error||('Servidor respondeu HTTP '+response.status+'.'));
+  const models=Array.isArray(data.data)?data.data.filter(m=>m&&m.id):[];
+  if(!models.length)throw new Error('O servidor não retornou modelos disponíveis.');
+  select.innerHTML='';
+  models.forEach(m=>{const option=document.createElement('option');option.value=m.id;option.textContent=m.name||m.id;select.appendChild(option);});
+  select.value=models[0].id;
+  if(status)status.textContent=models.length+' modelos carregados do OpenRouter.';
+ }catch(e){
+  select.innerHTML='';
+  RVTEC_MODEL_FALLBACK.forEach(m=>{const option=document.createElement('option');option.value=m.id;option.textContent=m.name;select.appendChild(option);});
+  select.value=RVTEC_MODEL_FALLBACK[0].id;
+  if(status)status.textContent='Catálogo indisponível; modelos de contingência exibidos. '+(e.message||e);
+ }
+}
+async function rvtecOpenRouterGenerate(question,context){
+ const model=$('aiModelSelect')?.value||RVTEC_MODEL_FALLBACK[0].id;
+ const response=await fetch(RVTEC_OPENROUTER_URL+'/chat',{method:'POST',headers:await rvtecOpenRouterHeaders(),body:JSON.stringify({question,context,mode:'single',model})});
+ let data={};try{data=await response.json();}catch(_){}
+ if(!response.ok)throw new Error(data.error||('Servidor respondeu HTTP '+response.status+'.'));
+ if(!data.answer)throw new Error('O servidor não retornou uma resposta válida.');
+ return data.answer;
+}
 
 let rvtecSelectedPhoto=false, rvtecLastPartResult='';
 function rvtecMenuToggle(force){const nav=$('nav'),shade=$('navShade');nav.classList.remove('open');if(shade)shade.classList.remove('show');document.body.classList.remove('rvtec-menu-open');}
@@ -898,13 +1015,16 @@ function addOrder(){
  save();
  alert(`OS criada para ${shift}. ${team.length} profissional(is) cadastrado(s) correspondem ao turno e à especialidade. Preferências de canais registradas; envio externo depende da integração.`);
 }
+function rvtecCurrentActor(){return {name:userProfile?.name||cloudUser?.displayName||'Técnico não identificado'};}
+function rvtecCanCloseOrder(o){if(!userProfile||userProfile.role!=='electrician'){alert('Somente um técnico pode concluir uma OS.');return false;}return true;}
 function rvtecAcknowledgeOrder(id){
- const o=db.orders.find(x=>x.id===id);if(!o||o.status==='Concluída')return;
- if(o.acknowledgedAt)return alert('Esta ordem já foi assumida por '+(o.assignee||'outro responsável')+'.');
- o.acknowledgedAt=new Date().toISOString();o.assignee=cloudUser?.email||userProfile?.name||'Responsável conectado';o.status='Em atendimento';
- rvtecOrderLog(o,'Recebimento confirmado',o.assignee);save();
+ const o=db.orders.find(x=>String(x.id)===String(id));if(!o||o.status==='Concluída')return;
+ if(!userProfile||userProfile.role!=='electrician')return alert('Somente um técnico pode assumir o atendimento.');
+ if(o.acknowledgedAt)return alert('Esta ordem já foi assumida por '+(o.assignee||'outro técnico')+'.');
+ const actor=rvtecCurrentActor();o.acknowledgedAt=new Date().toISOString();o.acceptedBy=actor.name;o.assignee=actor.name;o.status='Em atendimento';
+ rvtecOrderLog(o,'OS assumida por técnico',actor.name);save();
 }
-function rvtecStartOrder(id){const o=db.orders.find(x=>x.id===id);if(!o)return;if(!o.acknowledgedAt)rvtecAcknowledgeOrder(id);if(!o.startedAt){o.startedAt=new Date().toISOString();rvtecOrderLog(o,'Atendimento iniciado',o.assignee);save();}}
+function rvtecStartOrder(id){const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;if(!o.acknowledgedAt)rvtecAcknowledgeOrder(id);if(!o.acknowledgedAt)return;if(!o.startedAt){const actor=rvtecCurrentActor();o.startedAt=new Date().toISOString();o.startedBy=actor.name;rvtecOrderLog(o,'Atendimento iniciado',actor.name);save();}}
 function rvtecSaveOrderDetails(id){
  const o=db.orders.find(x=>x.id===id);if(!o)return;
  const diagnosis=$('rvdiag'+id)?.value||'',parts=$('rvparts'+id)?.value||'',work=$('rvwork'+id)?.value||'';
@@ -913,16 +1033,21 @@ function rvtecSaveOrderDetails(id){
 }
 function rvtecFinishOrder(id){
  const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;
- if(o.status==='Concluída')return alert('Esta OS já está concluída.');
+  if(!rvtecCanCloseOrder(o))return;
+ if(['Concluída','Concluido','Cancelada','Cancelado'].includes(String(o.status||'')))return alert('Esta OS já está encerrada.');
  const diagnosis=$('rvdiag'+id)?.value??o.diagnosis??'';
  const parts=$('rvparts'+id)?.value??o.parts??'';
  const work=$('rvwork'+id)?.value??o.workDone??'';
  if(!String(diagnosis).trim())return alert('Informe o diagnóstico antes de concluir a OS.');
  if(!String(work).trim())return alert('Descreva o serviço executado antes de concluir a OS.');
  if(!confirm('Confirmar encerramento da OS e retorno da máquina à operação?'))return;
+ const finished=new Date().toISOString();
  o.diagnosis=String(diagnosis).trim();o.parts=String(parts).trim();o.workDone=String(work).trim();
- o.status='Concluída';o.finished=new Date().toISOString();o.returnedAt=o.finished;
- rvtecOrderLog(o,'OS encerrada / máquina liberada',`Diagnóstico e serviço registrados. Tempo total: ${duration({start:o.created,end:o.finished})}`);
+ o.serviceEndAt=finished;o.finished=finished;o.returnedAt=finished;o.status='Concluída';o.machineStopped=false;
+ const stop=(db.stops||[]).find(x=>String(x.id)===String(o.stopId))||(db.stops||[]).find(x=>String(x.orderId)===String(o.id)&&!x.end);
+ if(stop){stop.orderId=o.id;stop.end=finished;stop.status='Finalizada';stop.solution=o.workDone;o.stopId=stop.id;o.downtimeEndAt=finished;}
+ o.downtimeEndAt=stop?.end||o.downtimeEndAt||null;
+ rvtecOrderLog(o,'OS encerrada / máquina liberada',`Diagnóstico e serviço registrados. Tempo total: ${duration({start:o.created,end:finished})}`);
  save();
 }
 function rvtecCheckEscalations(){
@@ -1279,17 +1404,268 @@ rvtecRenderOrders=function(){
 </script>
 
 <style id="rvtec-stop-carousel-v1">
-#rvtecStopCarousel{margin:0 0 14px}.rvtec-stop-slide{border-radius:16px;padding:20px 18px;color:#fff;min-height:150px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 8px 22px #10283f20;transition:background .2s}.rvtec-stop-slide.waiting{background:#b91c1c}.rvtec-stop-slide.attending{background:#d69e00;color:#172635}.rvtec-stop-slide.released{background:#16845b}.rvtec-stop-machine{font-size:34px;font-weight:900;line-height:1.1;letter-spacing:-1px}.rvtec-stop-specialty{font-size:18px;font-weight:850;margin-top:5px;text-transform:uppercase}.rvtec-stop-tech{font-size:14px;font-weight:700;margin-top:9px}.rvtec-stop-state{font-size:11px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;margin-top:10px;opacity:.95}.rvtec-stop-pager{text-align:center;font-size:12px;color:var(--muted);padding:7px}
+#rvtecStopCarousel{margin:0 0 14px}
+.rvtec-stop-slide{border-radius:16px;padding:20px 18px;color:#fff;min-height:150px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 8px 22px #10283f20;transition:background .2s}
+.rvtec-stop-slide.waiting{background:#b91c1c}
+.rvtec-stop-slide.attending{background:#d69e00;color:#172635}
+.rvtec-stop-slide.released{background:#16845b}
+.rvtec-stop-machine{font-size:34px;font-weight:900;line-height:1.1;letter-spacing:-1px}
+.rvtec-stop-specialty{font-size:18px;font-weight:850;margin-top:5px;text-transform:uppercase}
+.rvtec-stop-tech{font-size:14px;font-weight:700;margin-top:9px}
+.rvtec-stop-state{font-size:11px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;margin-top:10px;opacity:.95}
+.rvtec-stop-pager{text-align:center;font-size:12px;color:var(--muted);padding:7px}
 </style>
 <script id="rvtec-stop-carousel-v1">
 (function(){
- let index=0,timer=null;
- function specialty(stop,order){const area=order?.area||stop.specialty||'';if(area)return area;const staff=(db.staff||[]).find(x=>x.name===stop.owner);const role=staff?.role||'';if(/el[eé]tric/i.test(role))return 'Elétrica';if(/mec[aâ]nic/i.test(role))return 'Mecânica';if(/hid[rá]ul/i.test(role))return 'Hidráulica';return 'Especialidade não informada';}
- function cardData(stop){const related=(db.orders||[]).filter(o=>String(o.machine)===String(stop.machine)).sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));const order=related[0];const released=!!stop.end||order?.status==='Concluída';const attending=!released&&!!order?.acknowledgedAt;return{stop,order,state:released?'released':attending?'attending':'waiting',tech:order?.assignee||stop.owner||'',specialty:specialty(stop,order)};}
- function draw(){const list=document.getElementById('stopList');if(!list)return;let host=document.getElementById('rvtecStopCarousel');if(!host){host=document.createElement('div');host.id='rvtecStopCarousel';list.parentNode.insertBefore(host,list);}const data=(db.stops||[]).map(cardData);if(!data.length){host.innerHTML='';if(timer){clearInterval(timer);timer=null;}return;}if(index>=data.length)index=0;const d=data[index],number=esc(mname(d.stop.machine)),stateText=d.state==='waiting'?'Aguardando atendimento':d.state==='attending'?'Em atendimento':'Máquina liberada';host.innerHTML='<div class="rvtec-stop-slide '+d.state+'"><div class="rvtec-stop-machine">'+number+'</div><div class="rvtec-stop-specialty">'+esc(d.specialty)+'</div>'+(d.state!=='waiting'&&d.tech?'<div class="rvtec-stop-tech">Técnico: '+esc(d.tech)+'</div>':'')+'<div class="rvtec-stop-state">'+stateText+'</div></div>'+(data.length>1?'<div class="rvtec-stop-pager">Máquina '+(index+1)+' de '+data.length+' • alternância automática a cada 10 segundos</div>':'');if(data.length>1&&!timer){timer=setInterval(()=>{index=(index+1)%((db.stops||[]).length||1);draw();},10000);}if(data.length===1&&timer){clearInterval(timer);timer=null;index=0;}}
- const previous=window.render;if(typeof previous==='function')window.render=function(){previous.apply(this,arguments);draw();};document.addEventListener('DOMContentLoaded',draw);window.addEventListener('load',draw);window.rvtecRenderStopCarousel=draw;
+ let index=0, timer=null;
+ function specialty(stop,order){
+   const area=order?.area||stop.specialty||'';
+   if(area)return area;
+   const staff=(db.staff||[]).find(x=>x.name===stop.owner);
+   const role=staff?.role||'';
+   if(/el[eé]tric/i.test(role))return 'Elétrica';
+   if(/mec[aâ]nic/i.test(role))return 'Mecânica';
+   if(/hid[rá]ul/i.test(role))return 'Hidráulica';
+   return 'Especialidade não informada';
+ }
+ function cardData(stop){
+   const related=(db.orders||[]).filter(o=>String(o.machine)===String(stop.machine)).sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));
+   const order=related[0];
+   const released=!!stop.end || order?.status==='Concluída';
+   const attending=!released && !!order?.acknowledgedAt;
+   const state=released?'released':attending?'attending':'waiting';
+   return {stop,order,state,tech:order?.assignee||stop.owner||'',specialty:specialty(stop,order)};
+ }
+ function draw(){
+   const list=document.getElementById('stopList'); if(!list)return;
+   let host=document.getElementById('rvtecStopCarousel');
+   if(!host){host=document.createElement('div');host.id='rvtecStopCarousel';list.parentNode.insertBefore(host,list);}
+   const data=(db.stops||[]).map(cardData);
+   if(!data.length){host.innerHTML='';if(timer){clearInterval(timer);timer=null;}return;}
+   if(index>=data.length)index=0;
+   const d=data[index], number=esc(mname(d.stop.machine));
+   const stateText=d.state==='waiting'?'Aguardando atendimento':d.state==='attending'?'Em atendimento':'Máquina liberada';
+   host.innerHTML='<div class="rvtec-stop-slide '+d.state+'"><div class="rvtec-stop-machine">'+number+'</div><div class="rvtec-stop-specialty">'+esc(d.specialty)+'</div>'+(d.state!=='waiting'&&d.tech?'<div class="rvtec-stop-tech">Técnico: '+esc(d.tech)+'</div>':'')+'<div class="rvtec-stop-state">'+stateText+'</div></div>'+(data.length>1?'<div class="rvtec-stop-pager">Máquina '+(index+1)+' de '+data.length+' • alternância automática a cada 10 segundos</div>':'');
+   if(data.length>1&&!timer){timer=setInterval(()=>{index=(index+1)%((db.stops||[]).length||1);draw();},10000);}
+   if(data.length===1&&timer){clearInterval(timer);timer=null;index=0;}
+ }
+ const previous=window.render;
+ if(typeof previous==='function')window.render=function(){previous.apply(this,arguments);draw();};
+ document.addEventListener('DOMContentLoaded',draw);
+ window.addEventListener('load',draw);
+ window.rvtecRenderStopCarousel=draw;
 })();
 </script>
+
+
+<script id="rvtec-apontamentos-web-parity">
+/* Apontamentos RVTEC: usa a OS existente como registro único. */
+function rvtecRenderApontamentos(){
+ const host=$('rvtecApontamentosList');if(!host)return;
+ const open=(db.orders||[]).filter(o=>!['Concluída','Cancelada'].includes(String(o.status||'')));
+ if(!open.length){host.innerHTML='<div class="panel empty">Não há OS abertas para atendimento.</div>';return;}
+ host.innerHTML=open.map(o=>{
+  const started=!!(o.startedAt||o.serviceStartAt);
+  const technician=o.technician||o.assignee||userProfile?.name||cloudUser?.email||'Técnico não identificado';
+  const history=(o.history||[]).slice(0,4).map(h=>'<div>• '+esc(new Date(h.at).toLocaleString('pt-BR'))+' — '+esc(h.event)+(h.detail?' — '+esc(h.detail):'')+'</div>').join('');
+  return '<div class="panel rvtec-ap-card" style="margin-bottom:12px" id="rvtec-ap-'+esc(String(o.id))+'">'+
+   '<h3>OS #'+esc(String(o.id).slice(-5))+' — '+esc(mname(o.machine))+'</h3>'+
+   '<div class="muted">'+esc(o.desc||'Sem descrição')+'<br>Prioridade: '+esc(o.priority||'Não definida')+' • Status: <b>'+esc(o.status||'Aberta')+'</b><br>Abertura: '+esc(o.created?new Date(o.created).toLocaleString('pt-BR'):'Não informada')+'</div>'+
+   (!started?'<div class="actions" style="margin-top:12px"><button class="primary" type="button" onclick="rvtecStartFromApontamento('+JSON.stringify(o.id)+')">ACEITAR E INICIAR ATENDIMENTO</button></div>':
+   '<div class="muted" style="margin-top:10px">Técnico: <b>'+esc(technician)+'</b><br>Início: '+esc(new Date(o.startedAt||o.serviceStartAt).toLocaleString('pt-BR'))+'</div>'+
+   '<div style="margin-top:12px"><label for="ap-diag-'+esc(String(o.id))+'">Diagnóstico / causa *</label><textarea id="ap-diag-'+esc(String(o.id))+'" rows="2" maxlength="2000" placeholder="Descreva a falha identificada...">'+esc(o.diagnosis||o.cause||'')+'</textarea></div>'+
+   '<div style="margin-top:8px"><label for="ap-parts-'+esc(String(o.id))+'">Peças utilizadas</label><textarea id="ap-parts-'+esc(String(o.id))+'" rows="2" maxlength="2000" placeholder="Peças e materiais (opcional)...">'+esc(o.parts||o.partsNotes||'')+'</textarea></div>'+
+   '<div style="margin-top:8px"><label for="ap-work-'+esc(String(o.id))+'">Serviço executado / solução *</label><textarea id="ap-work-'+esc(String(o.id))+'" rows="3" maxlength="3000" placeholder="Descreva o serviço realizado e os testes...">'+esc(o.workDone||o.solution||'')+'</textarea></div>'+
+   '<div class="actions" style="margin-top:10px"><button class="secondary" type="button" onclick="rvtecSaveApontamento('+JSON.stringify(o.id)+')">SALVAR APONTAMENTO</button><button class="primary" type="button" onclick="rvtecCloseFromApontamento('+JSON.stringify(o.id)+')">ENCERRAR OS E LIBERAR MÁQUINA</button></div>')+
+   (history?'<details style="margin-top:10px"><summary>Histórico da OS</summary><div class="muted" style="margin-top:8px">'+history+'</div></details>':'')+
+  '</div>';
+ }).join('');
+}
+function rvtecStartFromApontamento(id){
+ if(!canEditData())return alert('Seu perfil não tem permissão para iniciar atendimento.');
+ const o=(db.orders||[]).find(x=>String(x.id)===String(id));
+ if(!o||['Concluída','Cancelada'].includes(String(o.status||'')))return;
+ if(o.startedAt||o.serviceStartAt)return alert('O atendimento desta OS já foi iniciado.');
+ const machineKey=String(o.machine);
+ const otherActive=(db.orders||[]).find(x=>String(x.id)!==String(o.id)&&String(x.machine)===machineKey&&!['Concluída','Concluido','Cancelada','Cancelado'].includes(String(x.status||''))&&(x.startedAt||x.serviceStartAt||x.acknowledgedAt||String(x.status||'')==='Em atendimento'));
+ if(otherActive)return alert('Já existe outra OS ativa para esta máquina (#'+String(otherActive.id).slice(-5)+'). Verifique antes de iniciar para evitar duplicidade.');
+ const now=new Date().toISOString();
+ o.acknowledgedAt=o.acknowledgedAt||now;
+ o.assignee=o.assignee||userProfile?.name||cloudUser?.email||'Técnico';
+ o.technician=o.technician||o.assignee;
+ o.startedAt=now;o.serviceStartAt=now;o.status='Em atendimento';
+ let stop=(db.stops||[]).find(x=>String(x.id)===String(o.stopId)&&!x.end)||(db.stops||[]).find(x=>String(x.orderId)===String(o.id)&&!x.end);
+ if(!stop)stop=(db.stops||[]).find(x=>String(x.machine)===machineKey&&!x.end&&!x.orderId);
+ if(!stop){
+  stop={id:'stop-'+String(o.id),machine:o.machine,cause:o.desc||'Parada vinculada à OS',owner:o.technician,start:o.created||now,end:null,status:'Aberta',shift:o.shift||'',orderId:o.id,source:'OS_APONTAMENTO'};
+  db.stops.unshift(stop);
+ }else{
+  stop.orderId=o.id;stop.owner=stop.owner||o.technician;stop.cause=stop.cause||o.desc||'Parada vinculada à OS';
+ }
+ o.stopId=stop.id;o.machineStopped=true;
+ rvtecOrderLog(o,'Atendimento iniciado em Apontamentos','Técnico: '+o.technician+' • '+new Date(now).toLocaleString('pt-BR'));
+ save();rvtecRenderApontamentos();if(typeof rvtecRenderOrders==='function')rvtecRenderOrders();
+}
+function rvtecSaveApontamento(id){
+ if(!canEditData())return alert('Seu perfil não tem permissão para editar apontamentos.');
+ const o=(db.orders||[]).find(x=>String(x.id)===String(id));
+ if(!o||o.status==='Concluída')return;
+ const diagnosis=$('ap-diag-'+id)?.value.trim()||'';
+ const parts=$('ap-parts-'+id)?.value.trim()||'';
+ const work=$('ap-work-'+id)?.value.trim()||'';
+ if(!diagnosis||!work)return alert('Preencha diagnóstico e serviço executado.');
+ o.diagnosis=diagnosis;o.cause=diagnosis;o.parts=parts;o.partsNotes=parts;o.workDone=work;o.solution=work;
+ o.apontamentos=o.apontamentos||[];
+ const active=o.apontamentos.find(x=>x.status==='parcial');
+ const entry={id:active?.id||('ap-'+String(o.id)),technician:o.technician||o.assignee||userProfile?.name||'',start:o.startedAt||o.serviceStartAt||o.created||new Date().toISOString(),end:null,diagnosis,parts,solution:work,status:'parcial',updatedAt:new Date().toISOString()};
+ if(active)Object.assign(active,entry);else o.apontamentos.push(entry);
+ rvtecOrderLog(o,'Apontamento salvo','Diagnóstico, peças e serviço atualizados.');
+ save();rvtecRenderApontamentos();
+}
+function rvtecCloseFromApontamento(id){
+ if(!canEditData())return alert('Seu perfil não tem permissão para encerrar OS.');
+ const o=(db.orders||[]).find(x=>String(x.id)===String(id));
+ if(!o||o.status==='Concluída')return;
+ if(!(o.startedAt||o.serviceStartAt))return alert('Inicie o atendimento antes de encerrar a OS.');
+ const diagnosis=$('ap-diag-'+id)?.value.trim()||o.diagnosis||'';
+ const parts=$('ap-parts-'+id)?.value.trim()||'';
+ const work=$('ap-work-'+id)?.value.trim()||'';
+ if(!diagnosis||!work)return alert('Preencha diagnóstico e serviço executado antes de encerrar.');
+ if(!confirm('Confirmar encerramento da OS e liberação da máquina?'))return;
+ const now=new Date().toISOString(),start=o.startedAt||o.serviceStartAt||now;
+ const snapshot=JSON.stringify(db);
+ try{
+  o.diagnosis=diagnosis;o.cause=diagnosis;o.parts=parts;o.partsNotes=parts;o.workDone=work;o.solution=work;
+  o.technician=o.technician||o.assignee||userProfile?.name||cloudUser?.email||'Técnico';
+  o.serviceStartAt=start;o.serviceEndAt=now;o.finished=now;o.returnedAt=now;o.status='Concluída';
+  o.serviceMinutes=Math.max(0,Math.round((new Date(now)-new Date(start))/60000));
+  const stop=(db.stops||[]).find(x=>String(x.id)===String(o.stopId))||(db.stops||[]).find(x=>String(x.orderId)===String(o.id)&&!x.end);
+  if(stop){stop.orderId=o.id;stop.end=now;stop.status='Finalizada';stop.solution=work;stop.owner=o.technician;o.stopId=stop.id;}
+  o.machineStopped=false;o.downtimeEndAt=stop?.end||null;
+  o.apontamentos=o.apontamentos||[];
+  const partial=o.apontamentos.find(x=>x.status==='parcial');
+  const entry={id:partial?.id||('ap-'+String(o.id)),technician:o.technician,start,end:now,diagnosis,parts,solution:work,status:'concluido',updatedAt:now};
+  if(partial)Object.assign(partial,entry);else o.apontamentos.push(entry);
+  rvtecOrderLog(o,'OS encerrada e máquina liberada','Técnico: '+o.technician+' • Serviço: '+work);
+  save();rvtecRenderApontamentos();if(typeof rvtecRenderOrders==='function')rvtecRenderOrders();
+  alert('OS encerrada. Máquina liberada e histórico preservado.');
+ }catch(error){
+  const restored=JSON.parse(snapshot);Object.keys(db).forEach(k=>delete db[k]);Object.assign(db,restored);
+  try{localStorage.setItem(KEY,snapshot);}catch(_){}
+  alert('Falha ao salvar encerramento: '+(error?.message||error));
+ }
+}
+const rvtecRenderBase=render;
+render=function(){rvtecRenderBase();rvtecRenderApontamentos();};
+</script>
+
+<script id="rvtec-web-machine-panel-logic">
+function rvtecWebMachineState(machine){
+ const id=String(machine.id);
+ const activeOrders=(db.orders||[]).filter(o=>String(o.machine)===id&&!['Concluída','Cancelada','Concluido','Cancelado'].includes(String(o.status||'').trim()));
+ const openStops=(db.stops||[]).filter(x=>String(x.machine)===id&&!x.end);
+ const accepted=activeOrders.some(o=>o.startedAt||o.serviceStartAt||o.acknowledgedAt||o.status==='Em atendimento');
+ if(accepted)return {key:'yellow',label:'EM ATENDIMENTO'};
+ if(activeOrders.length||openStops.length)return {key:'red',label:'PARADA'};
+ return {key:'green',label:'LIBERADA'};
+}
+function rvtecRenderPanelMaquinas(){
+ const summary=document.getElementById('rvtecWebMachineSummary'),host=document.getElementById('rvtecWebMachineRows');
+ if(!summary||!host||typeof db==='undefined')return;
+ const machines=Array.isArray(db.machines)?db.machines:[];
+ const states=machines.map(m=>({machine:m,state:rvtecWebMachineState(m)}));
+ const counts={red:0,yellow:0,green:0};states.forEach(x=>counts[x.state.key]++);
+ summary.innerHTML=['red','yellow','green'].map(k=>'<div class="rvtec-web-machine-state '+k+'"><strong>'+counts[k]+'</strong>'+({red:'MÁQUINAS PARADAS',yellow:'EM ATENDIMENTO',green:'LIBERADAS'}[k])+'</div>').join('');
+ const q=(document.getElementById('rvtecWebMachineSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+ const filter=document.getElementById('rvtecWebMachineFilter')?.value||'all';
+ const rows=states.filter(x=>(!q||[x.machine.name,x.machine.code,x.machine.sector].join(' ').toLocaleLowerCase('pt-BR').includes(q))&&(filter==='all'||x.state.key===filter));
+ host.innerHTML=rows.length?rows.map(x=>'<div class="rvtec-web-machine-row"><div><strong>'+esc(x.machine.name||'Máquina sem nome')+'</strong><small>'+esc(x.machine.sector||'Setor não informado')+' • Nº '+esc(String(x.machine.code||x.machine.id))+'</small></div><span class="rvtec-web-machine-pill '+x.state.key+'">'+x.state.label+'</span></div>').join(''):'<div class="muted" style="padding:14px 0">Nenhuma máquina encontrada.</div>';
+}
+const rvtecRenderBeforeMachinePanel=render;
+render=function(){rvtecRenderBeforeMachinePanel();rvtecRenderPanelMaquinas();};
+</script>\n
+
+<script id="rvtec-web-atendimento-view">
+function rvtecRenderAtendimento(){
+ const host=document.getElementById('rvtecAtendimentoList');
+ if(!host||typeof db==='undefined')return;
+ const active=(db.orders||[]).filter(o=>!['Concluída','Concluido','Cancelada','Cancelado'].includes(String(o.status||'').trim())&&(o.startedAt||o.serviceStartAt||o.acknowledgedAt||String(o.status||'').trim()==='Em atendimento'));
+ if(!active.length){host.innerHTML='<div class="panel empty">Nenhum atendimento em andamento.</div>';return;}
+ host.innerHTML=active.map(o=>'<article class="panel" style="margin-bottom:10px;border-left:5px solid #d9a000"><h3>OS #'+esc(String(o.id).slice(-5))+' — '+esc(mname(o.machine))+'</h3><p class="muted">Status: <b>EM ATENDIMENTO</b><br>Técnico: '+esc(o.technician||o.assignee||'Não identificado')+'<br>Início: '+esc((o.startedAt||o.serviceStartAt)?new Date(o.startedAt||o.serviceStartAt).toLocaleString('pt-BR'):'Não informado')+'<br>Descrição: '+esc(o.desc||'Sem descrição')+'</p><button class="primary" type="button" onclick="tab(\'apontamentos\')">ABRIR APONTAMENTO DA OS</button></article>').join('');
+}
+const rvtecRenderBeforeAttendance=render;
+render=function(){rvtecRenderBeforeAttendance();rvtecRenderAtendimento();};
+</script>
+<style id="rvtec-protocol-fixed-status-no-blink-final">
+/* Regra final: prevalece sobre estilos legados carregados anteriormente. */
+.rvtec-os-alert,
+.rvtec-os-alert .rvtec-alert-dot,
+.rvtec-os-fixed,
+.rvtec-state-red,
+.rvtec-state-yellow,
+.rvtec-state-green,
+.rvtec-machine-tile,
+nav button.rvtec-machine-stopped,
+#rvtecStoppedMachinesCard,
+#rvtecAttendanceMachinesCard,
+#rvtecStoppedMachinesCard strong,
+#rvtecMachineStopBanner {
+  animation: none !important;
+  transition: none !important;
+}
+</style>
+
+<style id="rvtec-web-parity-fixed-status">
+/* Regra mestre: cartões de máquina estáveis, sem qualquer animação intermitente. */
+#orderList .item.rvtec-order-waiting,
+#stopList .item.rvtec-stop-waiting,
+#orderList .item.rvtec-os-open-red,
+#orderList .item.rvtec-os-in-service,
+#orderList .item.rvtec-os-released,
+#stopList .item.rvtec-stop-service,
+#stopList .item.rvtec-stop-done,
+#rvtecAtendimentoList .rvtec-attendance-waiting,
+#rvtecAtendimentoList .rvtec-attendance-active,
+.home-machine-status.is-stopped,
+.home-machine-status.is-service,
+.home-machine-status.is-production {
+ animation:none!important;
+ opacity:1!important;
+ filter:none!important;
+}
+#orderList .item.rvtec-order-waiting,
+#stopList .item.rvtec-stop-waiting,
+#orderList .item.rvtec-os-open-red,
+#rvtecAtendimentoList .rvtec-attendance-waiting,
+.home-machine-status.is-stopped {
+ background:#c62828!important;color:#fff!important;border:3px solid #8e1717!important;box-shadow:none!important;
+}
+#orderList .item.rvtec-order-service,
+#stopList .item.rvtec-stop-service,
+#orderList .item.rvtec-os-in-service,
+#rvtecAtendimentoList .rvtec-attendance-active,
+.home-machine-status.is-service {
+ background:#facc15!important;color:#171717!important;border:3px solid #ca8a04!important;box-shadow:none!important;
+}
+#orderList .item.rvtec-order-done,
+#stopList .item.rvtec-stop-done,
+#orderList .item.rvtec-os-released,
+.home-machine-status.is-production {
+ background:#16834b!important;color:#fff!important;border:3px solid #166534!important;box-shadow:none!important;
+}
+#orderList .item.rvtec-order-waiting *,
+#stopList .item.rvtec-stop-waiting *,
+#orderList .item.rvtec-os-open-red *,
+#rvtecAtendimentoList .rvtec-attendance-waiting *,
+#orderList .item.rvtec-order-service *,
+#stopList .item.rvtec-stop-service *,
+#orderList .item.rvtec-os-in-service *,
+#rvtecAtendimentoList .rvtec-attendance-active *,
+#orderList .item.rvtec-order-done *,
+#stopList .item.rvtec-stop-done *,
+#orderList .item.rvtec-os-released * {color:inherit!important}
+</style>
+
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
