@@ -2003,6 +2003,40 @@ nav#nav button[data-tab="configuracoes"]:after{content:"Ajustes";font-size:13px!
 nav#nav button:before,nav#nav button:after{display:block!important;line-height:1.1!important}
 @media(max-width:650px){nav#nav{margin:10px 12px 8px!important;padding:9px!important;gap:7px!important}nav#nav button[data-tab="inicio"],nav#nav button[data-tab="ordens"],nav#nav button[data-tab="maquinas"],nav#nav button[data-tab="relatorios"],nav#nav button[data-tab="configuracoes"]{flex-basis:112px!important;min-width:112px!important;min-height:112px!important}}
 </style>
+
+<style id="rvtec-web-native-app-menu-reference">
+/* Menu do navegador alinhado ao app Android: cabeçalho + carrossel único de módulos. */
+header{background:#c9dcf2!important;color:#173654!important;padding:12px 18px 14px!important;min-height:116px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
+header h1{font-size:19px!important;margin:0!important;text-align:center!important;color:#173654!important}
+header .small,header #appSubheading{display:none!important}
+#rvtecSettingsTop{display:block!important;position:absolute!important;right:14px!important;top:22px!important;background:#173654!important;color:#fff!important;border-radius:18px!important;width:58px!important;height:58px!important}
+#rvtecWebShortcuts{display:none!important}
+nav#nav{
+ display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;justify-content:flex-start!important;
+ gap:10px!important;overflow-x:auto!important;overflow-y:hidden!important;
+ margin:12px 16px 16px!important;padding:12px!important;min-height:172px!important;
+ background:#102d50!important;border:0!important;border-radius:24px!important;
+ box-shadow:0 5px 14px #102d5030!important;scrollbar-width:none!important;
+ -webkit-overflow-scrolling:touch!important;
+}
+nav#nav::-webkit-scrollbar{display:none!important}
+nav#nav button{
+ display:flex!important;flex:0 0 150px!important;width:150px!important;min-width:150px!important;
+ min-height:148px!important;max-height:148px!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:12px!important;
+ padding:12px 9px!important;border:1px solid #6d8baa!important;border-radius:20px!important;
+ background:#edf2f7!important;color:#536575!important;font-size:15px!important;
+ line-height:1.2!important;font-weight:800!important;text-align:center!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+}
+nav#nav button.active{background:#1a3a5e!important;color:#fff!important;border-color:#6d8baa!important;box-shadow:none!important}
+nav#nav button:before,nav#nav button:after{content:none!important;display:none!important}
+@media(max-width:650px){
+ header{min-height:116px!important}
+ nav#nav{margin:12px 16px 16px!important;padding:12px!important;min-height:172px!important;gap:10px!important}
+ nav#nav button{flex-basis:150px!important;width:150px!important;min-width:150px!important;min-height:148px!important;max-height:148px!important;font-size:15px!important}
+}
+</style>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
