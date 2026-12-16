@@ -1755,7 +1755,7 @@ render=function(){rvtecRenderBase();rvtecRenderApontamentos();};
 
 <script id="rvtec-web-machine-panel-logic">
 function rvtecNormalizeMachineStatus(value){
- return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase();
+ return String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase();
 }
 function rvtecMachineTimestamp(value){
  if(!value)return null;
@@ -1763,34 +1763,31 @@ function rvtecMachineTimestamp(value){
  if(typeof value==='object'&&Number.isFinite(value.seconds))return new Date(value.seconds*1000);
  const d=new Date(value);return Number.isNaN(d.getTime())?null:d;
 }
-// Mesma regra do painel Início do Android 1.8.7:
-// parada aberta + OS iniciada = atendimento; OS ainda não iniciada = parada; sem pendência = liberada.
 function rvtecMachineRecord(ref){
- const value=String(ref??'').trim();
- return (db.machines||[]).find(m=>[m.id,m.name,m.code].some(v=>String(v??'').trim()===value));
+ const machines=Array.isArray(db.machines)?db.machines:[];
+ if(ref&&typeof ref==='object')ref=ref.id??ref.machineId??ref.code??ref.name??'';
+ const value=String(ref??'').trim().toLowerCase();
+ if(!value)return null;
+ return machines.find(m=>[m.id,m.name,m.code].some(v=>String(v??'').trim().toLowerCase()===value))||null;
 }
 function rvtecBuildMachineStates(){
- const states=new Map();
- const resolve=(ref)=>{const m=rvtecMachineRecord(ref);return m?String(m.id):String(ref??'').trim();};
- const activeOrders=(db.orders||[]).filter(o=>!['concluida','concluido','cancelada','cancelado','encerrada','encerrado'].includes(rvtecNormalizeMachineStatus(o.status))&&!o.finished&&!o.serviceEndAt&&!o.returnedAt);
- const openStops=(db.stops||[]).filter(s=>!s.end);
- // Consolida todos os registros pelo ID canônico do cadastro: uma máquina só pode ter um estado.
+ const states=new Map(),machines=Array.isArray(db.machines)?db.machines:[];
+ const resolve=ref=>{const m=rvtecMachineRecord(ref);return m?String(m.id):String(ref??'').trim();};
+ const closed=new Set(['concluida','concluido','cancelada','cancelado','encerrada','encerrado','finalizada','finalizado']);
+ const activeOrders=(Array.isArray(db.orders)?db.orders:[]).filter(o=>!closed.has(rvtecNormalizeMachineStatus(o.status))&&!o.finished&&!o.serviceEndAt&&!o.returnedAt&&!o.closedAt);
+ const openStops=(Array.isArray(db.stops)?db.stops:[]).filter(x=>!x.end&&!x.finished&&!x.closedAt);
  openStops.forEach(stop=>{
-  const key=resolve(stop.machine),current=states.get(key);
-  if(!current)states.set(key,{machine:key,state:'red',specialty:stop.specialty||'',tech:'',stop});
+  const key=resolve(stop.machine);if(!key)return;
+  const current=states.get(key);
+  if(!current)states.set(key,{machine:key,state:'red',specialty:stop.specialty||stop.area||'',tech:'',stop,order:null});
  });
  activeOrders.forEach(order=>{
-  const key=resolve(order.machine),started=!!(order.startedAt||order.serviceStartAt||order.startedBy);
+  const key=resolve(order.machine);if(!key)return;
+  const started=!!(order.startedAt||order.serviceStartAt||order.startedBy||order.acceptedBy||order.assignedTechnicianName);
   const current=states.get(key);
-  if(started||!current){
-   states.set(key,{
-    machine:key,state:started?'yellow':'red',
-    specialty:order.specialty||order.area||current?.specialty||'',
-    tech:order.startedBy||order.acceptedBy||order.assignee||order.technician||'',
-    order,stop:current?.stop||openStops.find(v=>resolve(v.machine)===key)
-   });
-  }else if(current){
-   // Uma OS não iniciada não rebaixa um atendimento já iniciado.
+  if(!current||started&&!current.started){
+   states.set(key,{machine:key,state:started?'yellow':'red',started,specialty:order.specialty||order.area||current?.specialty||'',tech:order.startedBy||order.acceptedBy||order.assignee||order.technician||order.assignedTechnicianName||'',order,stop:current?.stop||openStops.find(x=>resolve(x.machine)===key)});
+  }else{
    current.order=current.order||order;
    current.specialty=current.specialty||order.specialty||order.area||'';
   }
@@ -1801,54 +1798,38 @@ function rvtecWebMachineState(machine){
  const st=rvtecBuildMachineStates().get(String(machine.id));
  return st?.state==='yellow'?{key:'yellow',label:'EM ATENDIMENTO'}:st?.state==='red'?{key:'red',label:'PARADA — AGUARDANDO TÉCNICO'}:{key:'green',label:'LIBERADA'};
 }
-let rvtecPanelMachineIndexes={red:0,yellow:0,green:0},rvtecPanelMachineTimer=null;
-let rvtecPanelMachineIndexes={red:0,yellow:0,green:0},rvtecPanelMachineTimer=null;
+let rvtecPanelMachineIndexes={red:0,yellow:0,green:0},rvtecPanelMachineTimer=null,rvtecPanelMachineGroupCounts={red:0,yellow:0,green:0};
 function rvtecRenderPanelMaquinas(){
  const summary=document.getElementById('rvtecWebMachineSummary'),host=document.getElementById('rvtecWebMachineRows');
  if(!summary||!host||typeof db==='undefined')return;
  const machines=Array.isArray(db.machines)?db.machines:[];
- const resolve=ref=>{const v=String(ref??'').trim().toLowerCase();const m=machines.find(x=>[x.id,x.name,x.code].some(y=>String(y??'').trim().toLowerCase()===v));return m?String(m.id):v;};
- const activeOrders=(db.orders||[]).filter(o=>!['concluida','concluido','cancelada','cancelado','encerrada','encerrado'].includes(rvtecNormalizeMachineStatus(o.status))&&!o.finished&&!o.serviceEndAt&&!o.returnedAt);
- const openStops=(db.stops||[]).filter(x=>!x.end);
- const stateMap=new Map();
- openStops.forEach(stop=>{
-  const key=resolve(stop.machine);
-  if(!stateMap.has(key))stateMap.set(key,{state:'red',specialty:stop.specialty||'',tech:'',stop,order:null});
- });
- activeOrders.forEach(order=>{
-  const key=resolve(order.machine),current=stateMap.get(key),started=!!(order.startedAt||order.serviceStartAt);
-  if(started||!current)stateMap.set(key,{state:started?'yellow':'red',specialty:order.specialty||order.area||current?.specialty||'',tech:order.startedBy||order.acceptedBy||order.assignee||order.technician||order.assignedTechnicianName||'',order,stop:current?.stop||openStops.find(x=>resolve(x.machine)===key)});
-  else if(current){current.order=current.order||order;current.specialty=current.specialty||order.specialty||order.area||'';}
- });
- const unique=new Map();
+ const stateMap=rvtecBuildMachineStates(),groups={red:[],yellow:[],green:[]};
+ const seen=new Set();
  machines.forEach(m=>{
-  const displayKey=String(m.code||m.name||m.id).trim().toLowerCase();
-  if(!unique.has(displayKey))unique.set(displayKey,m);
- });
- const groups={red:[],yellow:[],green:[]};
- [...unique.values()].forEach(m=>{
-  const st=stateMap.get(String(m.id));
-  const key=st?.state==='yellow'?'yellow':st?.state==='red'?'red':'green';
-  const stop=st?.stop||openStops.find(x=>resolve(x.machine)===String(m.id));
-  const order=st?.order||activeOrders.find(x=>resolve(x.machine)===String(m.id));
-  const opened=rvtecMachineTimestamp(order?.created||order?.openedAt||stop?.start);
+  const id=String(m.id??'').trim();if(!id||seen.has(id))return;seen.add(id);
+  const st=stateMap.get(id),key=st?.state==='yellow'?'yellow':st?.state==='red'?'red':'green';
+  const order=st?.order||null,stop=st?.stop||null;
+  const opened=rvtecMachineTimestamp(order?.createdAt||order?.created||order?.openedAt||order?.startAt||stop?.start||stop?.startedAt);
   const mins=opened?Math.max(0,Math.floor((Date.now()-opened.getTime())/60000)):null;
-  groups[key].push({sector:m.sector||m.name||'Máquina',number:m.code||m.name||m.id,specialty:st?.specialty||order?.specialty||order?.area||stop?.specialty||m.specialty||m.area||'Especialidade não informada',tech:key==='yellow'?(st?.tech||'Não identificado'):key==='red'?'Aguardando técnico':'Máquina liberada',reason:stop?.cause||order?.desc||order?.description||'',duration:mins===null?'—':Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'min'});
+  groups[key].push({sector:m.sector||m.area||'Máquina',number:m.code||m.number||m.name||id,specialty:st?.specialty||order?.specialty||order?.area||stop?.specialty||m.specialty||m.area||'Não informada',tech:key==='yellow'?(st?.tech||'Não identificado'):key==='red'?'Aguardando técnico':'—',reason:stop?.cause||stop?.reason||order?.desc||order?.description||order?.problem||'',duration:mins===null?'—':Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'min'});
  });
- const labels={red:'PARADA',yellow:'ATENDIMENTO',green:'LIBERADA'};
- summary.innerHTML=['red','yellow','green'].map(k=>'<div class="rvtec-web-machine-state '+k+'"><strong>'+groups[k].length+'</strong><span>'+labels[k]+'</span></div>').join('');
- host.innerHTML=['red','yellow','green'].map(key=>{
+ const keys=['red','yellow','green'],labels={red:'PARADA',yellow:'ATENDIMENTO',green:'LIBERADA'};
+ rvtecPanelMachineGroupCounts=Object.fromEntries(keys.map(k=>[k,groups[k].length]));
+ summary.innerHTML=keys.map(k=>'<div class="rvtec-web-machine-state '+k+'"><strong>'+groups[k].length+'</strong><span>'+labels[k]+'</span></div>').join('');
+ host.innerHTML=keys.map(key=>{
   const list=groups[key],index=list.length?rvtecPanelMachineIndexes[key]%list.length:0,item=list[index];
   const card=item?'<div class="rvtec-web-machine-card '+key+'"><div class="sector">'+esc(String(item.sector))+'</div><div class="number">'+esc(String(item.number))+'</div><div class="details"><div>Especialidade: '+esc(String(item.specialty))+'</div><div>Técnico: '+esc(String(item.tech))+'</div>'+(item.reason&&key!=='green'?'<div>Motivo: '+esc(String(item.reason))+'</div>':'')+'<div>Tempo: '+item.duration+'</div></div><div class="status">'+(key==='red'?'PARADA — AGUARDANDO TÉCNICO':key==='yellow'?'EM ATENDIMENTO':'LIBERADA / PRODUÇÃO')+'</div>'+(list.length>1?'<div class="rotation">'+(index+1)+' de '+list.length+' máquinas • alternância automática</div>':'')+'</div>':'<div class="panel empty">Nenhuma máquina nesta situação.</div>';
   return '<section class="rvtec-web-machine-group '+key+'">'+card+'</section>';
  }).join('');
  const banner=document.getElementById('rvtecMachineStopBanner');
  if(banner){if(groups.red.length){banner.textContent='⚠ '+groups.red.length+' máquina(s) parada(s), aguardando técnico.';banner.classList.add('show');}else banner.classList.remove('show');}
- if(!rvtecPanelMachineTimer&&['red','yellow','green'].some(k=>groups[k].length>1)){
-  rvtecPanelMachineTimer=setInterval(()=>{['red','yellow','green'].forEach(k=>{if(groups[k].length>1)rvtecPanelMachineIndexes[k]=(rvtecPanelMachineIndexes[k]+1)%groups[k].length;});rvtecRenderPanelMaquinas();},10000);
- }else if(rvtecPanelMachineTimer&&!['red','yellow','green'].some(k=>groups[k].length>1)){clearInterval(rvtecPanelMachineTimer);rvtecPanelMachineTimer=null;}
+ if(!rvtecPanelMachineTimer){
+  rvtecPanelMachineTimer=setInterval(()=>{
+   keys.forEach(k=>{const n=rvtecPanelMachineGroupCounts[k];rvtecPanelMachineIndexes[k]=n>1?(rvtecPanelMachineIndexes[k]+1)%n:0;});
+   rvtecRenderPanelMaquinas();
+  },10000);
+ }
 }
-
 const rvtecRenderBeforeMachinePanel=render;
 render=function(){rvtecRenderBeforeMachinePanel();rvtecRenderPanelMaquinas();};
 </script>
