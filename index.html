@@ -1916,6 +1916,33 @@ nav button.rvtec-machine-stopped,
 #orderList .item.rvtec-os-released * {color:inherit!important}
 </style>
 
+
+<!-- RVTEC PUBLICACAO: status fixos, sem piscadas -->
+<style id="rvtec-status-colors-static-published">
+.rvtec-os-alert,.rvtec-os-alert .rvtec-alert-dot,nav button.rvtec-machine-stopped,
+.home-machine-status.is-stopped,.home-machine-status.is-service,.home-machine-status.is-production,
+#orderList .rvtec-order-waiting,#stopList .rvtec-stop-waiting,#homeStoppedCard.rvtec-home-stop,
+#orderList .item.rvtec-os-open-red,#stopList .item.rvtec-stop-waiting,
+.rvtec-attendance-waiting,.rvtec-attendance-active,.rvtec-order-waiting,.rvtec-stop-waiting,
+.rvtec-home-stop,.rvtec-home-stopped-blink,.rvtecFullRedBlink,.rvtecWholeCardRedBlink,.rvtec-os-open-red{
+ animation:none!important;transition:none!important;opacity:1!important;filter:none!important;
+}
+#orderList .rvtec-order-waiting,#stopList .rvtec-stop-waiting,#homeStoppedCard.rvtec-home-stop,
+#orderList .item.rvtec-os-open-red,#stopList .item.rvtec-stop-waiting,
+.rvtec-attendance-waiting,.rvtec-order-waiting,.rvtec-stop-waiting,.rvtec-home-stop,
+.rvtec-os-open-red,.home-machine-status.is-stopped{
+ background:#b91c1c!important;color:#fff!important;border-color:#7f1d1d!important;
+}
+#orderList .rvtec-order-service,#stopList .rvtec-stop-service,#homeServiceCard.rvtec-home-service,
+#orderList .item.rvtec-os-in-service,.rvtec-attendance-active,.home-machine-status.is-service{
+ background:#facc15!important;color:#171717!important;border-color:#ca8a04!important;
+}
+#orderList .rvtec-order-done,#stopList .rvtec-stop-done,#homeProductionCard.rvtec-home-running,
+#orderList .item.rvtec-os-released,.home-machine-status.is-production{
+ background:#16a34a!important;color:#fff!important;border-color:#166534!important;
+}
+</style>
+
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
