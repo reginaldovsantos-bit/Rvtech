@@ -1221,6 +1221,11 @@ async function rvtecStorePartImage(id,blob){
  try{await new Promise((resolve,reject)=>{const tx=dbi.transaction('images','readwrite');tx.objectStore('images').put({id,blob,mime:blob.type,createdAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Gravação da foto cancelada.'));});}
  finally{dbi.close();}
 }
+window.rvtecPhotoDataPending=window.rvtecPhotoDataPending||{};
+window.rvtecPhotoDataResult=function(id,data,error){
+ const pending=window.rvtecPhotoDataPending[id];if(!pending)return;
+ delete window.rvtecPhotoDataPending[id];if(error)pending.reject(new Error(error));else pending.resolve(data||'');
+};
 async function rvtecGetPartImage(id){
  if(!id)return null;
  const dbi=await rvtecOpenPartImageDB();
@@ -1282,22 +1287,22 @@ async function rvtecAnalyzePart(){
  try{
   const question=$('partPhotoQuestion').value.trim();
   const prompt='Você é especialista em manutenção industrial de embalagens plásticas: extrusão, impressão flexográfica e corte e solda. Analise a foto do componente/etiqueta. Identifique somente o que for visualmente sustentado. Organize em: tipo de componente; fabricante; modelo/código exatamente legível; dados elétricos/mecânicos legíveis; provável aplicação industrial; cuidados de compatibilidade; nível de confiança. Separe claramente dados lidos de hipóteses. Se não conseguir confirmar, diga “não identificado” e peça foto mais nítida. Nunca invente código, tensão ou corrente. '+(question||'Identifique esta peça e seus dados técnicos visíveis.');
-  let answer='';
-  if(window.RVTECNative&&typeof window.RVTECNative.identifyPhoto==='function'){
-   const id='part-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-   answer=await new Promise((resolve,reject)=>{
-    window.rvtecPartPending[id]={resolve,reject};
-    try{window.RVTECNative.identifyPhoto(id,prompt);}catch(e){delete window.rvtecPartPending[id];reject(e);}
-    setTimeout(()=>{if(window.rvtecPartPending[id]){delete window.rvtecPartPending[id];reject(new Error('Tempo esgotado na análise da imagem.'));}},90000);
+  let imageDataUrl=rvtecWebPhotoDataUrl;
+  if(window.RVTECNative&&typeof window.RVTECNative.getSelectedPhotoDataUrl==='function'){
+   const id='part-photo-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+   imageDataUrl=await new Promise((resolve,reject)=>{
+    window.rvtecPhotoDataPending[id]={resolve,reject};
+    try{window.RVTECNative.getSelectedPhotoDataUrl(id);}catch(e){delete window.rvtecPhotoDataPending[id];reject(e);}
+    setTimeout(()=>{if(window.rvtecPhotoDataPending[id]){delete window.rvtecPhotoDataPending[id];reject(new Error('Tempo esgotado ao recuperar a foto selecionada.'));}},20000);
    });
-  }else{
-   if(!rvtecWebPhotoDataUrl)throw new Error('A imagem não está disponível para análise. Selecione novamente.');
-   const response=await fetch(RVTEC_OPENROUTER_URL+'/vision',{method:'POST',headers:await rvtecOpenRouterHeaders(),body:JSON.stringify({prompt,imageDataUrl:rvtecWebPhotoDataUrl})});
-   let data={};try{data=await response.json();}catch(_){}
-   if(!response.ok)throw new Error(data.error||('Serviço de visão respondeu HTTP '+response.status+'.'));
-   answer=String(data.answer||data.text||data.result||'');
-   if(!answer.trim())throw new Error('O serviço de visão não retornou uma resposta reconhecida.');
+   if(imageDataUrl){rvtecWebPhotoDataUrl=imageDataUrl;try{const response=await fetch(imageDataUrl);rvtecWebPhotoBlob=await response.blob();}catch(_){}}
   }
+  if(!imageDataUrl)throw new Error('A imagem não está disponível para análise. Selecione novamente.');
+  const response=await fetch(RVTEC_OPENROUTER_URL+'/vision',{method:'POST',headers:await rvtecOpenRouterHeaders(),body:JSON.stringify({prompt,imageDataUrl})});
+  let data={};try{data=await response.json();}catch(_){}
+  if(!response.ok)throw new Error(data.error||('Serviço de visão respondeu HTTP '+response.status+'.'));
+  const answer=String(data.answer||data.text||data.result||'');
+  if(!answer.trim())throw new Error('O serviço de visão não retornou uma resposta reconhecida.');
   rvtecLastPartResult=answer;
   $('partResult').textContent=answer;$('partResultPanel').style.display='block';
   $('partPhotoStatus').textContent='Análise concluída. Confira os dados antes de cadastrar.';
