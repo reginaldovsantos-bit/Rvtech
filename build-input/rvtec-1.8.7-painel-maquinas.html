@@ -1945,7 +1945,7 @@ rvtecApplyAIState();
 (() => {
   const WORKER = "https://rvtec-openrouter.reginaldovsantos.workers.dev";
   const $ = id => document.getElementById(id);
-  const state = { models: [], loading: false };
+  const state = { models: [], loading: false, initialLoadStarted: false };
   const allowedRoles = ["admin","supervisor","electrician"];
 
   function addPicker() {
@@ -2068,7 +2068,11 @@ rvtecApplyAIState();
 
   function install() {
     addPicker();
-    if($("rvtec-openrouter-models")&&!state.models.length&&!state.loading)loadModels();
+    // Carregamento automático único: o MutationObserver não pode disparar novas requisições em loop.
+    if($("rvtec-openrouter-models")&&!state.initialLoadStarted){
+      state.initialLoadStarted=true;
+      loadModels();
+    }
     const send=$("aiSendButton");
     if(send&&!send.dataset.rvtecOpenrouterBound){
       send.dataset.rvtecOpenrouterBound="1";
