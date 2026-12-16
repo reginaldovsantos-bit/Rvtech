@@ -292,7 +292,62 @@ nav#nav button[data-tab="configuracoes"]{font-size:12px!important}
 .rvtec-web-machine-card .status{font-size:13px!important;line-height:1.3!important;margin:12px 0 6px!important}
 .rvtec-web-machine-card .rotation{font-size:11px!important;margin-top:8px!important;border-radius:10px!important}
 @media(max-width:390px){#rvtecWebMachineRows{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.rvtec-web-machine-card{padding:12px 8px!important;min-height:245px!important}.rvtec-web-machine-card .number{font-size:36px!important}.rvtec-web-machine-card .details{font-size:11px!important;padding:8px!important}}
-</style></head>
+</style>
+<style id="rvtec-web-parity-navigation-and-stable-status">
+/* RVTEC WEB — navegação completa dos módulos existentes, sem ocultar telas funcionais. */
+nav#nav{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  white-space:nowrap!important;
+  position:sticky!important;
+  top:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:10px 14px!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+nav#nav button:not(#adminCloudTab){
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:max-content!important;
+  width:auto!important;
+  padding:10px 13px!important;
+  font-size:13px!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+}
+nav#nav button.active{background:#3789d2!important;color:#fff!important}
+#rvtecWebShortcuts{display:none!important}
+/* Regra definitiva: nenhum alerta ou cartão pode piscar. */
+#nav button.rvtec-machine-stopped,
+.rvtec-os-alert,.rvtec-os-alert .rvtec-alert-dot,.rvtec-os-fixed,
+.rvtec-state-red,.rvtec-state-yellow,.rvtec-state-green,
+.rvtec-machine-tile,#rvtecStoppedMachinesCard,
+#rvtecAttendanceMachinesCard,#rvtecMachineStopBanner,
+#rvtecMachineStopBanner *{
+  animation:none!important;
+  transition:none!important;
+}
+.rvtec-os-alert .rvtec-alert-dot{opacity:1!important}
+@media(max-width:650px){
+  nav#nav{padding:8px 10px!important;gap:5px!important}
+  nav#nav button:not(#adminCloudTab){padding:9px 11px!important;font-size:12px!important}
+}
+</style>
+
+</head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
  <div class="panel" style="width:min(100%,420px);padding:24px">
