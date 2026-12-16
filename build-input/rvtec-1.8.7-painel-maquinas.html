@@ -805,6 +805,8 @@ const ADMIN_EMAIL='reginaldovsantos@gmail.com';
 let cloudUser=null, userProfile=null, cloudBusy=false, cloudReady=false, cloudPushQueued=false;
 let cloudConflictBlocked=false;
 let cloudKnownRevision=null;
+let cloudLastSyncedSnapshot=null;
+let cloudRealtimeConflictNoticeShown=false;
 const roleNames={admin:'Administrador',supervisor:'Supervisor',electrician:'Eletricista',production:'Produção'};
 function setCloudStatus(msg){const el=document.getElementById('cloudStatus');if(el)el.textContent=msg;}
 function showLoginMessage(msg){const el=document.getElementById('loginMessage');if(el)el.textContent=msg;}
@@ -868,9 +870,11 @@ async function pushCloud(){
    });
    if(!cloudUser||cloudUser.uid!==uid)break;
    cloudKnownRevision=committedRevision;
+   cloudLastSyncedSnapshot=JSON.stringify(payload);
    if(JSON.stringify(payload)!==JSON.stringify(db))cloudPushQueued=true;
    setCloudStatus('Nuvem: sincronizado • revisão '+committedRevision+' • '+new Date().toLocaleTimeString('pt-BR'));
   }
+  return true;
  }catch(e){
   cloudPushQueued=false;
   if(String(e?.message||'').includes('RVTEC_SYNC_')){
@@ -881,6 +885,7 @@ async function pushCloud(){
   }else{
    cloudPushQueued=true;setCloudStatus('Erro ao salvar na nuvem: '+firebaseError(e));console.error(e);
   }
+  return false;
  }
  finally{cloudBusy=false;}
 }
@@ -902,19 +907,35 @@ function startRvtecRealtimeSync(){
   const record=snap.data();
   const remote=record.dados;
   const revision=Number(record.revision||0);
-  if(revision<=Number(cloudKnownRevision||0))return;
-  if(cloudBusy||cloudPushQueued)return;
+  if(!Number.isFinite(revision)||revision<1||revision<=Number(cloudKnownRevision||0))return;
   const remoteSnapshot=JSON.stringify(remote);
   const localSnapshot=JSON.stringify(db);
-  cloudKnownRevision=revision;
-  if(remoteSnapshot===localSnapshot)return;
-  localStorage.setItem(KEY+'_backup_antes_realtime',localSnapshot);
-  db={...EMPTY_DB,...remote};
-  for(const k of Object.keys(EMPTY_DB)){
-   if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
+  const localHasUnsentChanges=cloudLastSyncedSnapshot!==null&&localSnapshot!==cloudLastSyncedSnapshot;
+  if(cloudBusy||cloudPushQueued||cloudConflictBlocked||localHasUnsentChanges){
+   localStorage.setItem(KEY+'_backup_conflito_local',localSnapshot);
+   localStorage.setItem(KEY+'_backup_nuvem_conflito',remoteSnapshot);
+   cloudConflictBlocked=true;
+   cloudKnownRevision=revision;
+   setCloudStatus('Conflito na atualização automática. Dados locais e da nuvem preservados; gravação bloqueada até revisão.');
+   if(!cloudRealtimeConflictNoticeShown){
+    cloudRealtimeConflictNoticeShown=true;
+    alert('Outro aparelho atualizou o RVTEC enquanto havia alterações locais ou uma gravação em andamento. Os dois lados foram preservados em backup e a gravação automática foi bloqueada. Revise o conflito antes de continuar.');
+   }
+   return;
   }
-  db.settings=db.settings||{};
-  localStorage.setItem(KEY,JSON.stringify(db));
+  const normalized={...EMPTY_DB,...remote};
+  for(const k of Object.keys(EMPTY_DB))if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(normalized[k]))normalized[k]=[];
+  normalized.settings=normalized.settings||{};
+  const normalizedSnapshot=JSON.stringify(normalized);
+  cloudKnownRevision=revision;
+  if(normalizedSnapshot===localSnapshot){
+   cloudLastSyncedSnapshot=normalizedSnapshot;
+   return;
+  }
+  localStorage.setItem(KEY+'_backup_antes_realtime',localSnapshot);
+  db=normalized;
+  cloudLastSyncedSnapshot=normalizedSnapshot;
+  localStorage.setItem(KEY,normalizedSnapshot);
   render();
   if(typeof renderStock==='function')renderStock();
   if(typeof rvtecRenderAtendimento==='function'&&rvtecCurrentTab==='atendimento')rvtecRenderAtendimento();
@@ -957,9 +978,12 @@ async function syncCloud(){
    for(const k of Object.keys(EMPTY_DB))if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
    db.settings=db.settings||{};
    localStorage.setItem(KEY,JSON.stringify(db));
+   cloudLastSyncedSnapshot=JSON.stringify(db);
    render();if(typeof renderStock==='function')renderStock();
   }else if(canEditData()){
-   await pushCloud();
+   const pushed=await pushCloud();
+   if(!pushed)return false;
+   cloudLastSyncedSnapshot=JSON.stringify(db);
   }
   setCloudStatus('Nuvem: conectado • '+(canEditData()?'sincronização ativa':'consulta somente'));
   return true;
@@ -1019,6 +1043,7 @@ rvtecAuth.onAuthStateChanged(async user=>{
  if(previousUid!==nextUid){cloudKnownRevision=null;cloudConflictBlocked=false;cloudPushQueued=false;}
  cloudUser=user;userProfile=null;cloudReady=false;
  if(!user){
+  stopRvtecRealtimeSync();cloudLastSyncedSnapshot=null;cloudRealtimeConflictNoticeShown=false;cloudKnownRevision=null;
   appAccess(false);setCloudStatus('Nuvem: faça login');
   KEY=LEGACY_KEY+'_signedout';db={...EMPTY_DB};render();return;
  }
