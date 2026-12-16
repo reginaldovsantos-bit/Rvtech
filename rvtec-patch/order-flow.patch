@@ -127,7 +127,7 @@
 + if(linked.length>1)return alert('Há mais de uma parada vinculada a esta OS. Revise os vínculos antes de concluir.');
 + const stop=linked[0]||null,now=new Date().toISOString(),tech=o.technician||o.assignee||userProfile?.name||cloudUser?.email||'Técnico';
 + const stopped=!!(o.machineStopped||(stop&&!stop.end));
-+ const values={Tech:tech,Team:(o.participants||[]).join(', '),AcceptedAt:rvtecApLocal(o.acknowledgedAt||o.acceptedAtOriginal||o.startedAt||now),Start:rvtecApLocal(o.startedAt||o.serviceStartAt||o.created||now),End:rvtecApLocal(now),Stopped:stopped?'yes':'no',StopStart:stopped?rvtecApLocal(o.downtimeStartAt||stop?.start||''):'',StopEnd:stopped?rvtecApLocal(now):'',Findings:o.findings||o.desc||'',Cause:o.cause||o.diagnosis||stop?.cause||o.desc||'Não informado',Tests:tests,Solution:solution,Parts:parts,Stock:stockId,StockQty:String(stockQty||0)};
++ const values={Tech:tech,Team:(o.participants||[]).join(', '),AcceptedAt:rvtecApLocal(o.acknowledgedAt||o.acceptedAtOriginal||''),Start:rvtecApLocal(o.startedAt||o.serviceStartAt||o.created||now),End:rvtecApLocal(now),Stopped:stopped?'yes':'no',StopStart:stopped?rvtecApLocal(o.downtimeStartAt||stop?.start||''):'',StopEnd:stopped?rvtecApLocal(now):'',Findings:o.findings||o.desc||'',Cause:o.cause||o.diagnosis||stop?.cause||o.desc||'Não informado',Tests:tests,Solution:solution,Parts:parts,Stock:stockId,StockQty:String(stockQty||0)};
 + Object.entries(values).forEach(([key,value])=>{const fieldId='ap'+key+'_'+id;let field=$(fieldId);if(!field){field=document.createElement('input');field.type='hidden';field.id=fieldId;document.body.appendChild(field);}field.value=String(value??'');});
 + return rvtecCloseFromApontamento(id);
  }
