@@ -309,7 +309,7 @@ nav#nav button[data-tab="configuracoes"]{font-size:12px!important}
 <nav id="nav">
 <button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="painelMaquinas" data-label="Painel de Máquinas">▦ Painel de Máquinas</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button><button data-tab="atendimento" data-label="Atendimento">🧰 Atendimento</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
 </nav>
-<div id="rvtecWebShortcuts"><button onclick="tab('inicio')" data-shortcut="inicio">⌂ Início</button><button class="active" onclick="tab('painelMaquinas')" data-shortcut="painelMaquinas">▦ Painel de Máquinas</button><button onclick="tab('pecasFoto')" data-shortcut="pecasFoto">📷 Peças por foto</button></div>
+
 
 <style id="rvtec-stop-alert-style">
 @keyframes rvtecStopBlink{0%,49%{background:#b91c1c;color:#fff;box-shadow:0 0 0 2px #fecaca}50%,100%{background:#fff;color:#b91c1c;box-shadow:0 0 0 2px #b91c1c}}
@@ -1944,6 +1944,33 @@ nav button.rvtec-machine-stopped,
 }
 </style>
 
+
+<style id="rvtec-web-single-app-navigation">
+/* Uma única navegação superior, compacta e contínua como no app; sem segunda faixa duplicada. */
+#rvtecWebShortcuts{display:none!important}
+nav#nav{
+ display:flex!important;flex-flow:row nowrap!important;justify-content:flex-start!important;
+ gap:7px!important;overflow-x:auto!important;overflow-y:hidden!important;
+ margin:10px 12px 12px!important;padding:8px!important;
+ background:#102d50!important;border:0!important;border-radius:16px!important;
+ scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important;
+}
+nav#nav::-webkit-scrollbar{display:none!important}
+nav#nav button{
+ display:flex!important;flex:0 0 auto!important;min-width:0!important;width:auto!important;
+ min-height:44px!important;max-height:48px!important;align-items:center!important;
+ justify-content:center!important;flex-direction:row!important;gap:6px!important;
+ padding:10px 13px!important;border:1px solid #6d8baa!important;border-radius:12px!important;
+ background:#1a3a5e!important;color:#f4f8ff!important;font-size:13px!important;
+ line-height:1.15!important;font-weight:800!important;white-space:nowrap!important;
+}
+nav#nav button.active{background:#3789d2!important;border-color:#7db8ec!important;color:#fff!important}
+nav#nav button:before,nav#nav button:after{content:none!important;display:none!important}
+@media(max-width:650px){
+ nav#nav{margin:8px 10px 10px!important;padding:7px!important;gap:6px!important}
+ nav#nav button{min-height:42px!important;padding:9px 11px!important;font-size:12px!important}
+}
+</style>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
