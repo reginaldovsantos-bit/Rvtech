@@ -1752,31 +1752,37 @@ function rvtecMachineTimestamp(value){
 }
 // Mesma regra do painel Início do Android 1.8.7:
 // parada aberta + OS iniciada = atendimento; OS ainda não iniciada = parada; sem pendência = liberada.
+function rvtecMachineRecord(ref){
+ const value=String(ref??'').trim();
+ return (db.machines||[]).find(m=>[m.id,m.name,m.code].some(v=>String(v??'').trim()===value));
+}
 function rvtecBuildMachineStates(){
+ const states=new Map();
+ const resolve=(ref)=>{const m=rvtecMachineRecord(ref);return m?String(m.id):String(ref??'').trim();};
+ const activeOrders=(db.orders||[]).filter(o=>!['concluida','concluido','cancelada','cancelado','encerrada','encerrado'].includes(rvtecNormalizeMachineStatus(o.status))&&!o.finished&&!o.serviceEndAt&&!o.returnedAt);
  const openStops=(db.stops||[]).filter(s=>!s.end);
- const activeOrders=(db.orders||[]).filter(o=>rvtecNormalizeMachineStatus(o.status)!=='concluida'&&!o.finished&&!o.serviceEndAt&&!o.returnedAt);
- const machineStates=new Map();
- openStops.forEach(s=>{
-  const key=String(s.machine);
-  if(!machineStates.has(key)){
-   const linked=activeOrders.find(o=>String(o.machine)===key);
-   machineStates.set(key,{
-    machine:s.machine,
-    state:linked&&linked.startedAt?'yellow':'red',
-    specialty:linked?.specialty||linked?.area||s.specialty||'Especialidade não definida',
-    tech:linked?.startedBy||linked?.acceptedBy||linked?.assignee||linked?.assignedTechnicianName||s.owner||''
+ // Consolida todos os registros pelo ID canônico do cadastro: uma máquina só pode ter um estado.
+ openStops.forEach(stop=>{
+  const key=resolve(stop.machine),current=states.get(key);
+  if(!current)states.set(key,{machine:key,state:'red',specialty:stop.specialty||'',tech:'',stop});
+ });
+ activeOrders.forEach(order=>{
+  const key=resolve(order.machine),started=!!(order.startedAt||order.serviceStartAt||order.startedBy);
+  const current=states.get(key);
+  if(started||!current){
+   states.set(key,{
+    machine:key,state:started?'yellow':'red',
+    specialty:order.specialty||order.area||current?.specialty||'',
+    tech:order.startedBy||order.acceptedBy||order.assignee||order.technician||'',
+    order,stop:current?.stop||openStops.find(v=>resolve(v.machine)===key)
    });
+  }else if(current){
+   // Uma OS não iniciada não rebaixa um atendimento já iniciado.
+   current.order=current.order||order;
+   current.specialty=current.specialty||order.specialty||order.area||'';
   }
  });
- activeOrders.forEach(o=>{
-  const key=String(o.machine),started=!!o.startedAt,current=machineStates.get(key);
-  if(started){
-   machineStates.set(key,{machine:o.machine,state:'yellow',specialty:o.specialty||o.area||'Especialidade não definida',tech:o.startedBy||o.acceptedBy||o.assignee||o.assignedTechnicianName||'Técnico não identificado'});
-  }else if(!current){
-   machineStates.set(key,{machine:o.machine,state:'red',specialty:o.specialty||o.area||'Especialidade não definida',tech:''});
-  }
- });
- return machineStates;
+ return states;
 }
 function rvtecWebMachineState(machine){
  const st=rvtecBuildMachineStates().get(String(machine.id));
@@ -1792,8 +1798,8 @@ function rvtecRenderPanelMaquinas(){
  machines.forEach(m=>{
   const st=machineStates.get(String(m.id));
   const key=st?.state==='red'?'red':st?.state==='yellow'?'yellow':'green';
-  const stop=(db.stops||[]).filter(v=>String(v.machine)===String(m.id)&&!v.end).sort((a,b)=>(rvtecMachineTimestamp(b.start)?.getTime()||0)-(rvtecMachineTimestamp(a.start)?.getTime()||0))[0];
-  const order=(db.orders||[]).filter(v=>String(v.machine)===String(m.id)&&rvtecNormalizeMachineStatus(v.status)!=='concluida'&&!v.finished&&!v.returnedAt).sort((a,b)=>(rvtecMachineTimestamp(b.created||b.openedAt)?.getTime()||0)-(rvtecMachineTimestamp(a.created||a.openedAt)?.getTime()||0))[0];
+  const stop=(db.stops||[]).filter(v=>rvtecMachineRecord(v.machine)?.id===m.id&&!v.end).sort((a,b)=>(rvtecMachineTimestamp(b.start)?.getTime()||0)-(rvtecMachineTimestamp(a.start)?.getTime()||0))[0];
+  const order=(db.orders||[]).filter(v=>rvtecMachineRecord(v.machine)?.id===m.id&&!['concluida','concluido','cancelada','cancelado','encerrada','encerrado'].includes(rvtecNormalizeMachineStatus(v.status))&&!v.finished&&!v.serviceEndAt&&!v.returnedAt).sort((a,b)=>(rvtecMachineTimestamp(b.created||b.openedAt)?.getTime()||0)-(rvtecMachineTimestamp(a.created||a.openedAt)?.getTime()||0))[0];
   const opened=rvtecMachineTimestamp(order?.created||order?.openedAt||stop?.start);
   const elapsed=opened?Math.max(0,Math.floor((Date.now()-opened.getTime())/60000)):null;
   groups[key].push({
