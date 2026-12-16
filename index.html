@@ -1015,13 +1015,16 @@ function addOrder(){
  save();
  alert(`OS criada para ${shift}. ${team.length} profissional(is) cadastrado(s) correspondem ao turno e à especialidade. Preferências de canais registradas; envio externo depende da integração.`);
 }
+function rvtecCurrentActor(){return {name:userProfile?.name||cloudUser?.displayName||'Técnico não identificado'};}
+function rvtecCanCloseOrder(o){if(!userProfile||userProfile.role!=='electrician'){alert('Somente um técnico pode concluir uma OS.');return false;}return true;}
 function rvtecAcknowledgeOrder(id){
- const o=db.orders.find(x=>x.id===id);if(!o||o.status==='Concluída')return;
- if(o.acknowledgedAt)return alert('Esta ordem já foi assumida por '+(o.assignee||'outro responsável')+'.');
- o.acknowledgedAt=new Date().toISOString();o.assignee=cloudUser?.email||userProfile?.name||'Responsável conectado';o.status='Em atendimento';
- rvtecOrderLog(o,'Recebimento confirmado',o.assignee);save();
+ const o=db.orders.find(x=>String(x.id)===String(id));if(!o||o.status==='Concluída')return;
+ if(!userProfile||userProfile.role!=='electrician')return alert('Somente um técnico pode assumir o atendimento.');
+ if(o.acknowledgedAt)return alert('Esta ordem já foi assumida por '+(o.assignee||'outro técnico')+'.');
+ const actor=rvtecCurrentActor();o.acknowledgedAt=new Date().toISOString();o.acceptedBy=actor.name;o.assignee=actor.name;o.status='Em atendimento';
+ rvtecOrderLog(o,'OS assumida por técnico',actor.name);save();
 }
-function rvtecStartOrder(id){const o=db.orders.find(x=>x.id===id);if(!o)return;if(!o.acknowledgedAt)rvtecAcknowledgeOrder(id);if(!o.startedAt){o.startedAt=new Date().toISOString();rvtecOrderLog(o,'Atendimento iniciado',o.assignee);save();}}
+function rvtecStartOrder(id){const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;if(!o.acknowledgedAt)rvtecAcknowledgeOrder(id);if(!o.acknowledgedAt)return;if(!o.startedAt){const actor=rvtecCurrentActor();o.startedAt=new Date().toISOString();o.startedBy=actor.name;rvtecOrderLog(o,'Atendimento iniciado',actor.name);save();}}
 function rvtecSaveOrderDetails(id){
  const o=db.orders.find(x=>x.id===id);if(!o)return;
  const diagnosis=$('rvdiag'+id)?.value||'',parts=$('rvparts'+id)?.value||'',work=$('rvwork'+id)?.value||'';
@@ -1030,6 +1033,7 @@ function rvtecSaveOrderDetails(id){
 }
 function rvtecFinishOrder(id){
  const o=db.orders.find(x=>String(x.id)===String(id));if(!o)return;
+  if(!rvtecCanCloseOrder(o))return;
  if(['Concluída','Concluido','Cancelada','Cancelado'].includes(String(o.status||'')))return alert('Esta OS já está encerrada.');
  const diagnosis=$('rvdiag'+id)?.value??o.diagnosis??'';
  const parts=$('rvparts'+id)?.value??o.parts??'';
