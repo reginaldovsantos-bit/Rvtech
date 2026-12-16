@@ -2940,8 +2940,8 @@ function rvtecDashboardCloseOrder(id){const o=(db.orders||[]).find(x=>String(x.i
  let fsMode='list',fsQuery='',fsFilter='all';
  const $id=id=>document.getElementById(id);
  const safe=v=>typeof esc==='function'?esc(String(v??'')):String(v??'');
- function open(title,html){$id('rvtecFullscreenTitle').textContent=title;$id('rvtecFullscreenContent').innerHTML=html;$id('rvtecFullscreenLayer').classList.add('open');document.body.style.overflow='hidden';}
- window.rvtecCloseFullscreen=function(){$id('rvtecFullscreenLayer').classList.remove('open');$id('rvtecFullscreenContent').innerHTML='';document.body.style.overflow='';};
+ function setNativeImmersive(enabled){try{if(window.RVTECNative&&typeof window.RVTECNative.setImmersiveMode==='function')window.RVTECNative.setImmersiveMode(!!enabled);}catch(error){console.warn('RVTEC modo imersivo:',error);}}\n function open(title,html){$id('rvtecFullscreenTitle').textContent=title;$id('rvtecFullscreenContent').innerHTML=html;$id('rvtecFullscreenLayer').classList.add('open');document.body.style.overflow='hidden';setNativeImmersive(true);}
+ window.rvtecCloseFullscreen=function(){$id('rvtecFullscreenLayer').classList.remove('open');$id('rvtecFullscreenContent').innerHTML='';document.body.style.overflow='';setNativeImmersive(false);};
  window.rvtecOpenFullscreenMachine=function(id){
   const m=(db.machines||[]).find(x=>String(x.id)===String(id));if(!m)return;
   const state=typeof rvtecMachineState==='function'?rvtecMachineState(m.id):{key:'green',label:'EM OPERAÇÃO'};

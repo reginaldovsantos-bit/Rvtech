@@ -62,7 +62,7 @@ jobs:
           project=Path(sys.argv[1])
           java=project/"app/src/main/java/com/rvtec/manutencao/MainActivity.java"
           source=java.read_text()
-          source=source.replace("import android.graphics.BitmapFactory;", "import android.graphics.BitmapFactory;\nimport android.util.Base64;")
+          source=source.replace("import android.graphics.BitmapFactory;", "import android.graphics.BitmapFactory;\nimport android.util.Base64;\nimport android.os.Build;")
           source=source.replace("import org.json.JSONObject;", """import org.json.JSONObject;
           import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
           import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
@@ -126,6 +126,36 @@ jobs:
 
 
           """
+          immersive="""        @JavascriptInterface
+                  public void setImmersiveMode(boolean enabled) {
+                      runOnUiThread(() -> {
+                          android.view.Window window = getWindow();
+                          if (android.os.Build.VERSION.SDK_INT >= 30) {
+                              android.view.WindowInsetsController controller = window.getInsetsController();
+                              if (controller != null) {
+                                  if (enabled) {
+                                      controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                                      controller.hide(android.view.WindowInsets.Type.systemBars());
+                                  } else {
+                                      controller.show(android.view.WindowInsets.Type.systemBars());
+                                  }
+                              }
+                          } else {
+                              int flags = android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                      | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                      | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                              if (enabled) flags |= android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                      | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                                      | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+                              window.getDecorView().setSystemUiVisibility(flags);
+                          }
+                      });
+                  }
+
+          """
+          if "setImmersiveMode(boolean enabled)" not in source:
+              if marker not in source: raise SystemExit("Não encontrei o ponto de inclusão da ponte imersiva.")
+              source=source.replace(marker, immersive+marker, 1)
           if "public void scanMachineQr()" not in source:
               if marker not in source: raise SystemExit("Não encontrei o ponto de inclusão da ponte QR no MainActivity.")
               source=source.replace(marker, methods+marker, 1)
