@@ -1723,13 +1723,30 @@ render=function(){rvtecRenderBase();rvtecRenderApontamentos();};
 </script>
 
 <script id="rvtec-web-machine-panel-logic">
+function rvtecNormalizeMachineStatus(value){
+ return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase();
+}
+function rvtecMachineTimestamp(value){
+ if(!value)return null;
+ if(typeof value==='object'&&typeof value.toDate==='function')return value.toDate();
+ if(typeof value==='object'&&Number.isFinite(value.seconds))return new Date(value.seconds*1000);
+ const d=new Date(value);return Number.isNaN(d.getTime())?null:d;
+}
+function rvtecOrderIsClosed(o){
+ const status=rvtecNormalizeMachineStatus(o.status);
+ return ['concluida','concluido','cancelada','cancelado','encerrada','encerrado'].includes(status)||!!(o.finished||o.serviceEndAt||o.returnedAt);
+}
+function rvtecOrderIsBeingAttended(o){
+ const status=rvtecNormalizeMachineStatus(o.status);
+ return !!(o.acknowledgedAt||o.acceptedAt||o.acceptedBy||o.assignee||o.startedAt||o.serviceStartAt||o.startedBy)||status==='em atendimento'||status==='atendimento';
+}
 function rvtecWebMachineState(machine){
  const id=String(machine.id);
- const activeOrders=(db.orders||[]).filter(o=>String(o.machine)===id&&!['Concluída','Cancelada','Concluido','Cancelado'].includes(String(o.status||'').trim()));
+ const orders=(db.orders||[]).filter(o=>String(o.machine)===id&&!rvtecOrderIsClosed(o));
  const openStops=(db.stops||[]).filter(x=>String(x.machine)===id&&!x.end);
- const accepted=activeOrders.some(o=>o.startedAt||o.serviceStartAt||o.acknowledgedAt||o.status==='Em atendimento');
- if(accepted)return {key:'yellow',label:'EM ATENDIMENTO'};
- if(activeOrders.length||openStops.length)return {key:'red',label:'PARADA'};
+ // A OS assumida pelo técnico tem prioridade sobre a parada aguardando atendimento.
+ if(orders.some(rvtecOrderIsBeingAttended))return {key:'yellow',label:'EM ATENDIMENTO'};
+ if(orders.length||openStops.length)return {key:'red',label:'PARADA'};
  return {key:'green',label:'LIBERADA'};
 }
 function rvtecRenderPanelMaquinas(){
@@ -1738,21 +1755,22 @@ function rvtecRenderPanelMaquinas(){
  const machines=Array.isArray(db.machines)?db.machines:[];
  const states=machines.map(m=>({machine:m,state:rvtecWebMachineState(m)}));
  const counts={red:0,yellow:0,green:0};states.forEach(x=>counts[x.state.key]++);
- summary.innerHTML=['red','yellow','green'].map(k=>'<div class="rvtec-web-machine-state '+k+'"><strong>'+counts[k]+'</strong>'+({red:'PARADA',yellow:'ATENDIMENTO',green:'OPERAÇÃO'}[k])+'</div>').join('');
- const rows=states;
- const activeOrder=m=>(db.orders||[]).filter(o=>String(o.machine)===String(m.id)&&!['Concluída','Concluido','Cancelada','Cancelado'].includes(String(o.status||'').trim())).sort((a,b)=>new Date(b.openedAt||b.createdAt||0)-new Date(a.openedAt||a.createdAt||0))[0];
- host.innerHTML=rows.length?rows.map((x,i)=>{
-   const m=x.machine,o=activeOrder(m),specialty=o?.specialty||o?.area||o?.maintenanceType||m.specialty||'Não informada';
-   const technician=o?.technician||o?.assignee||'Aguardando técnico';
-   const opened=o?.openedAt||o?.createdAt||o?.date||null;
-   const elapsed=opened?Math.max(0,Math.floor((Date.now()-new Date(opened).getTime())/60000)):null;
-   const duration=elapsed===null?'—':(Math.floor(elapsed/60)+'h '+String(elapsed%60).padStart(2,'0')+'min');
-   const sector=m.sector||m.name||'Máquina';
-   const num=m.code||m.name||m.id;
-   return '<article class="rvtec-web-machine-card '+x.state.key+'"><div class="sector">'+esc(sector)+'</div><div class="number">'+esc(String(num))+'</div><div class="details"><div>Especialidade: '+esc(String(specialty))+'</div><div>'+(x.state.key==='yellow'?'Técnico: '+esc(String(technician)):(x.state.key==='red'?'Aguardando técnico': 'Máquina liberada'))+'</div><div>Tempo: '+duration+'</div></div><div class="status">'+x.state.label+'</div><div class="rotation">'+(i+1)+' de '+rows.length+' máquinas • alternância automática</div></article>';
+ summary.innerHTML=['red','yellow','green'].map(k=>'<div class="rvtec-web-machine-state '+k+'"><strong>'+counts[k]+'</strong>'+({red:'PARADA',yellow:'ATENDIMENTO',green:'LIBERADA'}[k])+'</div>').join('');
+ const activeOrder=m=>(db.orders||[]).filter(o=>String(o.machine)===String(m.id)&&!rvtecOrderIsClosed(o)).sort((a,b)=>(rvtecMachineTimestamp(b.openedAt||b.created||b.createdAt||b.date)?.getTime()||0)-(rvtecMachineTimestamp(a.openedAt||a.created||a.createdAt||a.date)?.getTime()||0))[0];
+ const openStop=m=>(db.stops||[]).filter(x=>String(x.machine)===String(m.id)&&!x.end).sort((a,b)=>(rvtecMachineTimestamp(b.start)?.getTime()||0)-(rvtecMachineTimestamp(a.start)?.getTime()||0))[0];
+ host.innerHTML=states.length?states.map((x,i)=>{
+  const m=x.machine,o=activeOrder(m),stop=openStop(m);
+  const specialty=o?.area||o?.specialty||o?.maintenanceType||stop?.specialty||m.specialty||'Não informada';
+  const technician=x.state.key==='yellow'?(o?.assignee||o?.technician||o?.acceptedBy||o?.startedBy||'Técnico não identificado'):(x.state.key==='red'?(stop?.owner||'Aguardando técnico'):'Máquina liberada');
+  const opened=rvtecMachineTimestamp(o?.openedAt||o?.created||o?.createdAt||o?.date||stop?.start);
+  const elapsed=opened?Math.max(0,Math.floor((Date.now()-opened.getTime())/60000)):null;
+  const duration=elapsed===null?'—':Math.floor(elapsed/60)+'h '+String(elapsed%60).padStart(2,'0')+'min';
+  const sector=m.sector||m.name||'Máquina',num=m.code||m.name||m.id;
+  const description=o?.desc||o?.description||stop?.cause||'';
+  return '<article class="rvtec-web-machine-card '+x.state.key+'"><div class="sector">'+esc(String(sector))+'</div><div class="number">'+esc(String(num))+'</div><div class="details"><div>Especialidade: '+esc(String(specialty))+'</div><div>Técnico: '+esc(String(technician))+'</div>'+(description?'<div>Motivo: '+esc(String(description))+'</div>':'')+'<div>Tempo: '+duration+'</div></div><div class="status">'+x.state.label+'</div></article>';
  }).join(''):'<div class="panel empty">Nenhuma máquina cadastrada.</div>';
  const banner=document.getElementById('rvtecMachineStopBanner');
- if(banner){if(counts.red){banner.textContent='⚠ '+counts.red+' máquina(s) parada(s). Verifique a aba Máquinas / Paradas de Máquina.';banner.classList.add('show');}else{banner.classList.remove('show');}}
+ if(banner){if(counts.red){banner.textContent='⚠ '+counts.red+' máquina(s) parada(s).';banner.classList.add('show');}else{banner.classList.remove('show');}}
 }
 
 const rvtecRenderBeforeMachinePanel=render;
