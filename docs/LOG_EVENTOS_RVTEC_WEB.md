@@ -20,8 +20,8 @@ Registro persistente de pendências técnicas da conversão do site existente pa
 - **Arquivos envolvidos:** `index.html`; eventual serviço seguro de visão/upload e regras de armazenamento, se já existentes.
 - **Dependências necessárias:** confirmar endpoint de visão já utilizado, política de armazenamento de imagens e permissões de acesso; não inserir chaves privadas no JavaScript público.
 - **Erro encontrado:** recurso indisponível fora do WebView Android quando a bridge não está presente.
-- **Solução recomendada:** implementar fallback web com `input type=file`/captura, validação de tipo e tamanho, envio por endpoint seguro e persistência de URL/ID de arquivo, nunca base64 grande diretamente no documento Firestore.
-- **Status:** PENDENTE — registrado; não declarar funcional no navegador.
+- **Solução recomendada:** validar a rota `/vision` do Worker com token Firebase e testar resposta real; implementar armazenamento remoto privado (se já suportado pela arquitetura) para sincronizar imagem entre dispositivos. A implementação atual usa IndexedDB local e mantém apenas o identificador no registro Firestore, sem enviar base64 ao documento principal.
+- **Status:** PARCIALMENTE IMPLEMENTADO — captura câmera/galeria, compressão, pré-visualização e persistência local IndexedDB adicionadas ao navegador. A análise usa POST autenticado em `/vision` no Worker existente, mas o contrato/rota do Worker ainda precisa ser confirmado por teste real. A foto fica local no navegador e não sincroniza para outros dispositivos; armazenamento remoto seguro permanece pendente.
 
 ### EVT-WEB-002 — Paridade da navegação entre módulos
 - **Módulo afetado:** Navegação e menus.
@@ -55,6 +55,8 @@ Registro persistente de pendências técnicas da conversão do site existente pa
 7. Testes e correções.
 
 ## Histórico de validação
-- Nenhum teste de navegador foi executado nesta alteração ainda.
-- O workflow do GitHub Actions deverá validar a estrutura HTML/JavaScript após o commit.
+- Captura web: código implementado; ainda sem teste real em câmera física.
+- Persistência local: IndexedDB implementada; ainda sem teste real de recarga/recuperação no navegador.
+- Endpoint de visão `/vision`: integração implementada no cliente, contrato do servidor ainda não confirmado.
+- O workflow do GitHub Actions valida estrutura HTML/JavaScript; isso não substitui teste de câmera, visão, Firestore ou sincronização.
 - A validação automatizada não substitui testes reais de login, permissões, sincronização, abertura/encerramento de OS, relatórios e responsividade.
