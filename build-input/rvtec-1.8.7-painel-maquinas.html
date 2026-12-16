@@ -734,7 +734,7 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 </div>
 <p id="aiMasterStatus" class="muted" role="status" style="margin-top:12px">IA desligada. Ative quando quiser usar o assistente.</p>
 <p class="muted">Faça perguntas por texto ou voz. A resposta pode ser lida em voz alta.</p>
-<div id="aiConversation" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;margin:14px 0"><div class="item"><div><h3>IA RVTEC</h3><div class="muted">Olá! Sou a IA RVTEC. Posso ajudar com falhas, inversores, motores e manutenção. O servidor seguro está preparado e ficará disponível após a publicação da função pelo administrador.</div></div></div></div>
+<div id="aiConversation" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;margin:14px 0"><div class="item"><div><h3>IA RVTEC</h3><div class="muted">Olá! Sou a IA RVTEC. Posso ajudar com falhas, inversores, motores e manutenção. As perguntas são enviadas ao serviço OpenRouter quando a conexão estiver disponível.</div></div></div></div>
 <label for="aiQuestion">Sua pergunta</label><textarea id="aiQuestion" placeholder="Ex.: O que pode causar falha F074 no inversor WEG?" rows="3"></textarea>
 <div class="actions"><button class="primary" id="aiSendButton" onclick="rvtecAskAI()">Enviar pergunta</button><button class="secondary" onclick="rvtecToggleMic()">🎙 Falar</button><button class="secondary" id="aiVoiceButton" onclick="rvtecToggleVoice()">🔊 Voz: ligada</button></div>
 <p id="aiStatus" class="muted" role="status">Aguardando configuração segura do serviço de IA.</p>
@@ -1536,8 +1536,14 @@ function rvtecToggleVoice(){if(!rvtecAIEnabled)return;rvtecVoiceEnabled=!rvtecVo
 function rvtecSpeak(message){if(!rvtecVoiceEnabled||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='pt-BR';window.speechSynthesis.speak(u);}
 function rvtecToggleMic(){if(!rvtecAIEnabled)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('aiStatus').textContent='Reconhecimento de voz indisponível neste WebView. Digite sua pergunta.';return;}if(rvtecSpeechRecognition){rvtecSpeechRecognition.stop();rvtecSpeechRecognition=null;return;}const rec=new SR();rvtecSpeechRecognition=rec;rec.lang='pt-BR';rec.interimResults=false;rec.onresult=e=>{$('aiQuestion').value=e.results[0][0].transcript;$('aiStatus').textContent='Pergunta transcrita. Toque em Enviar pergunta.';};rec.onerror=e=>$('aiStatus').textContent='Falha no microfone: '+e.error;rec.onend=()=>rvtecSpeechRecognition=null;$('aiStatus').textContent='Ouvindo…';try{rec.start();}catch(e){rvtecSpeechRecognition=null;$('aiStatus').textContent='Não foi possível iniciar o microfone. Verifique a permissão.';}}
 async function rvtecAskAI(){
- if(typeof window.rvtecOpenRouterAsk==='function') return window.rvtecOpenRouterAsk();
- $('aiStatus').textContent='OpenRouter ainda está inicializando. Aguarde e tente novamente.';
+ const status=$('aiStatus');
+ // O Android WebView pode concluir o carregamento do módulo OpenRouter depois do botão da tela.
+ for(let attempt=0;attempt<40;attempt++){
+  if(typeof window.rvtecOpenRouterAsk==='function') return window.rvtecOpenRouterAsk();
+  if(attempt===0&&status)status.textContent='Conectando ao serviço OpenRouter...';
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }
+ if(status)status.textContent='O módulo OpenRouter não iniciou. Feche e abra o RVTEC; se persistir, envie esta tela para diagnóstico.';
 }
 
 
