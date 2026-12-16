@@ -30,9 +30,7 @@ jobs:
           test -s index.html
           test -s docs/painel-supervisor.html
           mkdir -p _site
-          # Keep the existing RVTEC application at the official root URL.
           cp index.html _site/index.html
-          # Publish the supervisor TV panel as a separate page, without replacing the app.
           cp docs/painel-supervisor.html _site/painel-supervisor.html
           touch _site/.nojekyll
       - name: Validate dashboard JavaScript
@@ -41,7 +39,7 @@ jobs:
           from pathlib import Path
           import re, subprocess, tempfile
           html=Path('docs/painel-supervisor.html').read_text()
-          scripts=re.findall(r'<script[^>]*>(.*?)</script\\s*>', html, re.I|re.S)
+          scripts=re.findall(r'<script[^>]*>(.*?)</script\s*>', html, re.I|re.S)
           if not scripts:
               raise SystemExit('Nenhum bloco JavaScript encontrado no painel.')
           with tempfile.TemporaryDirectory() as directory:
