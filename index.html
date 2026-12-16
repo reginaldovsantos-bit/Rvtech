@@ -166,7 +166,7 @@ nav button.rvtec-machine-stopped,
 <header><button class="backButton" id="rvtecBackButton" type="button" onclick="rvtecBack()">← Voltar</button><button class="menuToggle" id="rvtecSettingsTop" type="button" onclick="tab('configuracoes')" aria-label="Abrir configurações" title="Configurações">⚙</button><div class="small">Gestão técnica • manutenção</div><h1 id="appHeading">Manutenção Industrial</h1><div style="font-size:14px;font-weight:700;letter-spacing:2px;margin-top:5px">RVTEC</div><div style="font-size:12px;opacity:.78;margin-top:5px" id="appSubheading">Painel de controle da equipe</div></header>
 <div id="navShade" onclick="rvtecMenuToggle(false)"></div>
 <nav id="nav">
-<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="painelMaquinas" data-label="Painel de Máquinas">▦ Painel de Máquinas</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
+<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="painelMaquinas" data-label="Painel de Máquinas">▦ Painel de Máquinas</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button><button data-tab="atendimento" data-label="Atendimento">🧰 Atendimento</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="diagnosticoNuvem" id="adminCloudTab" data-label="Diagnóstico e Sincronização" style="display:none">☁️ Diagnóstico e Sincronização</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
 </nav>
 <style id="rvtec-stop-alert-style">
 @keyframes rvtecStopBlink{0%,49%{background:#b91c1c;color:#fff;box-shadow:0 0 0 2px #fecaca}50%,100%{background:#fff;color:#b91c1c;box-shadow:0 0 0 2px #b91c1c}}
@@ -318,7 +318,7 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
  <div id="rvtecApontamentosList"></div>
 </section>
 
-<section id="preventivas" class="tab hidden">
+<section id="atendimento" class="tab hidden">\n<h2>Atendimento</h2><p class="muted">Ordens aceitas e em execução. O registro permanece vinculado à OS original; não cria uma nova ordem.</p><div id="rvtecAtendimentoList"></div>\n</section>\n\n<section id="preventivas" class="tab hidden">
 <h2>Manutenção preventiva</h2><div class="panel"><h3>Cadastrar preventiva</h3><div class="formgrid">
 <div><label>Máquina *</label><select id="prevMachine"></select></div>
 <div><label>Próxima data</label><input id="prevDate" type="date"></div>
@@ -578,9 +578,9 @@ const save=()=>{if(userProfile&&!canEditData()){alert('Seu perfil tem acesso som
 const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 $('stopStart').value=nowLocal();
 const RVTEC_DEFAULT_SETTINGS={appName:'Manutenção Industrial',schedule:'',shift:'',theme:'dark',accent:'#2496e8',chartStyle:'bar',chartType:'machineStops',menuVisibility:{},icons:{}};
-const RVTEC_TAB_LABELS={painelMaquinas:'Painel de Máquinas',apontamentos:'Apontamentos',inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
+const RVTEC_TAB_LABELS={painelMaquinas:'Painel de Máquinas',apontamentos:'Apontamentos',atendimento:'Atendimento',inicio:'Início',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',diagnosticoNuvem:'Diagnóstico e Sincronização'};
 const RVTEC_ICON_OPTIONS=['⌂','📷','▦','⏱','👥','⚙️','🩺','📚','🤖','🧾','🛠️','📄','📊','☁️','🔧','💡','🏭','📈','🧰','🔍'];
-const RVTEC_DEFAULT_ICONS={painelMaquinas:'▦',apontamentos:'📝',inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
+const RVTEC_DEFAULT_ICONS={painelMaquinas:'▦',apontamentos:'📝',atendimento:'🧰',inicio:'⌂',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
 let rvtecCurrentTab='inicio',rvtecTabHistory=[];
 function rvtecSettings(){return {...RVTEC_DEFAULT_SETTINGS,...(db.settings||{}),menuVisibility:{...(db.settings?.menuVisibility||{})},icons:{...(db.settings?.icons||{})}};}
 function applyRvtecSettings(){
@@ -1493,6 +1493,18 @@ function rvtecRenderPanelMaquinas(){
 }
 const rvtecRenderBeforeMachinePanel=render;
 render=function(){rvtecRenderBeforeMachinePanel();rvtecRenderPanelMaquinas();};
+</script>\n
+
+<script id="rvtec-web-atendimento-view">
+function rvtecRenderAtendimento(){
+ const host=document.getElementById('rvtecAtendimentoList');
+ if(!host||typeof db==='undefined')return;
+ const active=(db.orders||[]).filter(o=>!['Concluída','Concluido','Cancelada','Cancelado'].includes(String(o.status||'').trim())&&(o.startedAt||o.serviceStartAt||o.acknowledgedAt||String(o.status||'').trim()==='Em atendimento'));
+ if(!active.length){host.innerHTML='<div class="panel empty">Nenhum atendimento em andamento.</div>';return;}
+ host.innerHTML=active.map(o=>'<article class="panel" style="margin-bottom:10px;border-left:5px solid #d9a000"><h3>OS #'+esc(String(o.id).slice(-5))+' — '+esc(mname(o.machine))+'</h3><p class="muted">Status: <b>EM ATENDIMENTO</b><br>Técnico: '+esc(o.technician||o.assignee||'Não identificado')+'<br>Início: '+esc((o.startedAt||o.serviceStartAt)?new Date(o.startedAt||o.serviceStartAt).toLocaleString('pt-BR'):'Não informado')+'<br>Descrição: '+esc(o.desc||'Sem descrição')+'</p><button class="primary" type="button" onclick="tab(\'apontamentos\')">ABRIR APONTAMENTO DA OS</button></article>').join('');
+}
+const rvtecRenderBeforeAttendance=render;
+render=function(){rvtecRenderBeforeAttendance();rvtecRenderAtendimento();};
 </script>\n</body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
