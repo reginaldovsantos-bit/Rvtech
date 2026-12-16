@@ -64,3 +64,14 @@ Registro persistente de pendências técnicas da conversão do site existente pa
 - Workflow: o workflow passou na revisão anterior de navegação; ainda não há execução associada ao último commit da integração de fotos.
 - Não foram executados testes reais de câmera, visão, Firestore, sincronização ou responsividade nesta alteração.
 - A validação automatizada não substitui testes reais de login, permissões, sincronização, abertura/encerramento de OS, relatórios e responsividade.
+
+### EVT-WEB-004 — Referência Android correta ainda não confirmada para publicação
+- **Módulo afetado:** todos os módulos / navegação.
+- **Funcionalidade pendente:** reproduzir no navegador exatamente as abas e telas do aplicativo Android 1.8.7.
+- **Problema encontrado:** o `index.html` do site contém uma navegação diferente do arquivo `app/src/main/assets/index.html` encontrado na branch Web atual. O primeiro contém, entre outros, Painel de Máquinas, Apontamentos e Atendimento; o segundo não os apresenta na barra principal. Também não foi localizado nessa branch o arquivo `build-input/rvtec-1.8.7-painel-maquinas.html` nem o ZIP de fonte 1.8.7 esperado.
+- **Motivo pelo qual não foi concluído:** não é seguro publicar substituindo ou reorganizando abas com base em uma referência Android que não foi confirmada como a versão 1.8.7 correta.
+- **Arquivos envolvidos:** `index.html`, `app/src/main/assets/index.html` e a fonte-base Android 1.8.7 ainda não localizada.
+- **Dependências necessárias:** localizar no próprio repositório a fonte Android 1.8.7 exata e confirmar seu HTML/telas de referência.
+- **Erro encontrado:** divergência de estrutura entre as duas fontes disponíveis; risco de remover abas ou publicar uma versão que não corresponda ao aplicativo.
+- **Solução recomendada:** comparar a fonte 1.8.7 correta com o site, consolidar a navegação e os módulos sem inventar abas, executar testes de regressão e só então promover a versão para publicação.
+- **Status:** BLOQUEIO REGISTRADO — nenhuma publicação feita com referência não confirmada.
