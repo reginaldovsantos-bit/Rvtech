@@ -117,6 +117,29 @@ body[data-theme="dark"] nav button{background:#263744!important;color:#d8e3ec!im
 @media(max-width:650px){nav{padding:9px 10px!important;gap:5px!important}nav button{padding:9px 11px!important;font-size:12px!important}}
 </style>
 
+
+<style id="rvtec-protocol-fixed-status-no-blink">
+/* PROTOCOLO RVTEC: estados estáveis, sem piscar ou pulsar. */
+.rvtec-os-alert,
+.rvtec-os-alert .rvtec-alert-dot,
+.rvtec-os-fixed,
+.rvtec-state-red,
+.rvtec-state-yellow,
+.rvtec-state-green,
+.rvtec-machine-tile,
+nav button.rvtec-machine-stopped,
+#rvtecStoppedMachinesCard,
+#rvtecAttendanceMachinesCard,
+#rvtecStoppedMachinesCard strong {
+  animation: none !important;
+}
+.rvtec-machine-tile.rvtec-state-red {
+  background: #c62828 !important;
+  color: #fff !important;
+  filter: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
