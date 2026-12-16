@@ -80,7 +80,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .photoPreview{width:100%;max-height:250px;object-fit:contain;border-radius:12px;background:#edf2f6;display:none;margin-top:12px}
 .photoActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .resultText{white-space:pre-wrap;line-height:1.55;color:#263849}
-.stockRow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.stockRow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}\n.rvtec-stock-photo{width:68px;height:68px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff;flex:0 0 68px}
 @media(min-width:800px){main{max-width:1100px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 
@@ -292,7 +292,62 @@ nav#nav button[data-tab="configuracoes"]{font-size:12px!important}
 .rvtec-web-machine-card .status{font-size:13px!important;line-height:1.3!important;margin:12px 0 6px!important}
 .rvtec-web-machine-card .rotation{font-size:11px!important;margin-top:8px!important;border-radius:10px!important}
 @media(max-width:390px){#rvtecWebMachineRows{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.rvtec-web-machine-card{padding:12px 8px!important;min-height:245px!important}.rvtec-web-machine-card .number{font-size:36px!important}.rvtec-web-machine-card .details{font-size:11px!important;padding:8px!important}}
-</style></head>
+</style>
+<style id="rvtec-web-parity-navigation-and-stable-status">
+/* RVTEC WEB — navegação completa dos módulos existentes, sem ocultar telas funcionais. */
+nav#nav{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  white-space:nowrap!important;
+  position:sticky!important;
+  top:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:10px 14px!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+nav#nav button:not(#adminCloudTab){
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:max-content!important;
+  width:auto!important;
+  padding:10px 13px!important;
+  font-size:13px!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+}
+nav#nav button.active{background:#3789d2!important;color:#fff!important}
+#rvtecWebShortcuts{display:none!important}
+/* Regra definitiva: nenhum alerta ou cartão pode piscar. */
+#nav button.rvtec-machine-stopped,
+.rvtec-os-alert,.rvtec-os-alert .rvtec-alert-dot,.rvtec-os-fixed,
+.rvtec-state-red,.rvtec-state-yellow,.rvtec-state-green,
+.rvtec-machine-tile,#rvtecStoppedMachinesCard,
+#rvtecAttendanceMachinesCard,#rvtecMachineStopBanner,
+#rvtecMachineStopBanner *{
+  animation:none!important;
+  transition:none!important;
+}
+.rvtec-os-alert .rvtec-alert-dot{opacity:1!important}
+@media(max-width:650px){
+  nav#nav{padding:8px 10px!important;gap:5px!important}
+  nav#nav button:not(#adminCloudTab){padding:9px 11px!important;font-size:12px!important}
+}
+</style>
+
+</head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
  <div class="panel" style="width:min(100%,420px);padding:24px">
@@ -333,7 +388,9 @@ nav button.rvtec-machine-stopped{animation:rvtecStopBlink .9s infinite;border:2p
 <p class="muted">Fotografe o componente ou a etiqueta. A IA RVTEC analisa a imagem e informa o que consegue confirmar.</p>
 <div class="panel">
  <div class="photoDrop"><div style="font-size:38px">📷</div><h3 style="margin:8px 0">Fotografe a peça</h3><p class="muted">Inversores, sensores, rolamentos, motores, contatores, placas e etiquetas técnicas.</p>
- <div class="photoActions"><button class="primary" onclick="rvtecChoosePhoto('camera')">Tirar foto</button><button class="secondary" onclick="rvtecChoosePhoto('gallery')">Galeria</button></div>
+ <div class="photoActions"><button class="primary" type="button" onclick="rvtecChoosePhoto('camera')">Tirar foto</button><button class="secondary" type="button" onclick="rvtecChoosePhoto('gallery')">Galeria</button></div>
+ <input id="rvtecPartCameraInput" type="file" accept="image/*" capture="environment" hidden onchange="rvtecWebPhotoSelected(this)">
+ <input id="rvtecPartGalleryInput" type="file" accept="image/*" hidden onchange="rvtecWebPhotoSelected(this)">
  <img id="partPhotoPreview" class="photoPreview" alt="Foto da peça selecionada">
  </div>
  <label>O que deseja descobrir? (opcional)</label><textarea id="partPhotoQuestion" placeholder="Ex.: Identifique o modelo e informe tensão, corrente e aplicação."></textarea>
@@ -1149,13 +1206,113 @@ async function rvtecOpenRouterGenerate(question,context){
  return data.answer;
 }
 
-let rvtecSelectedPhoto=false, rvtecLastPartResult='';
-function rvtecMenuToggle(force){const nav=$('nav'),shade=$('navShade');nav.classList.remove('open');if(shade)shade.classList.remove('show');document.body.classList.remove('rvtec-menu-open');}
-function rvtecChoosePhoto(source){if(!window.RVTECNative||!window.RVTECNative.choosePhoto){$('partPhotoStatus').textContent='Atualize o aplicativo para habilitar câmera e galeria.';return;}window.RVTECNative.choosePhoto(source);}
-window.rvtecPhotoSelected=function(ok,message){rvtecSelectedPhoto=!!ok;$('partAnalyzeBtn').disabled=!ok;$('partPhotoStatus').textContent=message|| (ok?'Foto pronta para análise.':'Não foi possível abrir a imagem.');};
+let rvtecSelectedPhoto=false, rvtecLastPartResult='',rvtecWebPhotoDataUrl='',rvtecWebPhotoBlob=null,rvtecWebPhotoObjectUrl='';
+const RVTEC_PART_IMAGE_DB='rvtec-part-images-v1';
+function rvtecOpenPartImageDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('Este navegador não oferece armazenamento local seguro para fotos.'));return;}
+  const req=indexedDB.open(RVTEC_PART_IMAGE_DB,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('images'))db.createObjectStore('images',{keyPath:'id'});};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Falha ao abrir armazenamento de fotos.'));
+ });
+}
+async function rvtecStorePartImage(id,blob){
+ const dbi=await rvtecOpenPartImageDB();
+ try{await new Promise((resolve,reject)=>{const tx=dbi.transaction('images','readwrite');tx.objectStore('images').put({id,blob,mime:blob.type,createdAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Gravação da foto cancelada.'));});}
+ finally{dbi.close();}
+}
+window.rvtecPhotoDataPending=window.rvtecPhotoDataPending||{};
+window.rvtecPhotoDataResult=function(id,data,error){
+ const pending=window.rvtecPhotoDataPending[id];if(!pending)return;
+ delete window.rvtecPhotoDataPending[id];if(error)pending.reject(new Error(error));else pending.resolve(data||'');
+};
+async function rvtecGetPartImage(id){
+ if(!id)return null;
+ const dbi=await rvtecOpenPartImageDB();
+ try{return await new Promise((resolve,reject)=>{const tx=dbi.transaction('images','readonly');const req=tx.objectStore('images').get(id);req.onsuccess=()=>resolve(req.result?.blob||null);req.onerror=()=>reject(req.error||new Error('Falha ao recuperar foto.'));});}
+ finally{dbi.close();}
+}
+function rvtecChoosePhoto(source){
+ if(window.RVTECNative&&typeof window.RVTECNative.choosePhoto==='function'){window.RVTECNative.choosePhoto(source);return;}
+ const input=$(source==='camera'?'rvtecPartCameraInput':'rvtecPartGalleryInput');
+ if(input){input.value='';input.click();return;}
+ $('partPhotoStatus').textContent='Captura de foto indisponível neste navegador.';
+}
+function rvtecWebPhotoSelected(input){
+ const file=input?.files?.[0];if(!file)return;
+ if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)){input.value='';$('partPhotoStatus').textContent='Formato não suportado. Use JPG, PNG ou WebP.';return;}
+ if(file.size>12*1024*1024){input.value='';$('partPhotoStatus').textContent='A imagem ultrapassa 12 MB. Selecione uma foto menor.';return;}
+ $('partPhotoStatus').textContent='Preparando imagem…';
+ const reader=new FileReader();
+ reader.onerror=()=>{$('partPhotoStatus').textContent='Não foi possível ler a imagem.';};
+ reader.onload=()=>{
+  const img=new Image();
+  img.onerror=()=>{$('partPhotoStatus').textContent='O navegador não conseguiu abrir esta imagem.';};
+  img.onload=()=>{
+   try{
+    const max=1600,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{
+     if(!blob){$('partPhotoStatus').textContent='Falha ao preparar a foto.';return;}
+     if(blob.size>3*1024*1024){$('partPhotoStatus').textContent='A foto comprimida ainda está muito grande. Tire outra com resolução menor.';return;}
+     rvtecWebPhotoBlob=blob;
+     const fr=new FileReader();fr.onload=()=>{
+      rvtecWebPhotoDataUrl=String(fr.result||'');
+      if(rvtecWebPhotoObjectUrl)URL.revokeObjectURL(rvtecWebPhotoObjectUrl);
+      rvtecWebPhotoObjectUrl=URL.createObjectURL(blob);
+      $('partPhotoPreview').src=rvtecWebPhotoObjectUrl;$('partPhotoPreview').style.display='block';
+      rvtecSelectedPhoto=true;$('partAnalyzeBtn').disabled=false;
+      $('partPhotoStatus').textContent='Foto preparada no navegador ('+Math.round(blob.size/1024)+' KB). Pronta para análise.';
+     };fr.onerror=()=>{$('partPhotoStatus').textContent='Falha ao preparar imagem para análise.';};fr.readAsDataURL(blob);
+    },'image/jpeg',0.82);
+   }catch(e){$('partPhotoStatus').textContent='Falha ao processar imagem: '+(e.message||e);}
+  };
+  img.src=String(reader.result||'');
+ };
+ reader.readAsDataURL(file);
+}
+window.rvtecPhotoSelected=function(ok,message){
+ rvtecSelectedPhoto=!!ok;
+ $('partAnalyzeBtn').disabled=!ok;
+ $('partPhotoStatus').textContent=message||(ok?'Foto pronta para análise.':'Não foi possível abrir a imagem.');
+};
 window.rvtecPartPhotoResult=function(id,answer,error){const p=window.rvtecPartPending&&window.rvtecPartPending[id];if(!p)return;delete window.rvtecPartPending[id];if(error)p.reject(new Error(error));else p.resolve(answer||'');};
 window.rvtecPartPending={};
-async function rvtecAnalyzePart(){if(!cloudUser||!userProfile){$('partPhotoStatus').textContent='Faça login para usar a identificação por foto.';return;}if(!['admin','supervisor','electrician'].includes(userProfile.role)){ $('partPhotoStatus').textContent='Seu perfil não tem permissão para identificar peças.';return;}if(!rvtecSelectedPhoto){$('partPhotoStatus').textContent='Selecione uma foto primeiro.';return;}const btn=$('partAnalyzeBtn');btn.disabled=true;$('partPhotoStatus').textContent='Analisando imagem com Gemini…';try{const id='part-'+Date.now()+'-'+Math.random().toString(36).slice(2);const question=$('partPhotoQuestion').value.trim();const prompt='Você é especialista em manutenção industrial de embalagens plásticas: extrusão, impressão flexográfica e corte e solda. Analise a foto do componente/etiqueta. Identifique somente o que for visualmente sustentado. Organize em: tipo de componente; fabricante; modelo/código exatamente legível; dados elétricos/mecânicos legíveis; provável aplicação industrial; cuidados de compatibilidade; nível de confiança. Separe claramente dados lidos de hipóteses. Se não conseguir confirmar, diga “não identificado” e peça foto mais nítida. Nunca invente código, tensão ou corrente. '+(question||'Identifique esta peça e seus dados técnicos visíveis.');const answer=await new Promise((resolve,reject)=>{window.rvtecPartPending[id]={resolve,reject};try{window.RVTECNative.identifyPhoto(id,prompt);}catch(e){delete window.rvtecPartPending[id];reject(e);}setTimeout(()=>{if(window.rvtecPartPending[id]){delete window.rvtecPartPending[id];reject(new Error('Tempo esgotado na análise da imagem.'));}},90000);});rvtecLastPartResult=answer;$('partResult').textContent=answer;$('partResultPanel').style.display='block';$('partPhotoStatus').textContent='Análise concluída. Confira os dados antes de cadastrar.';const nameMatch=answer.match(/(?:tipo de componente|componente)\s*:?\s*([^\n]+)/i);const codeMatch=answer.match(/(?:modelo\/código|modelo|código)\s*:?\s*([^\n]+)/i);$('partStockName').value=nameMatch?nameMatch[1].trim():'';$('partStockCode').value=codeMatch?codeMatch[1].trim():'';}catch(e){$('partPhotoStatus').textContent='Falha na identificação: '+(e.message||e);}finally{btn.disabled=!rvtecSelectedPhoto;}}
+async function rvtecAnalyzePart(){
+ if(!cloudUser||!userProfile){$('partPhotoStatus').textContent='Faça login para usar a identificação por foto.';return;}
+ if(!['admin','supervisor','electrician'].includes(userProfile.role)){$('partPhotoStatus').textContent='Seu perfil não tem permissão para identificar peças.';return;}
+ if(!rvtecSelectedPhoto){$('partPhotoStatus').textContent='Selecione uma foto primeiro.';return;}
+ const btn=$('partAnalyzeBtn');btn.disabled=true;$('partPhotoStatus').textContent='Analisando imagem com IA…';
+ try{
+  const question=$('partPhotoQuestion').value.trim();
+  const prompt='Você é especialista em manutenção industrial de embalagens plásticas: extrusão, impressão flexográfica e corte e solda. Analise a foto do componente/etiqueta. Identifique somente o que for visualmente sustentado. Organize em: tipo de componente; fabricante; modelo/código exatamente legível; dados elétricos/mecânicos legíveis; provável aplicação industrial; cuidados de compatibilidade; nível de confiança. Separe claramente dados lidos de hipóteses. Se não conseguir confirmar, diga “não identificado” e peça foto mais nítida. Nunca invente código, tensão ou corrente. '+(question||'Identifique esta peça e seus dados técnicos visíveis.');
+  let imageDataUrl=rvtecWebPhotoDataUrl;
+  if(window.RVTECNative&&typeof window.RVTECNative.getSelectedPhotoDataUrl==='function'){
+   const id='part-photo-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+   imageDataUrl=await new Promise((resolve,reject)=>{
+    window.rvtecPhotoDataPending[id]={resolve,reject};
+    try{window.RVTECNative.getSelectedPhotoDataUrl(id);}catch(e){delete window.rvtecPhotoDataPending[id];reject(e);}
+    setTimeout(()=>{if(window.rvtecPhotoDataPending[id]){delete window.rvtecPhotoDataPending[id];reject(new Error('Tempo esgotado ao recuperar a foto selecionada.'));}},20000);
+   });
+   if(imageDataUrl){rvtecWebPhotoDataUrl=imageDataUrl;try{const response=await fetch(imageDataUrl);rvtecWebPhotoBlob=await response.blob();}catch(_){}}
+  }
+  if(!imageDataUrl)throw new Error('A imagem não está disponível para análise. Selecione novamente.');
+  const response=await fetch(RVTEC_OPENROUTER_URL+'/vision',{method:'POST',headers:await rvtecOpenRouterHeaders(),body:JSON.stringify({prompt,imageDataUrl})});
+  let data={};try{data=await response.json();}catch(_){}
+  if(!response.ok)throw new Error(data.error||('Serviço de visão respondeu HTTP '+response.status+'.'));
+  const answer=String(data.answer||data.text||data.result||'');
+  if(!answer.trim())throw new Error('O serviço de visão não retornou uma resposta reconhecida.');
+  rvtecLastPartResult=answer;
+  $('partResult').textContent=answer;$('partResultPanel').style.display='block';
+  $('partPhotoStatus').textContent='Análise concluída. Confira os dados antes de cadastrar.';
+  const nameMatch=answer.match(/(?:tipo de componente|componente)\s*:?\s*([^\n]+)/i);
+  const codeMatch=answer.match(/(?:modelo\/código|modelo|código)\s*:?\s*([^\n]+)/i);
+  $('partStockName').value=nameMatch?nameMatch[1].trim():'';
+  $('partStockCode').value=codeMatch?codeMatch[1].trim():'';
+ }catch(e){$('partPhotoStatus').textContent='Falha na identificação: '+(e.message||e);}
+ finally{btn.disabled=!rvtecSelectedPhoto;}
+}
 
 
 
@@ -1413,14 +1570,16 @@ window.rvtecGeminiGenerate = async function(question, context, role) {
 /* RVTEC 1.5.8 — edição/exclusão de estoque e baixa vinculada à OS. */
 let rvtecEditingStockId = null;
 
-function renderStock(){
+async function renderStock(){
   const el=$('stockList');
   if(!el)return;
   el.innerHTML=db.stock.length?db.stock.map(x=>`
     <div class="stockRow">
+      ${x.photoLocalId?`<img class="rvtec-stock-photo" data-rvtec-photo-id="${esc(x.photoLocalId)}" alt="Foto de ${esc(x.name)}" loading="lazy">`:''}
       <div style="flex:1;min-width:0">
         <strong>${esc(x.name)}</strong>
         <div class="muted">${esc(x.code||'Sem código')} • ${esc(x.location||'Sem localização')}</div>
+        ${x.photoLocalId?'<small class="muted">Foto salva neste navegador</small>':''}
       </div>
       <div style="text-align:right">
         <strong>${Number(x.qty||0)}</strong>
@@ -1430,6 +1589,11 @@ function renderStock(){
         </div>
       </div>
     </div>`).join(''):'Nenhuma peça cadastrada.';
+  const images=[...el.querySelectorAll('img[data-rvtec-photo-id]')];
+  await Promise.all(images.map(async img=>{
+   try{const blob=await rvtecGetPartImage(img.dataset.rvtecPhotoId);if(blob&&img.isConnected)img.src=URL.createObjectURL(blob);else if(img.isConnected)img.alt='Foto local não encontrada neste navegador';}
+   catch(_){if(img.isConnected)img.alt='Não foi possível recuperar a foto local';}
+  }));
 }
 
 function rvtecEditStock(id){
@@ -1453,13 +1617,17 @@ function rvtecEditStock(id){
   renderStock();
 }
 
-function rvtecDeleteStock(id){
+async function rvtecDeleteStock(id){
   if(!canEditData())return alert('Seu perfil não tem permissão para alterar o estoque.');
   const p=db.stock.find(x=>String(x.id)===String(id));
   if(!p)return;
   if(!confirm(`Excluir "${p.name}" do estoque? O histórico de consumo nas ordens será preservado.`))return;
   db.stock=db.stock.filter(x=>String(x.id)!==String(id));
   save();
+  if(p.photoLocalId){
+   try{const dbi=await rvtecOpenPartImageDB();try{await new Promise((resolve,reject)=>{const tx=dbi.transaction('images','readwrite');tx.objectStore('images').delete(p.photoLocalId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}finally{dbi.close();}}
+   catch(e){console.warn('Não foi possível remover a foto local do estoque:',e);}
+  }
   renderStock();
 }
 
@@ -1474,15 +1642,18 @@ function rvtecAddStock(){
   save();renderStock();
 }
 
-function rvtecSaveIdentifiedPart(){
+async function rvtecSaveIdentifiedPart(){
   if(!canEditData())return alert('Seu perfil não tem permissão para alterar o estoque.');
   const name=$('partStockName').value.trim();
   if(!name)return alert('Informe o nome confirmado da peça.');
   const qty=Number($('partStockQty').value||0);
   if(!Number.isFinite(qty)||qty<0)return alert('Quantidade inválida.');
-  db.stock.unshift({id:Date.now(),name,code:$('partStockCode').value.trim(),qty,location:$('partStockLocation').value.trim(),source:'foto',analysis:rvtecLastPartResult,createdAt:new Date().toISOString()});
+  const imageId=rvtecWebPhotoBlob?'part-photo-'+Date.now()+'-'+Math.random().toString(36).slice(2):null;
+  if(imageId){try{await rvtecStorePartImage(imageId,rvtecWebPhotoBlob);}catch(e){return alert('A peça não foi cadastrada porque a foto não pôde ser salva neste navegador: '+(e.message||e));}}
+  db.stock.unshift({id:Date.now(),name,code:$('partStockCode').value.trim(),qty,location:$('partStockLocation').value.trim(),source:'foto',analysis:rvtecLastPartResult,photoLocalId:imageId,photoStorage:'indexeddb-local',createdAt:new Date().toISOString()});
   save();renderStock();
-  alert('Peça cadastrada e sincronizada conforme as permissões da conta.');
+  $('partPhotoStatus').textContent=imageId?'Peça cadastrada. Foto preservada neste navegador; a imagem não é sincronizada para outros dispositivos.':'Peça cadastrada sem foto.';
+  alert(imageId?'Peça cadastrada. A foto ficou salva neste navegador; para compartilhá-la entre dispositivos será necessário armazenamento remoto seguro.':'Peça cadastrada.');
 }
 
 function rvtecConsumeStockForOrder(orderId){

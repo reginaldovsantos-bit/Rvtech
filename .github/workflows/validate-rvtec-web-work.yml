@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - work/rvtec-web-audited-integration-20261216
+      - work/rvtec-web-parity-implementation-20261216
+  pull_request:
+    branches:
+      - work/rvtec-web-audited-integration-20261216
     paths:
       - 'index.html'
       - '.github/workflows/validate-rvtec-web-work.yml'
