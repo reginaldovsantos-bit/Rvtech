@@ -1,0 +1,52 @@
+name: Validar consolidacao RVTEC Web
+on:
+  push:
+    branches:
+      - work/rvtec-web-audited-integration-20261216
+    paths:
+      - 'index.html'
+      - '.github/workflows/validate-rvtec-web-work.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: work/rvtec-web-audited-integration-20261216
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validar estrutura HTML e JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.inside=False; self.current=[]; self.parts=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script": self.inside=True; self.current=[]
+              def handle_data(self, data):
+                  if self.inside: self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.inside:
+                      self.parts.append("".join(self.current)); self.inside=False
+          html=Path("index.html").read_text(encoding="utf-8")
+          p=Scripts(); p.feed(html)
+          scripts=[x for x in p.parts if x.strip()]
+          Path("/tmp/rvtec-js").mkdir(exist_ok=True)
+          for i,x in enumerate(scripts): Path(f"/tmp/rvtec-js/{i}.js").write_text(x,encoding="utf-8")
+          print(f"{len(scripts)} scripts inline extraidos.")
+          PY
+          for file in /tmp/rvtec-js/*.js; do node --check "$file"; done
+      - name: Verificar integridade do painel
+        run: |
+          test -s index.html
+          test "$(grep -c 'let rvtecPanelMachineIndexes=' index.html)" -eq 1
+          grep -Fq 'function rvtecBuildMachineStates()' index.html
+          grep -Fq 'rvtecPanelMachineGroupCounts' index.html
+          grep -Fq 'setInterval(()=>{' index.html
+          echo "Verificacoes estaticas do painel aprovadas."
