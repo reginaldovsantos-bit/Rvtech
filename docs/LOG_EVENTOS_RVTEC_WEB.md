@@ -57,6 +57,8 @@ Registro persistente de pendências técnicas da conversão do site existente pa
 ## Histórico de validação
 - Captura web: código implementado; ainda sem teste real em câmera física.
 - Persistência local: IndexedDB implementada; ainda sem teste real de recarga/recuperação no navegador.
-- Endpoint de visão `/vision`: integração implementada no cliente, contrato do servidor ainda não confirmado.
-- O workflow do GitHub Actions valida estrutura HTML/JavaScript; isso não substitui teste de câmera, visão, Firestore ou sincronização.
+- Sintaxe: validação estática dos 8 blocos JavaScript embutidos executada; nenhum erro de sintaxe encontrado.
+- Endpoint de visão `/vision`: integração implementada no cliente, contrato do servidor ainda não confirmado; resposta HTTP real não foi testada.
+- Workflow: o workflow passou na revisão anterior de navegação; ainda não há execução associada ao último commit da integração de fotos.
+- Não foram executados testes reais de câmera, visão, Firestore, sincronização ou responsividade nesta alteração.
 - A validação automatizada não substitui testes reais de login, permissões, sincronização, abertura/encerramento de OS, relatórios e responsividade.
