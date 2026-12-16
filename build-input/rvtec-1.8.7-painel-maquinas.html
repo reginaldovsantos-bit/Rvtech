@@ -884,6 +884,46 @@ async function pushCloud(){
  }
  finally{cloudBusy=false;}
 }
+let rvtecRealtimeUnsubscribe=null;
+function stopRvtecRealtimeSync(){
+ if(typeof rvtecRealtimeUnsubscribe==='function'){
+  rvtecRealtimeUnsubscribe();
+  rvtecRealtimeUnsubscribe=null;
+ }
+}
+function startRvtecRealtimeSync(){
+ if(window.RVTEC_HTML_PREVIEW===true||!cloudUser||!userProfile||userProfile.role==='production')return;
+ stopRvtecRealtimeSync();
+ const uid=cloudUser.uid;
+ setCloudStatus('Nuvem: ativando atualização em tempo real...');
+ rvtecRealtimeUnsubscribe=rvtecStore.collection('rvtec_data').doc('main').onSnapshot(snap=>{
+  if(!cloudUser||cloudUser.uid!==uid||!userProfile||userProfile.role==='production')return;
+  if(!snap.exists||!snap.data()?.dados)return;
+  const record=snap.data();
+  const remote=record.dados;
+  const revision=Number(record.revision||0);
+  if(revision<=Number(cloudKnownRevision||0))return;
+  if(cloudBusy||cloudPushQueued)return;
+  const remoteSnapshot=JSON.stringify(remote);
+  const localSnapshot=JSON.stringify(db);
+  cloudKnownRevision=revision;
+  if(remoteSnapshot===localSnapshot)return;
+  localStorage.setItem(KEY+'_backup_antes_realtime',localSnapshot);
+  db={...EMPTY_DB,...remote};
+  for(const k of Object.keys(EMPTY_DB)){
+   if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
+  }
+  db.settings=db.settings||{};
+  localStorage.setItem(KEY,JSON.stringify(db));
+  render();
+  if(typeof renderStock==='function')renderStock();
+  if(typeof rvtecRenderAtendimento==='function'&&rvtecCurrentTab==='atendimento')rvtecRenderAtendimento();
+  setCloudStatus('Nuvem: atualização em tempo real • revisão '+revision);
+ },error=>{
+  console.error('RVTEC realtime listener:',error);
+  setCloudStatus('Falha na atualização em tempo real: '+firebaseError(error));
+ });
+}
 async function syncCloud(){
  if(window.RVTEC_HTML_PREVIEW===true){setCloudStatus('Modo HTML: dados locais • sem sincronização');return true;}
  if(!cloudUser||!userProfile)return;
@@ -962,6 +1002,7 @@ async function createRvtecUser(){
  }
 }
 rvtecAuth.onAuthStateChanged(async user=>{
+ stopRvtecRealtimeSync();
  // Pré-visualização HTML: libera a interface sem autenticação/App Check nativo.
  // Não consulta nem grava Firebase; os dados ficam somente neste navegador.
  if(window.RVTEC_HTML_PREVIEW===true){
@@ -984,7 +1025,7 @@ rvtecAuth.onAuthStateChanged(async user=>{
  try{
   userProfile=await ensureProfile(user);
   rvtecLoadUserData(user.uid,userProfile.role);
-  cloudReady=true;appAccess(true);applyPermissions();applyRvtecSettings();render();await syncCloud();
+  cloudReady=true;appAccess(true);applyPermissions();applyRvtecSettings();render();await syncCloud();startRvtecRealtimeSync();
  }catch(e){await rvtecAuth.signOut();appAccess(false);showLoginMessage(firebaseError(e));setCloudStatus('Acesso não autorizado');}
 });
 
