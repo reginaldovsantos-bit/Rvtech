@@ -80,7 +80,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .photoPreview{width:100%;max-height:250px;object-fit:contain;border-radius:12px;background:#edf2f6;display:none;margin-top:12px}
 .photoActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .resultText{white-space:pre-wrap;line-height:1.55;color:#263849}
-.stockRow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.stockRow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}\n.rvtec-stock-photo{width:68px;height:68px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff;flex:0 0 68px}
 @media(min-width:800px){main{max-width:1100px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 
@@ -1221,6 +1221,12 @@ async function rvtecStorePartImage(id,blob){
  try{await new Promise((resolve,reject)=>{const tx=dbi.transaction('images','readwrite');tx.objectStore('images').put({id,blob,mime:blob.type,createdAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Gravação da foto cancelada.'));});}
  finally{dbi.close();}
 }
+async function rvtecGetPartImage(id){
+ if(!id)return null;
+ const dbi=await rvtecOpenPartImageDB();
+ try{return await new Promise((resolve,reject)=>{const tx=dbi.transaction('images','readonly');const req=tx.objectStore('images').get(id);req.onsuccess=()=>resolve(req.result?.blob||null);req.onerror=()=>reject(req.error||new Error('Falha ao recuperar foto.'));});}
+ finally{dbi.close();}
+}
 function rvtecChoosePhoto(source){
  if(window.RVTECNative&&typeof window.RVTECNative.choosePhoto==='function'){window.RVTECNative.choosePhoto(source);return;}
  const input=$(source==='camera'?'rvtecPartCameraInput':'rvtecPartGalleryInput');
@@ -1559,14 +1565,16 @@ window.rvtecGeminiGenerate = async function(question, context, role) {
 /* RVTEC 1.5.8 — edição/exclusão de estoque e baixa vinculada à OS. */
 let rvtecEditingStockId = null;
 
-function renderStock(){
+async function renderStock(){
   const el=$('stockList');
   if(!el)return;
   el.innerHTML=db.stock.length?db.stock.map(x=>`
     <div class="stockRow">
+      ${x.photoLocalId?`<img class="rvtec-stock-photo" data-rvtec-photo-id="${esc(x.photoLocalId)}" alt="Foto de ${esc(x.name)}" loading="lazy">`:''}
       <div style="flex:1;min-width:0">
         <strong>${esc(x.name)}</strong>
         <div class="muted">${esc(x.code||'Sem código')} • ${esc(x.location||'Sem localização')}</div>
+        ${x.photoLocalId?'<small class="muted">Foto salva neste navegador</small>':''}
       </div>
       <div style="text-align:right">
         <strong>${Number(x.qty||0)}</strong>
@@ -1576,6 +1584,11 @@ function renderStock(){
         </div>
       </div>
     </div>`).join(''):'Nenhuma peça cadastrada.';
+  const images=[...el.querySelectorAll('img[data-rvtec-photo-id]')];
+  await Promise.all(images.map(async img=>{
+   try{const blob=await rvtecGetPartImage(img.dataset.rvtecPhotoId);if(blob&&img.isConnected)img.src=URL.createObjectURL(blob);else if(img.isConnected)img.alt='Foto local não encontrada neste navegador';}
+   catch(_){if(img.isConnected)img.alt='Não foi possível recuperar a foto local';}
+  }));
 }
 
 function rvtecEditStock(id){
