@@ -20,8 +20,8 @@ Registro persistente de pendências técnicas da conversão do site existente pa
 - **Arquivos envolvidos:** `index.html`; eventual serviço seguro de visão/upload e regras de armazenamento, se já existentes.
 - **Dependências necessárias:** confirmar endpoint de visão já utilizado, política de armazenamento de imagens e permissões de acesso; não inserir chaves privadas no JavaScript público.
 - **Erro encontrado:** recurso indisponível fora do WebView Android quando a bridge não está presente.
-- **Solução recomendada:** validar a rota `/vision` do Worker com token Firebase e testar resposta real; implementar armazenamento remoto privado (se já suportado pela arquitetura) para sincronizar imagem entre dispositivos. A implementação atual usa IndexedDB local e mantém apenas o identificador no registro Firestore, sem enviar base64 ao documento principal.
-- **Status:** PARCIALMENTE IMPLEMENTADO — captura câmera/galeria, compressão, pré-visualização e persistência local IndexedDB adicionadas ao navegador. A análise usa POST autenticado em `/vision` no Worker existente, mas o contrato/rota do Worker ainda precisa ser confirmado por teste real. A foto fica local no navegador e não sincroniza para outros dispositivos; armazenamento remoto seguro permanece pendente.
+- **Solução recomendada:** validar a rota `/vision` do Worker com token Firebase e testar resposta real; implementar armazenamento remoto privado (se já suportado pela arquitetura) para sincronizar imagem entre dispositivos. A implementação atual usa IndexedDB local e mantém apenas o identificador no registro de estoque, sem enviar base64 ao documento principal. Android continua usando `RVTECNative.getSelectedPhotoDataUrl` e o callback `rvtecPhotoDataResult`.
+- **Status:** PARCIALMENTE IMPLEMENTADO — captura câmera/galeria, compressão, pré-visualização, persistência local IndexedDB e exibição da miniatura no cadastro do estoque adicionadas. Exclusão da peça remove também sua imagem local. A bridge Android original de recuperação da foto foi preservada. A análise usa POST autenticado em `/vision` no Worker existente, mas o contrato/rota do Worker ainda precisa ser confirmado por teste real. A foto fica local no navegador e não sincroniza para outros dispositivos; armazenamento remoto seguro permanece pendente.
 
 ### EVT-WEB-002 — Paridade da navegação entre módulos
 - **Módulo afetado:** Navegação e menus.
@@ -56,6 +56,8 @@ Registro persistente de pendências técnicas da conversão do site existente pa
 
 ## Histórico de validação
 - Captura web: código implementado; ainda sem teste real em câmera física.
+- Exibição de foto no estoque após nova renderização: código implementado; ainda sem teste de navegador após recarga.
+- Compatibilidade Android: chamadas e callback `getSelectedPhotoDataUrl`/`rvtecPhotoDataResult` preservados no código; teste em APK ainda pendente.
 - Persistência local: IndexedDB implementada; ainda sem teste real de recarga/recuperação no navegador.
 - Sintaxe: validação estática dos 8 blocos JavaScript embutidos executada; nenhum erro de sintaxe encontrado.
 - Endpoint de visão `/vision`: integração implementada no cliente, contrato do servidor ainda não confirmado; resposta HTTP real não foi testada.
