@@ -536,7 +536,7 @@ async function pushCloud(){
  finally{cloudBusy=false;}
 }
 async function syncCloud(){
- if(!cloudUser||!userProfile)return;
+ if(!cloudUser||!userProfile)return false;
  setCloudStatus('Nuvem: sincronizando...');
  try{
   const snap=await rvtecStore.collection('rvtec_data').doc('main').get();
@@ -545,17 +545,38 @@ async function syncCloud(){
    const remote=snap.data().dados;
    const localSnapshot=JSON.stringify(db);
    const remoteSnapshot=JSON.stringify(remote);
-   if(localSnapshot!==remoteSnapshot)localStorage.setItem(KEY+'_backup_antes_sync',localSnapshot);
+   const hasRecords=data=>Object.keys(EMPTY_DB).some(k=>Array.isArray(data?.[k])&&data[k].length>0);
+   const localHasRecords=hasRecords(db),remoteHasRecords=hasRecords(remote);
+   if(localSnapshot!==remoteSnapshot){
+    localStorage.setItem(KEY+'_backup_antes_sync',localSnapshot);
+    localStorage.setItem(KEY+'_backup_nuvem_conflito',remoteSnapshot);
+    if(localHasRecords&&remoteHasRecords){
+     const loadRemote=confirm('ATENÇÃO: existem dados diferentes neste aparelho e na nuvem. Foi criado backup dos dois lados.\\n\\nOK: carregar os dados da nuvem neste aparelho.\\nCancelar: manter os dados locais e bloquear gravações na nuvem até nova decisão.');
+     if(!loadRemote){
+      cloudConflictBlocked=true;
+      setCloudStatus('Conflito de sincronização: dados locais preservados; gravação na nuvem bloqueada.');
+      return false;
+     }
+    }
+   }
+   cloudConflictBlocked=false;
    db={...EMPTY_DB,...remote};
    for(const k of Object.keys(EMPTY_DB))if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
    db.settings=db.settings||{};
    localStorage.setItem(KEY,JSON.stringify(db));
    render();if(typeof renderStock==='function')renderStock();
   }else if(canEditData()){
+   cloudKnownRevision=0;
+   cloudConflictBlocked=false;
    await pushCloud();
   }
   setCloudStatus('Nuvem: conectado • '+(canEditData()?'sincronização ativa':'consulta somente'));
- }catch(e){setCloudStatus('Falha na nuvem: '+firebaseError(e));console.error(e);}
+  return true;
+ }catch(e){
+  setCloudStatus('Falha na nuvem: '+firebaseError(e));
+  console.error(e);
+  return false;
+ }
 }
 function stopRvtecRealtimeSync(){
  if(typeof rvtecRealtimeUnsubscribe==='function'){
