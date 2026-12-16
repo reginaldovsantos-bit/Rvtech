@@ -1617,13 +1617,17 @@ function rvtecEditStock(id){
   renderStock();
 }
 
-function rvtecDeleteStock(id){
+async function rvtecDeleteStock(id){
   if(!canEditData())return alert('Seu perfil não tem permissão para alterar o estoque.');
   const p=db.stock.find(x=>String(x.id)===String(id));
   if(!p)return;
   if(!confirm(`Excluir "${p.name}" do estoque? O histórico de consumo nas ordens será preservado.`))return;
   db.stock=db.stock.filter(x=>String(x.id)!==String(id));
   save();
+  if(p.photoLocalId){
+   try{const dbi=await rvtecOpenPartImageDB();try{await new Promise((resolve,reject)=>{const tx=dbi.transaction('images','readwrite');tx.objectStore('images').delete(p.photoLocalId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}finally{dbi.close();}}
+   catch(e){console.warn('Não foi possível remover a foto local do estoque:',e);}
+  }
   renderStock();
 }
 
