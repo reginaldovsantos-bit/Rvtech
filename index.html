@@ -1505,6 +1505,24 @@ function rvtecRenderAtendimento(){
 const rvtecRenderBeforeAttendance=render;
 render=function(){rvtecRenderBeforeAttendance();rvtecRenderAtendimento();};
 </script>
+<style id="rvtec-protocol-fixed-status-no-blink-final">
+/* Regra final: prevalece sobre estilos legados carregados anteriormente. */
+.rvtec-os-alert,
+.rvtec-os-alert .rvtec-alert-dot,
+.rvtec-os-fixed,
+.rvtec-state-red,
+.rvtec-state-yellow,
+.rvtec-state-green,
+.rvtec-machine-tile,
+nav button.rvtec-machine-stopped,
+#rvtecStoppedMachinesCard,
+#rvtecAttendanceMachinesCard,
+#rvtecStoppedMachinesCard strong,
+#rvtecMachineStopBanner {
+  animation: none !important;
+  transition: none !important;
+}
+</style>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
