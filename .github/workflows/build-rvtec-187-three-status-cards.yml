@@ -1,5 +1,5 @@
 name: Build RVTEC 1.8.7 - fonte da branch + painel 3 cartões
-# Rebuild after the OpenRouter JavaScript syntax correction.
+# Rebuild after the Android WebView OpenRouter startup correction.
 
 on:
   push:
