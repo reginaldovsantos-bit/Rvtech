@@ -1575,8 +1575,8 @@ async function rvtecAnalyzePart(){
   if(!answer.trim())throw new Error('O OpenRouter não retornou uma análise.');
   rvtecLastPartResult=answer;$('partResult').textContent=answer;$('partResultPanel').style.display='block';
   $('partPhotoStatus').textContent='Análise concluída pelo OpenRouter ('+(result.model||'modelo visual')+'). Confira os dados antes de cadastrar.';
-  const nameMatch=answer.match(/(?:tipo de componente|componente)\\s*:?\\s*([^\\n]+)/i);
-  const codeMatch=answer.match(/(?:modelo\\/código|modelo|código)\\s*:?\\s*([^\\n]+)/i);
+  const nameMatch=answer.match(/(?:tipo de componente|componente)\s*:?\s*([^\n]+)/i);
+  const codeMatch=answer.match(/(?:modelo\/código|modelo|código)\s*:?\s*([^\n]+)/i);
   $('partStockName').value=nameMatch?nameMatch[1].trim():'';
   $('partStockCode').value=codeMatch?codeMatch[1].trim():'';
  }catch(e){$('partPhotoStatus').textContent='Falha na identificação OpenRouter: '+(e.message||e);}
