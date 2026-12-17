@@ -1999,6 +1999,30 @@ nav#nav button[data-tab="relatorios"]:after{content:"Relatórios\A Indicadores"!
 nav#nav button[data-tab="configuracoes"]:before{content:"⚙️"!important}
 nav#nav button[data-tab="configuracoes"]:after{content:"Ajustes"!important}
 </style>
+
+<style id="rvtec-web-real-button-labels">
+/* Os botões já contêm ícones e nomes no HTML. Exibir o conteúdo original, sem pseudo-elementos. */
+nav#nav button[data-tab="inicio"],
+nav#nav button[data-tab="maquinas"],
+nav#nav button[data-tab="ordens"],
+nav#nav button[data-tab="relatorios"],
+nav#nav button[data-tab="configuracoes"]{
+ font-size:17px!important;color:#586979!important;line-height:1.35!important;
+ text-indent:0!important;-webkit-text-fill-color:currentColor!important;
+}
+nav#nav button[data-tab="inicio"].active,
+nav#nav button[data-tab="maquinas"].active,
+nav#nav button[data-tab="ordens"].active,
+nav#nav button[data-tab="relatorios"].active,
+nav#nav button[data-tab="configuracoes"].active{
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+nav#nav button[data-tab="inicio"]::before,nav#nav button[data-tab="inicio"]::after,
+nav#nav button[data-tab="maquinas"]::before,nav#nav button[data-tab="maquinas"]::after,
+nav#nav button[data-tab="ordens"]::before,nav#nav button[data-tab="ordens"]::after,
+nav#nav button[data-tab="relatorios"]::before,nav#nav button[data-tab="relatorios"]::after,
+nav#nav button[data-tab="configuracoes"]::before,nav#nav button[data-tab="configuracoes"]::after{content:none!important;display:none!important}
+</style>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
