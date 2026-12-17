@@ -2006,6 +2006,67 @@ nav#nav button::before,nav#nav button::after{content:none!important;display:none
  nav#nav button{flex-basis:112px!important;width:112px!important;min-width:112px!important;max-width:112px!important}
 }
 </style>
+
+<style id="rvtec-android-187-menu-card-dimensions-final">
+/* Ajuste fino conforme captura Android: cartões verticais menores, ícone acima do rótulo. */
+nav#nav{
+ height:190px!important;min-height:190px!important;max-height:190px!important;
+ padding:18px 16px!important;gap:10px!important;align-items:center!important;
+}
+nav#nav button[data-tab="inicio"],
+nav#nav button[data-tab="maquinas"],
+nav#nav button[data-tab="ordens"],
+nav#nav button[data-tab="relatorios"],
+nav#nav button[data-tab="configuracoes"]{
+ display:flex!important;flex:0 0 130px!important;width:130px!important;
+ min-width:130px!important;max-width:130px!important;
+ height:168px!important;min-height:168px!important;max-height:168px!important;
+ flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:8px!important;padding:12px 8px!important;font-size:0!important;
+ border:1px solid #d8e0e8!important;border-radius:18px!important;
+ background:#f0f3f7!important;color:#586979!important;
+}
+nav#nav button[data-tab="inicio"].active,
+nav#nav button[data-tab="maquinas"].active,
+nav#nav button[data-tab="ordens"].active,
+nav#nav button[data-tab="relatorios"].active,
+nav#nav button[data-tab="configuracoes"].active{
+ background:#102d50!important;color:#fff!important;border-color:#102d50!important;
+}
+nav#nav button[data-tab="inicio"]::before,
+nav#nav button[data-tab="maquinas"]::before,
+nav#nav button[data-tab="ordens"]::before,
+nav#nav button[data-tab="relatorios"]::before,
+nav#nav button[data-tab="configuracoes"]::before{
+ display:block!important;position:static!important;content:""!important;
+ font-size:36px!important;line-height:1.15!important;color:inherit!important;
+}
+nav#nav button[data-tab="inicio"]::before{content:"⌂"!important}
+nav#nav button[data-tab="maquinas"]::before{content:"⚙️"!important}
+nav#nav button[data-tab="ordens"]::before{content:"🔧"!important}
+nav#nav button[data-tab="relatorios"]::before{content:"▥"!important}
+nav#nav button[data-tab="configuracoes"]::before{content:"⚙️"!important}
+nav#nav button[data-tab="inicio"]::after,
+nav#nav button[data-tab="maquinas"]::after,
+nav#nav button[data-tab="ordens"]::after,
+nav#nav button[data-tab="relatorios"]::after,
+nav#nav button[data-tab="configuracoes"]::after{
+ display:block!important;position:static!important;font-size:17px!important;
+ line-height:1.25!important;font-weight:800!important;color:inherit!important;
+ white-space:normal!important;text-align:center!important;
+}
+nav#nav button[data-tab="inicio"]::after{content:"Início"!important}
+nav#nav button[data-tab="maquinas"]::after{content:"Máquinas"!important}
+nav#nav button[data-tab="ordens"]::after{content:"Ordens\A OS"!important;white-space:pre!important}
+nav#nav button[data-tab="relatorios"]::after{content:"Relatórios\A Indicadores"!important;white-space:pre!important}
+nav#nav button[data-tab="configuracoes"]::after{content:"Ajustes"!important}
+@media(min-width:700px){
+ nav#nav{justify-content:center!important}
+ nav#nav button[data-tab="inicio"],nav#nav button[data-tab="maquinas"],
+ nav#nav button[data-tab="ordens"],nav#nav button[data-tab="relatorios"],
+ nav#nav button[data-tab="configuracoes"]{flex-basis:140px!important;width:140px!important;min-width:140px!important;max-width:140px!important}
+}
+</style>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
