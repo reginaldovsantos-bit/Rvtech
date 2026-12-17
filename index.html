@@ -1973,6 +1973,32 @@ nav#nav button.active{background:#102d50!important;color:#fff!important;border:0
 #rvtecWebShortcuts button.active{background:#3789d2!important;border-color:#7db8ec!important}
 @media(max-width:650px){header{min-height:116px!important}nav#nav{padding:14px 28px!important;min-height:200px!important;gap:8px!important}nav#nav button[data-tab="inicio"],nav#nav button[data-tab="maquinas"],nav#nav button[data-tab="ordens"],nav#nav button[data-tab="relatorios"],nav#nav button[data-tab="configuracoes"]{flex-basis:132px!important;width:132px!important;min-width:132px!important;height:168px!important;min-height:168px!important;max-height:168px!important}#rvtecWebShortcuts{min-height:110px!important;padding:16px 18px!important;gap:10px!important}#rvtecWebShortcuts button{min-height:74px!important;padding:12px 18px!important;font-size:17px!important}}
 </style>
+
+<style id="rvtec-web-fix-visible-main-menu-labels">
+/* Corrige os rótulos ocultos dos cartões principais: os pseudo-elementos precisam ser exibidos. */
+nav#nav button[data-tab="inicio"]:before,
+nav#nav button[data-tab="inicio"]:after,
+nav#nav button[data-tab="maquinas"]:before,
+nav#nav button[data-tab="maquinas"]:after,
+nav#nav button[data-tab="ordens"]:before,
+nav#nav button[data-tab="ordens"]:after,
+nav#nav button[data-tab="relatorios"]:before,
+nav#nav button[data-tab="relatorios"]:after,
+nav#nav button[data-tab="configuracoes"]:before,
+nav#nav button[data-tab="configuracoes"]:after{
+ display:block!important;visibility:visible!important;opacity:1!important;position:static!important;
+}
+nav#nav button[data-tab="inicio"]:before{content:"⌂"!important}
+nav#nav button[data-tab="inicio"]:after{content:"Início"!important}
+nav#nav button[data-tab="maquinas"]:before{content:"⚙️"!important}
+nav#nav button[data-tab="maquinas"]:after{content:"Máquinas"!important}
+nav#nav button[data-tab="ordens"]:before{content:"🔧"!important}
+nav#nav button[data-tab="ordens"]:after{content:"Ordens\A OS"!important;white-space:pre!important}
+nav#nav button[data-tab="relatorios"]:before{content:"▥"!important}
+nav#nav button[data-tab="relatorios"]:after{content:"Relatórios\A Indicadores"!important;white-space:pre!important}
+nav#nav button[data-tab="configuracoes"]:before{content:"⚙️"!important}
+nav#nav button[data-tab="configuracoes"]:after{content:"Ajustes"!important}
+</style>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
