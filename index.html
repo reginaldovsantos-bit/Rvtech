@@ -1947,81 +1947,64 @@ nav button.rvtec-machine-stopped,
 
 
 
-<style id="rvtec-web-navigation-final">
-/* Reprodução da captura Android aprovada: cabeçalho, carrossel claro e atalhos escuros. */
-header{position:relative!important;box-sizing:border-box!important;width:100%!important;min-height:116px!important;padding:12px 82px 14px 18px!important;background:#c9dcf2!important;color:#173654!important;display:flex!important;align-items:center!important;justify-content:center!important}
-header h1{margin:0!important;text-align:center!important;color:#173654!important;font-size:19px!important;font-weight:800!important}
-header .small,header #appSubheading,header div[style*="letter-spacing:2px"]{display:none!important}
-#rvtecSettingsTop{display:flex!important;position:absolute!important;right:14px!important;top:22px!important;width:58px!important;height:58px!important;align-items:center!important;justify-content:center!important;background:#173654!important;color:#fff!important;border-radius:18px!important}
-nav#nav{box-sizing:border-box!important;display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;position:relative!important;width:100%!important;margin:12px 0 0!important;padding:14px 28px!important;min-height:200px!important;background:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
-nav#nav::-webkit-scrollbar,#rvtecWebShortcuts::-webkit-scrollbar{display:none!important}
-nav#nav button{display:none!important}
-nav#nav button[data-tab="inicio"],nav#nav button[data-tab="maquinas"],nav#nav button[data-tab="ordens"],nav#nav button[data-tab="relatorios"],nav#nav button[data-tab="configuracoes"]{display:flex!important;box-sizing:border-box!important;flex:0 0 132px!important;width:132px!important;min-width:132px!important;height:168px!important;min-height:168px!important;max-height:168px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important;padding:12px 8px!important;background:#f0f3f7!important;color:#586979!important;border:0!important;border-radius:20px!important;box-shadow:none!important;font-size:0!important;font-weight:800!important;line-height:1.2!important;white-space:normal!important;text-align:center!important}
-nav#nav button[data-tab="inicio"]:before{content:"⌂"!important;font-size:40px!important;line-height:1!important}
-nav#nav button[data-tab="inicio"]:after{content:"Início"!important;font-size:17px!important}
-nav#nav button[data-tab="maquinas"]:before{content:"⚙️"!important;font-size:38px!important;line-height:1!important}
-nav#nav button[data-tab="maquinas"]:after{content:"Máquinas"!important;font-size:17px!important}
-nav#nav button[data-tab="ordens"]:before{content:"🔧"!important;font-size:38px!important;line-height:1!important}
-nav#nav button[data-tab="ordens"]:after{content:"Ordens\A OS"!important;white-space:pre!important;font-size:17px!important}
-nav#nav button[data-tab="relatorios"]:before{content:"▥"!important;font-size:38px!important;line-height:1!important}
-nav#nav button[data-tab="relatorios"]:after{content:"Relatórios\A Indicadores"!important;white-space:pre!important;font-size:17px!important}
-nav#nav button[data-tab="configuracoes"]:before{content:"⚙️"!important;font-size:38px!important;line-height:1!important}
-nav#nav button[data-tab="configuracoes"]:after{content:"Ajustes"!important;font-size:17px!important}
-nav#nav button.active{background:#102d50!important;color:#fff!important;border:0!important;box-shadow:none!important}
-#rvtecWebShortcuts{box-sizing:border-box!important;display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:10px!important;overflow-x:auto!important;overflow-y:hidden!important;width:100%!important;margin:0!important;padding:16px 18px!important;min-height:110px!important;background:#102d50!important;border-radius:0 0 24px 24px!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
-#rvtecWebShortcuts button{display:block!important;flex:0 0 auto!important;min-height:74px!important;padding:12px 18px!important;border:1px solid #6d8baa!important;border-radius:22px!important;background:#1a3a5e!important;color:#f4f8ff!important;font-size:17px!important;font-weight:800!important;white-space:nowrap!important}
-#rvtecWebShortcuts button.active{background:#3789d2!important;border-color:#7db8ec!important}
-@media(max-width:650px){header{min-height:116px!important}nav#nav{padding:14px 28px!important;min-height:200px!important;gap:8px!important}nav#nav button[data-tab="inicio"],nav#nav button[data-tab="maquinas"],nav#nav button[data-tab="ordens"],nav#nav button[data-tab="relatorios"],nav#nav button[data-tab="configuracoes"]{flex-basis:132px!important;width:132px!important;min-width:132px!important;height:168px!important;min-height:168px!important;max-height:168px!important}#rvtecWebShortcuts{min-height:110px!important;padding:16px 18px!important;gap:10px!important}#rvtecWebShortcuts button{min-height:74px!important;padding:12px 18px!important;font-size:17px!important}}
-</style>
 
-<style id="rvtec-web-fix-visible-main-menu-labels">
-/* Corrige os rótulos ocultos dos cartões principais: os pseudo-elementos precisam ser exibidos. */
-nav#nav button[data-tab="inicio"]:before,
-nav#nav button[data-tab="inicio"]:after,
-nav#nav button[data-tab="maquinas"]:before,
-nav#nav button[data-tab="maquinas"]:after,
-nav#nav button[data-tab="ordens"]:before,
-nav#nav button[data-tab="ordens"]:after,
-nav#nav button[data-tab="relatorios"]:before,
-nav#nav button[data-tab="relatorios"]:after,
-nav#nav button[data-tab="configuracoes"]:before,
-nav#nav button[data-tab="configuracoes"]:after{
- display:block!important;visibility:visible!important;opacity:1!important;position:static!important;
+<style id="rvtec-android-187-navigation-parity">
+/* Navegação principal baseada na tela real do Android 1.8.7. */
+header{
+ box-sizing:border-box!important;min-height:104px!important;padding:14px 76px 14px 14px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ background:#c9dcf2!important;color:#173654!important;box-shadow:none!important
 }
-nav#nav button[data-tab="inicio"]:before{content:"⌂"!important}
-nav#nav button[data-tab="inicio"]:after{content:"Início"!important}
-nav#nav button[data-tab="maquinas"]:before{content:"⚙️"!important}
-nav#nav button[data-tab="maquinas"]:after{content:"Máquinas"!important}
-nav#nav button[data-tab="ordens"]:before{content:"🔧"!important}
-nav#nav button[data-tab="ordens"]:after{content:"Ordens\A OS"!important;white-space:pre!important}
-nav#nav button[data-tab="relatorios"]:before{content:"▥"!important}
-nav#nav button[data-tab="relatorios"]:after{content:"Relatórios\A Indicadores"!important;white-space:pre!important}
-nav#nav button[data-tab="configuracoes"]:before{content:"⚙️"!important}
-nav#nav button[data-tab="configuracoes"]:after{content:"Ajustes"!important}
-</style>
-
-<style id="rvtec-web-real-button-labels">
-/* Os botões já contêm ícones e nomes no HTML. Exibir o conteúdo original, sem pseudo-elementos. */
+header .small{display:none!important}
+header h1{margin:0!important;text-align:center!important;font-size:19px!important;line-height:1.2!important;font-weight:800!important;color:#173654!important}
+#rvtecSettingsTop{position:absolute!important;right:14px!important;top:12px!important;width:58px!important;height:58px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#173654!important;color:#fff!important;border-radius:18px!important}
+nav#nav{
+ box-sizing:border-box!important;position:relative!important;top:auto!important;left:auto!important;bottom:auto!important;
+ display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;justify-content:flex-start!important;
+ width:100%!important;height:118px!important;min-height:118px!important;max-height:118px!important;
+ margin:0!important;padding:10px 16px!important;gap:7px!important;overflow-x:auto!important;overflow-y:hidden!important;
+ background:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+ transform:none!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important
+}
+nav#nav::-webkit-scrollbar{display:none!important}
+nav#nav button{
+ box-sizing:border-box!important;display:none!important;position:relative!important;
+ flex:0 0 92px!important;width:92px!important;min-width:92px!important;max-width:92px!important;
+ height:96px!important;min-height:96px!important;max-height:96px!important;
+ margin:0!important;padding:8px 5px!important;align-items:center!important;justify-content:center!important;
+ flex-direction:column!important;gap:7px!important;overflow:visible!important;
+ border:0!important;border-radius:15px!important;background:#f0f3f7!important;
+ color:#586979!important;-webkit-text-fill-color:currentColor!important;
+ font-size:13px!important;line-height:1.2!important;font-weight:800!important;
+ text-indent:0!important;text-align:center!important;white-space:normal!important;
+ box-shadow:none!important;opacity:1!important;visibility:visible!important
+}
 nav#nav button[data-tab="inicio"],
-nav#nav button[data-tab="maquinas"],
 nav#nav button[data-tab="ordens"],
+nav#nav button[data-tab="maquinas"],
 nav#nav button[data-tab="relatorios"],
-nav#nav button[data-tab="configuracoes"]{
- font-size:17px!important;color:#586979!important;line-height:1.35!important;
- text-indent:0!important;-webkit-text-fill-color:currentColor!important;
+nav#nav button[data-tab="configuracoes"]{display:flex!important}
+nav#nav button.active{background:#102d50!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+nav#nav button::before,nav#nav button::after{content:none!important;display:none!important}
+#rvtecWebShortcuts{
+ box-sizing:border-box!important;position:relative!important;display:flex!important;flex-flow:row nowrap!important;
+ align-items:center!important;gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;
+ width:100%!important;min-height:76px!important;margin:0!important;padding:10px 12px!important;
+ background:#102d50!important;border:0!important;border-radius:0 0 20px 20px!important;
+ scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important
 }
-nav#nav button[data-tab="inicio"].active,
-nav#nav button[data-tab="maquinas"].active,
-nav#nav button[data-tab="ordens"].active,
-nav#nav button[data-tab="relatorios"].active,
-nav#nav button[data-tab="configuracoes"].active{
- color:#fff!important;-webkit-text-fill-color:#fff!important;
+#rvtecWebShortcuts::-webkit-scrollbar{display:none!important}
+#rvtecWebShortcuts button{
+ box-sizing:border-box!important;display:block!important;flex:0 0 auto!important;min-height:54px!important;
+ padding:10px 14px!important;border:1px solid #6d8baa!important;border-radius:16px!important;
+ background:#1a3a5e!important;color:#f4f8ff!important;-webkit-text-fill-color:#f4f8ff!important;
+ font-size:14px!important;line-height:1.2!important;font-weight:800!important;white-space:nowrap!important
 }
-nav#nav button[data-tab="inicio"]::before,nav#nav button[data-tab="inicio"]::after,
-nav#nav button[data-tab="maquinas"]::before,nav#nav button[data-tab="maquinas"]::after,
-nav#nav button[data-tab="ordens"]::before,nav#nav button[data-tab="ordens"]::after,
-nav#nav button[data-tab="relatorios"]::before,nav#nav button[data-tab="relatorios"]::after,
-nav#nav button[data-tab="configuracoes"]::before,nav#nav button[data-tab="configuracoes"]::after{content:none!important;display:none!important}
+#rvtecWebShortcuts button.active{background:#3789d2!important;border-color:#7db8ec!important}
+@media(min-width:700px){
+ nav#nav{justify-content:center!important}
+ nav#nav button{flex-basis:112px!important;width:112px!important;min-width:112px!important;max-width:112px!important}
+}
 </style>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
