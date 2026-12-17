@@ -2177,6 +2177,40 @@ nav#nav{display:none!important}
  else initRvtecAndroidNav();
 })();
 </script>
+
+<style id="rvtec-web-reference-size-adjustment">
+/* Dimensões proporcionais à captura enviada: faixa superior ampla e atalhos mais altos. */
+#rvtecAndroidNav{
+ height:208px!important;min-height:208px!important;max-height:208px!important;
+ margin:12px 14px 16px!important;width:calc(100% - 28px)!important;
+ padding:10px 20px!important;gap:8px!important;border-radius:34px!important;
+}
+#rvtecAndroidNav .rvtec-android-nav-item{
+ flex:0 0 198px!important;min-width:198px!important;max-width:198px!important;
+ height:176px!important;min-height:176px!important;max-height:176px!important;
+ margin:0 2px!important;padding:12px 8px!important;gap:12px!important;
+ border-radius:28px!important;font-size:17px!important;
+}
+#rvtecAndroidNav .rvtec-android-nav-icon{font-size:42px!important;line-height:1!important}
+#rvtecAndroidNav .rvtec-android-nav-label{font-size:18px!important;line-height:1.2!important}
+#rvtecWebShortcuts{
+ min-height:134px!important;height:134px!important;
+ padding:16px 8px!important;gap:10px!important;border-radius:0 0 24px 24px!important;
+}
+#rvtecWebShortcuts button{
+ min-height:95px!important;height:95px!important;padding:14px 18px!important;
+ border-radius:26px!important;font-size:18px!important;line-height:1.2!important;
+}
+@media(min-width:700px){
+ #rvtecAndroidNav{justify-content:flex-start!important}
+ #rvtecAndroidNav .rvtec-android-nav-item{flex:0 0 198px!important;max-width:198px!important}
+}
+@media(max-width:420px){
+ #rvtecAndroidNav .rvtec-android-nav-item{flex-basis:176px!important;min-width:176px!important;max-width:176px!important}
+ #rvtecAndroidNav .rvtec-android-nav-icon{font-size:38px!important}
+ #rvtecAndroidNav .rvtec-android-nav-label{font-size:16px!important}
+}
+</style>
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
