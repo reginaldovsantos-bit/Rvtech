@@ -1760,4 +1760,56 @@ nav button.rvtec-machine-stopped,
 }
 </style>
 
+
+<style id="rvtec-187-browser-status-fixed">
+/* RVTEC 187 — estados permanentes, sem piscar ou alternar animações. */
+.rvtec-attendance-waiting,
+.rvtec-order-waiting,
+.rvtec-stop-waiting,
+.rvtec-home-stop,
+.rvtec-os-open-red,
+.home-machine-status.is-stopped,
+#orderList .item.rvtec-order-waiting,
+#stopList .item.rvtec-stop-waiting,
+#orderList .item.rvtec-os-open-red,
+#rvtecAtendimentoList .rvtec-attendance-waiting {
+  background:#b91c1c!important;color:#fff!important;border-color:#7f1d1d!important;
+  animation:none!important;transition:none!important;opacity:1!important;box-shadow:none!important;
+}
+.rvtec-order-service,
+.rvtec-stop-service,
+.rvtec-attendance-active,
+.rvtec-home-service,
+.home-machine-status.is-service,
+#orderList .item.rvtec-order-service,
+#stopList .item.rvtec-stop-service,
+#rvtecAtendimentoList .rvtec-attendance-active {
+  background:#facc15!important;color:#171717!important;border-color:#ca8a04!important;
+  animation:none!important;transition:none!important;opacity:1!important;
+}
+.rvtec-order-done,
+.rvtec-stop-done,
+.rvtec-os-released,
+.rvtec-home-running,
+.home-machine-status.is-production,
+#orderList .item.rvtec-order-done,
+#stopList .item.rvtec-stop-done {
+  background:#16834b!important;color:#fff!important;border-color:#166534!important;
+  animation:none!important;transition:none!important;opacity:1!important;
+}
+.rvtec-attendance-waiting *,
+.rvtec-order-waiting *,
+.rvtec-stop-waiting *,
+.rvtec-home-stop *,
+.rvtec-os-open-red *,
+.rvtec-attendance-active *,
+.rvtec-order-service *,
+.rvtec-stop-service *,
+.rvtec-order-done *,
+.rvtec-stop-done *,
+.rvtec-os-released * {color:inherit!important;animation:none!important}
+.rvtec-os-alert .rvtec-alert-dot,
+.rvtec-os-fixed .rvtec-alert-dot {animation:none!important;opacity:1!important}
+</style>
+
 </body></html>
