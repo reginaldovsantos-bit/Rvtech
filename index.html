@@ -684,21 +684,40 @@ async function syncCloud(){
    if(localSnapshot!==remoteSnapshot){
     localStorage.setItem(KEY+'_backup_antes_sync',localSnapshot);
     localStorage.setItem(KEY+'_backup_nuvem_conflito',remoteSnapshot);
-    if(localHasRecords&&remoteHasRecords){
-     const loadRemote=confirm('ATENÇÃO: existem dados diferentes neste aparelho e na nuvem. Foi criado backup dos dois lados.\n\nOK: carregar os dados da nuvem neste aparelho.\nCancelar: manter os dados locais e bloquear gravações na nuvem até nova decisão.');
-     if(!loadRemote){
-      cloudConflictBlocked=true;
-      setCloudStatus('Conflito de sincronização: dados locais preservados; gravação na nuvem bloqueada.');
-      return false;
+    // União por ID: registros distintos são combinados; IDs divergentes ficam protegidos para revisão.
+    const merged={...EMPTY_DB,...remote};
+    for(const key of Object.keys(EMPTY_DB)){
+     if(!Array.isArray(EMPTY_DB[key]))continue;
+     const localRows=Array.isArray(db[key])?db[key]:[];
+     const remoteRows=Array.isArray(remote[key])?remote[key]:[];
+     const byId=new Map();
+     for(const row of [...remoteRows,...localRows]){
+      const identity=row&&row.id!==undefined&&row.id!==null?'id:'+String(row.id):'json:'+JSON.stringify(row);
+      if(byId.has(identity)&&JSON.stringify(byId.get(identity))!==JSON.stringify(row)){
+       throw new Error('RVTEC_SYNC_RECORD_CONFLICT:'+key+':'+identity);
+      }
+      if(!byId.has(identity))byId.set(identity,row);
      }
+     merged[key]=Array.from(byId.values());
     }
+    merged.settings={...(remote.settings||{}),...(db.settings||{})};
+    db=merged;
+    localStorage.setItem(KEY,JSON.stringify(db));
+    cloudConflictBlocked=false;
+    render();if(typeof renderStock==='function')renderStock();
+    if(canEditData()){
+     setCloudStatus('Registros locais e da nuvem mesclados; salvando a união...');
+     await pushCloud();
+     if(cloudConflictBlocked)return false;
+    }
+   }else{
+    db={...EMPTY_DB,...remote};
+    for(const k of Object.keys(EMPTY_DB))if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
+    db.settings=db.settings||{};
+    localStorage.setItem(KEY,JSON.stringify(db));
+    cloudConflictBlocked=false;
+    render();if(typeof renderStock==='function')renderStock();
    }
-   cloudConflictBlocked=false;
-   db={...EMPTY_DB,...remote};
-   for(const k of Object.keys(EMPTY_DB))if(Array.isArray(EMPTY_DB[k])&&!Array.isArray(db[k]))db[k]=[];
-   db.settings=db.settings||{};
-   localStorage.setItem(KEY,JSON.stringify(db));
-   render();if(typeof renderStock==='function')renderStock();
   }else if(canEditData()){
    cloudKnownRevision=0;
    cloudConflictBlocked=false;
