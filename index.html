@@ -2202,6 +2202,32 @@ nav#nav{display:none!important}
  else initRvtecAndroidNav();
 })();
 </script>
+
+<style id="rvtec-final-machine-states-no-animation">
+/* Estados permanentes dos cartões: sem piscar ou alternar cores. */
+nav#nav button.rvtec-machine-stopped,
+.rvtec-web-machine-card,
+.rvtec-web-machine-card.red,
+.rvtec-web-machine-card.yellow,
+.rvtec-web-machine-card.green,
+.rvtec-state-red,.rvtec-state-yellow,.rvtec-state-green,
+.rvtec-machine-tile,#rvtecStoppedMachinesCard,
+#rvtecAttendanceMachinesCard,#rvtecMachineStopBanner,
+.rvtec-os-alert .rvtec-alert-dot {
+  animation:none!important;
+  transition:none!important;
+}
+nav#nav button.rvtec-machine-stopped {
+  background:#b91c1c!important;color:#fff!important;
+}
+.rvtec-web-machine-card.red {background:#dc2626!important;border-color:#991b1b!important;color:#fff!important}
+.rvtec-web-machine-card.red .number {color:#fff!important}
+.rvtec-web-machine-card.yellow {background:#facc15!important;border-color:#ca8a04!important;color:#171717!important}
+.rvtec-web-machine-card.yellow .number {color:#171717!important}
+.rvtec-web-machine-card.green {background:#16a34a!important;border-color:#166534!important;color:#fff!important}
+.rvtec-web-machine-card.green .number {color:#fff!important}
+</style>
+
 </body></html>
 <!-- GitHub Pages preview deployment trigger -->
 
