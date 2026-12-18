@@ -726,6 +726,12 @@ async function syncCloud(){
   setCloudStatus('Nuvem: conectado • '+(canEditData()?'sincronização ativa':'consulta somente'));
   return true;
  }catch(e){
+  if(String(e?.message||'').startsWith('RVTEC_SYNC_RECORD_CONFLICT:')){
+   cloudConflictBlocked=true;
+   setCloudStatus('Conflito em registros com o mesmo ID. Backups local e da nuvem preservados; gravações bloqueadas para evitar perda.');
+   console.error(e);
+   return false;
+  }
   setCloudStatus('Falha na nuvem: '+firebaseError(e));
   console.error(e);
   return false;
