@@ -292,7 +292,53 @@ nav#nav button[data-tab="configuracoes"]{font-size:12px!important}
 .rvtec-web-machine-card .status{font-size:13px!important;line-height:1.3!important;margin:12px 0 6px!important}
 .rvtec-web-machine-card .rotation{font-size:11px!important;margin-top:8px!important;border-radius:10px!important}
 @media(max-width:390px){#rvtecWebMachineRows{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.rvtec-web-machine-card{padding:12px 8px!important;min-height:245px!important}.rvtec-web-machine-card .number{font-size:36px!important}.rvtec-web-machine-card .details{font-size:11px!important;padding:8px!important}}
-</style></head>
+</style>
+<style id="rvtec-login-reference-second-image">
+/* Login RVTEC — reproduz a segunda referência enviada pelo usuário. */
+#loginGate{
+  background:linear-gradient(145deg,#e8f2fc 0%,#d7e7f8 100%)!important;
+  padding:24px!important;
+}
+#loginGate>.panel{
+  box-sizing:border-box!important;
+  width:min(100%,620px)!important;
+  padding:28px 20px 30px!important;
+  background:#f8fbfd!important;
+  color:#173654!important;
+  border:1px solid #c8d7e5!important;
+  border-radius:34px!important;
+  box-shadow:0 12px 28px rgba(23,54,84,.12)!important;
+}
+#loginGate>.panel>div:first-child{
+  color:#2879ad!important;
+  font-size:28px!important;
+  font-weight:800!important;
+  letter-spacing:2px!important;
+}
+#loginGate h2{color:#102f50!important;font-size:clamp(28px,6vw,42px)!important;font-weight:800!important;line-height:1.15!important;margin:18px 0 34px!important}
+#loginGate p.muted{color:#5c7185!important;font-size:clamp(16px,3.5vw,27px)!important;line-height:1.4!important;margin:0 0 28px!important}
+#loginGate label{display:block!important;color:#294a67!important;font-size:18px!important;font-weight:800!important;margin:0 0 10px!important}
+#loginGate input{
+  box-sizing:border-box!important;width:100%!important;min-height:82px!important;
+  padding:16px 20px!important;background:#fbfdff!important;color:#243b50!important;
+  border:1.5px solid #c7d2dd!important;border-radius:19px!important;
+  font-size:clamp(17px,3.8vw,27px)!important;margin:0 0 24px!important;
+}
+#loginGate input::placeholder{color:#7b8188!important;opacity:1!important}
+#loginGate .actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px!important;margin-top:0!important}
+#loginGate .actions button{min-height:90px!important;border-radius:20px!important;font-size:clamp(16px,3.8vw,27px)!important;font-weight:800!important;padding:12px 8px!important}
+#loginGate .actions button.primary{background:linear-gradient(135deg,#287fc0,#15558f)!important;color:#fff!important;border:1px solid #1b639f!important;box-shadow:0 5px 12px #174c7925!important}
+#loginGate .actions button.secondary{background:#edf4fb!important;color:#173b5d!important;border:1.5px solid #c8d7e5!important}
+#loginGate #loginMessage{font-size:14px!important;margin-top:12px!important}
+@media(max-width:420px){
+ #loginGate{padding:18px!important}
+ #loginGate>.panel{padding:24px 18px 26px!important;border-radius:28px!important}
+ #loginGate input{min-height:66px!important}
+ #loginGate .actions button{min-height:70px!important}
+}
+</style>
+
+</head>
 <body>
 <div id="loginGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#f2f5f8;align-items:center;justify-content:center;padding:20px">
  <div class="panel" style="width:min(100%,420px);padding:24px">
