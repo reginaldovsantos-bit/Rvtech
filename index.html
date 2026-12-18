@@ -672,7 +672,7 @@ function removeStop(id){let s=db.stops.find(x=>x.id===id);if(!s)return;let reaso
 function editStop(id){editingStopId=id;render()}
 function cancelStopEdit(){editingStopId=null;render()}
 function saveStopEdit(id){let s=db.stops.find(x=>x.id===id);if(!s)return;let sd=$('editStartDate').value,st=$('editStartTime').value,ed=$('editEndDate').value,et=$('editEndTime').value;if(!sd||!st)return alert('Informe a data e a hora de início.');let start=sd+'T'+st;let end=(ed||et)?(ed+'T'+et):'';if((ed&&!et)||(!ed&&et))return alert('Preencha a data e a hora do término.');if(end&&new Date(end)<new Date(start))return alert('A hora de parada não pode ser anterior ao início.');s.start=start;s.end=end?new Date(end).toISOString():null;s.cause=$('editStopCause').value.trim()||s.cause;s.solution=$('editStopSolution').value.trim();s.status=s.end?'Finalizada':'Aberta';editingStopId=null;save()}
-function addOrder(){let machine=+$('orderMachine').value,desc=$('orderDesc').value.trim(),specialty=$('orderSpecialty')?.value||'';if(!machine||!desc||!specialty)return alert('Preencha máquina, especialidade e descrição.');db.orders.unshift({id:Date.now(),machine,specialty,priority:$('orderPriority').value,requester:$('orderRequester').value,area:$('orderArea').value,desc,status:'Aberta',created:new Date().toISOString()});$('orderDesc').value='';$('orderRequester').value='';$('orderArea').value='';$('orderSpecialty').value='';save()}
+
 function rvtecCanCloseOrder(o){
  if(!userProfile||userProfile.role!=='electrician'){alert('Somente um técnico pode concluir uma OS.');return false;}
  return true;
@@ -713,7 +713,7 @@ $('staffList').innerHTML=db.staff.length?db.staff.map(x=>editingStaffId===x.id?`
 $('machineList').innerHTML=db.machines.length?db.machines.map(m=>{let stopped=db.stops.some(s=>String(s.machine)===String(m.id)&&!s.end);return editingMachineId===m.id?`<div class="item"><div style="flex:1"><h3>Editar máquina</h3><label>Nome / identificação *</label><input id="editMName" value="${esc(m.name)}"><label>Setor</label><input id="editMSector" value="${esc(m.sector||'')}"><label>Patrimônio / código</label><input id="editMCode" value="${esc(m.code||'')}"><label>Responsável</label><input id="editMOwner" value="${esc(m.owner||'')}"><label>Produção / peso (kg/h)</label><input id="editMKgH" type="number" min="0" step="0.1" value="${Number(m.kgH||0)||''}"><label>Horas programadas por dia *</label><input id="editMHours" type="number" min="1" max="24" step="0.5" value="${Number(m.hoursDay||24)}"><div class="actions"><button class="primary" onclick="saveMachineEdit(${m.id})">Salvar alterações</button><button class="secondary" onclick="cancelMachineEdit()">Cancelar</button></div></div></div>`:`<div class="item"><div><h3>${esc(m.name)}</h3><div class="muted">${esc(m.sector||'Sem setor')} • ${esc(m.code||'Sem código')} • ${esc(m.owner||'Sem responsável')} • ${Number(m.kgH||0)>0?Number(m.kgH).toLocaleString('pt-BR')+' kg/h • ':''}${Number(m.hoursDay||24)} h/dia</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${stopped?'stopped':'active'}">${stopped?'PARADA':'ATIVA'}</span><button class="secondary" onclick="editMachine(${m.id})">Editar</button><button class="secondary" onclick="deleteMachine(${m.id})">Excluir</button></div></div>`}).join(''):'<div class="empty">Nenhuma máquina cadastrada.</div>';
 $('diagnosisList').innerHTML=db.diagnostics.length?db.diagnostics.map(d=>`<div class="item"><div><h3>${esc(mname(d.machine))} — ${esc(d.part||'Componente não informado')}</h3><div class="muted">${d.code?'Falha: '+esc(d.code)+' • ':''}${esc(d.symptom)}<br>Responsável: ${esc(d.owner||'Não informado')} • ${new Date(d.date).toLocaleString('pt-BR')}</div>${d.tests?`<p class="muted"><b>Testes:</b> ${esc(d.tests)}</p>`:''}${d.cause?`<p class="muted"><b>Causa:</b> ${esc(d.cause)}</p>`:''}${d.solution?`<p class="muted"><b>Ação corretiva:</b> ${esc(d.solution)}</p>`:''}<div class="actions">${d.validation==='confirmed'?'<span class="tag done">Validado na memória técnica</span>':`<button class="secondary" onclick="promoteDiagnosis(${d.id})">Validar e incluir na memória</button>`}</div></div><span class="tag">${d.validation==='confirmed'?'Confirmado':'Em análise'}</span></div>`).join(''):'<div class="empty">Nenhum diagnóstico registrado. Cadastre o primeiro diagnóstico para iniciar o histórico técnico.</div>';
  $('stopList').innerHTML=db.stops.length?db.stops.map(s=>{let a=toLocalInput(s.start),b=s.end?toLocalInput(s.end):'';return `<div class="item"><div style="flex:1;min-width:0"><h3>MÁQUINA: ${esc(mname(s.machine))}</h3><div class="rvtec-stop-specialty">ESPECIALIDADE: ${esc(s.specialty||(db.orders||[]).find(o=>String(o.machine)===String(s.machine)&&o.status!=='Concluída')?.specialty||'Não definida')}</div><div class="muted">${esc(s.cause)}<br>Turno: <b>${esc(s.shift||'Não definido')}</b><br>Início: ${new Date(s.start).toLocaleString('pt-BR')}<br>Término: ${s.end?new Date(s.end).toLocaleString('pt-BR'):'Em aberto'} • ${esc(s.owner||'Sem responsável')}<br>Tempo: <b>${duration(s)}</b>${s.solution?'<br><b>Ação corretiva:</b> '+esc(s.solution):'<br><b>Ação corretiva:</b> Não informado'}${s.notes?'<br>Observações: '+esc(s.notes):''}</div>${editingStopId===s.id?`<div class="time-edit"><strong>Editar data e hora da parada</strong><div class="time-edit-grid"><div><label>Data de início</label><input id="editStartDate" type="date" value="${a.slice(0,10)}"></div><div><label>Hora de início</label><input id="editStartTime" type="time" value="${a.slice(11,16)}"></div><div><label>Data de término</label><input id="editEndDate" type="date" value="${b?b.slice(0,10):''}"></div><div><label>Hora de término</label><input id="editEndTime" type="time" value="${b?b.slice(11,16):''}"></div></div><div><label>Causa</label><input id="editStopCause" value="${esc(s.cause||'')}"></div><div><label>Ação corretiva</label><textarea id="editStopSolution" placeholder="Descreva o serviço realizado...">${esc(s.solution||'')}</textarea></div><div class="muted">Se a parada continua aberta, deixe data e hora de término vazias.</div><div class="actions"><button class="primary" onclick="saveStopEdit(${s.id})">Salvar horários</button><button class="secondary" onclick="cancelStopEdit()">Cancelar</button></div></div>`:''}</div><div style="display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:12px"><span class="tag ${s.end?'done':'open'}">${s.status}</span><button class="whatsapp" style="width:100%" onclick="shareSingleStop(${s.id})">Comunicar parada pelo WhatsApp</button><div class="actions"><button class="secondary" onclick="editStop(${s.id})">Editar horários</button><button class="secondary" onclick="removeStop(${s.id})">Remover parada</button>${s.end?'':`<button class="primary" onclick="finishStop(${s.id})">Finalizar</button>`}</div></div></div>`}).join(''):'<div class="empty">Nenhuma parada registrada.</div>';
-$('orderList').innerHTML=db.orders.length?db.orders.map(o=>`<div class="item"><div><h3>OS #${o.id.toString().slice(-5)} — ${esc(mname(o.machine))}</h3><div class="muted">${esc(o.desc)}<br>Especialidade: ${esc(o.specialty||'Não definida')} • Prioridade: ${esc(o.priority)} • Área: ${esc(o.area||'Não definida')}<br>Técnico direcionado: ${esc(o.assignedTechnicianName||'Aguardando direcionamento')} • ${esc(o.shift||'Turno não definido')}</div></div><div style="text-align:right"><span class="tag ${o.status==='Concluída'?'done':'open'}">${o.status}</span>${o.status!=='Concluída'?`<div class="actions"><button class="secondary" onclick="finishOrder(${o.id})">Concluir</button></div>`:''}</div></div>`).join(''):'<div class="empty">Nenhuma ordem cadastrada.</div>';
+$('orderList').innerHTML=db.orders.length?db.orders.map(o=>`<div class="item"><div><h3>OS #${o.id.toString().slice(-5)} — ${esc(mname(o.machine))}</h3><div class="muted">${esc(o.desc)}<br>Especialidade: ${esc(o.specialty||'Não definida')} • Prioridade: ${esc(o.priority)} • Área: ${esc(o.area||'Não definida')}<br>Técnico direcionado: ${esc(o.assignedTechnicianName||'Aguardando direcionamento')} • ${esc(o.shift||'Turno não definido')}</div></div><div style="text-align:right"><span class="tag ${o.status==='Concluída'?'done':'open'}">${o.status}</span>${o.status!=='Concluída'?`<div class="actions"><button class="secondary" onclick="rvtecFinishOrder(${o.id})">Concluir</button></div>`:''}</div></div>`).join(''):'<div class="empty">Nenhuma ordem cadastrada.</div>';
 renderTechnicalMemory();
 $('prevList').innerHTML=db.preventives.length?db.preventives.map(p=>`<div class="item"><div><h3>${esc(mname(p.machine))}</h3><div class="muted">${esc(p.task)}<br>Periodicidade: ${esc(p.period)} • Próxima data: ${p.date?new Date(p.date+'T12:00:00').toLocaleDateString('pt-BR'):'Não definida'} • ${esc(p.owner||'Sem responsável')}</div></div><span class="tag">Programada</span></div>`).join(''):'<div class="empty">Nenhuma preventiva cadastrada.</div>';
 let openStops=db.stops.filter(s=>!s.end);
@@ -902,9 +902,9 @@ window.rvtecPhotoSelected=function(ok,message){rvtecSelectedPhoto=!!ok;$('partAn
 window.rvtecPartPhotoResult=function(id,answer,error){const p=window.rvtecPartPending&&window.rvtecPartPending[id];if(!p)return;delete window.rvtecPartPending[id];if(error)p.reject(new Error(error));else p.resolve(answer||'');};
 window.rvtecPartPending={};
 async function rvtecAnalyzePart(){if(!cloudUser||!userProfile){$('partPhotoStatus').textContent='Faça login para usar a identificação por foto.';return;}if(!['admin','supervisor','electrician'].includes(userProfile.role)){ $('partPhotoStatus').textContent='Seu perfil não tem permissão para identificar peças.';return;}if(!rvtecSelectedPhoto){$('partPhotoStatus').textContent='Selecione uma foto primeiro.';return;}const btn=$('partAnalyzeBtn');btn.disabled=true;$('partPhotoStatus').textContent='Analisando imagem com Gemini…';try{const id='part-'+Date.now()+'-'+Math.random().toString(36).slice(2);const question=$('partPhotoQuestion').value.trim();const prompt='Você é especialista em manutenção industrial de embalagens plásticas: extrusão, impressão flexográfica e corte e solda. Analise a foto do componente/etiqueta. Identifique somente o que for visualmente sustentado. Organize em: tipo de componente; fabricante; modelo/código exatamente legível; dados elétricos/mecânicos legíveis; provável aplicação industrial; cuidados de compatibilidade; nível de confiança. Separe claramente dados lidos de hipóteses. Se não conseguir confirmar, diga “não identificado” e peça foto mais nítida. Nunca invente código, tensão ou corrente. '+(question||'Identifique esta peça e seus dados técnicos visíveis.');const answer=await new Promise((resolve,reject)=>{window.rvtecPartPending[id]={resolve,reject};try{window.RVTECNative.identifyPhoto(id,prompt);}catch(e){delete window.rvtecPartPending[id];reject(e);}setTimeout(()=>{if(window.rvtecPartPending[id]){delete window.rvtecPartPending[id];reject(new Error('Tempo esgotado na análise da imagem.'));}},90000);});rvtecLastPartResult=answer;$('partResult').textContent=answer;$('partResultPanel').style.display='block';$('partPhotoStatus').textContent='Análise concluída. Confira os dados antes de cadastrar.';const nameMatch=answer.match(/(?:tipo de componente|componente)\s*:?\s*([^\n]+)/i);const codeMatch=answer.match(/(?:modelo\/código|modelo|código)\s*:?\s*([^\n]+)/i);$('partStockName').value=nameMatch?nameMatch[1].trim():'';$('partStockCode').value=codeMatch?codeMatch[1].trim():'';}catch(e){$('partPhotoStatus').textContent='Falha na identificação: '+(e.message||e);}finally{btn.disabled=!rvtecSelectedPhoto;}}
-function rvtecSaveIdentifiedPart(){const name=$('partStockName').value.trim();if(!name){alert('Informe o nome confirmado da peça.');return;}db.stock.unshift({id:Date.now(),name,code:$('partStockCode').value.trim(),qty:Number($('partStockQty').value||0),location:$('partStockLocation').value.trim(),source:'foto',analysis:rvtecLastPartResult,createdAt:new Date().toISOString()});localStorage.setItem(KEY,JSON.stringify(db));renderStock();alert('Peça salva neste aparelho.');}
-function rvtecAddStock(){const name=$('stockName').value.trim();if(!name){alert('Informe o nome da peça.');return;}db.stock.unshift({id:Date.now(),name,code:$('stockCode').value.trim(),qty:Number($('stockQty').value||0),location:$('stockLocation').value.trim(),source:'manual',createdAt:new Date().toISOString()});localStorage.setItem(KEY,JSON.stringify(db));$('stockName').value='';$('stockCode').value='';$('stockQty').value='1';$('stockLocation').value='';renderStock();}
-function renderStock(){const el=$('stockList');if(!el)return;el.innerHTML=db.stock.length?db.stock.map(x=>`<div class="stockRow"><div><strong>${esc(x.name)}</strong><div class="muted">${esc(x.code||'Sem código')} • ${esc(x.location||'Sem localização')}</div></div><strong>${Number(x.qty||0)}</strong></div>`).join(''):'Nenhuma peça cadastrada.';}
+
+
+
 
 
 // ===== Fluxo de OS RVTEC: turnos, aceite, escalonamento e trilha de auditoria =====
@@ -1757,6 +1757,120 @@ nav button.rvtec-machine-stopped,
   background: #16a34a !important;
   color: #fff !important;
   border-color: #166534 !important;
+}
+</style>
+
+
+<style id="rvtec-187-browser-layout-refinement">
+/* Ajuste dimensional da interface Web 187, preservando estrutura e componentes. */
+header{
+  min-height:116px;
+  padding:15px 64px 16px 18px!important;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:1px;
+  background:linear-gradient(120deg,#dceefa,#c8e2f3)!important;
+  color:#183247!important;
+  box-shadow:0 2px 8px rgba(16,40,63,.12)!important;
+}
+header .small{color:#34566e!important;opacity:1!important;font-size:10px!important;letter-spacing:.12em}
+header h1{font-size:clamp(20px,2.3vw,25px)!important;line-height:1.2;margin:4px 0 1px!important;color:#183247!important}
+header>div[style*="font-size:14px"]{font-size:13px!important;font-weight:850!important;letter-spacing:1.5px!important;color:#1e4c6b}
+header>div[style*="font-size:12px"]{font-size:12px!important;color:#34566e!important;opacity:1!important}
+header:after{width:100px;height:100px;right:24px;top:-42px;border-color:#315c781c}
+.menuToggle{right:14px!important;top:14px!important;background:#ffffffb8!important;color:#183247!important;border:1px solid #7da6c2!important;border-radius:10px!important;min-width:42px;min-height:42px}
+.backButton{top:14px!important;left:14px!important;background:#ffffffb8!important;color:#183247!important;border-color:#7da6c2!important}
+nav{
+  min-height:62px;
+  padding:8px 12px!important;
+  gap:8px!important;
+  background:#183247!important;
+  border-bottom:2px solid #284e68!important;
+  box-shadow:0 3px 9px rgba(12,35,52,.18)!important;
+}
+nav button{
+  min-height:44px!important;
+  padding:10px 15px!important;
+  border:1px solid #49677d!important;
+  border-radius:9px!important;
+  background:#29485e!important;
+  color:#edf5fa!important;
+  font-size:13px!important;
+  font-weight:750!important;
+}
+nav button.active{background:#e4f1f9!important;color:#183247!important;border-color:#b5d2e5!important;box-shadow:inset 0 -3px 0 #4c91bd!important}
+#cloudBar{
+  min-height:42px;
+  padding:7px 14px!important;
+  flex-wrap:wrap;
+  row-gap:6px!important;
+}
+main{max-width:1160px!important;padding:17px 16px 30px!important}
+#inicio>h2{margin:2px 0 13px!important;font-size:21px!important}
+#inicio>.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+#inicio .stat{min-height:112px;padding:14px!important;border-radius:12px!important}
+#inicio .stat strong{font-size:clamp(23px,2.1vw,29px)!important}
+#inicio .home-machine-status-panel{padding:14px!important;margin-top:14px!important}
+@media(max-width:900px){
+  #inicio>.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  main{padding:14px 12px 24px!important}
+}
+@media(max-width:560px){
+  header{min-height:104px;padding:13px 58px 14px 14px!important}
+  header h1{font-size:19px!important}
+  .menuToggle{top:12px!important;right:10px!important}
+  nav{min-height:56px;padding:7px 9px!important;gap:6px!important}
+  nav button{min-height:42px!important;padding:9px 12px!important;font-size:12px!important}
+  #cloudBar{align-items:flex-start!important;font-size:11px!important}
+  #cloudBar #cloudStatus{flex:1 1 100%}
+  #cloudBar #accountInfo{overflow-wrap:anywhere}
+  main{padding:12px 10px 22px!important}
+  #inicio>.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #inicio .stat{min-height:104px;padding:11px!important}
+  #inicio .stat strong{font-size:23px!important}
+}
+@media(max-width:360px){
+  #inicio>.grid{grid-template-columns:1fr!important}
+}
+</style>
+
+<style id="rvtec-187-browser-status-fixed">
+/* RVTEC 187 — regra definitiva: estados fixos, sem qualquer piscar/pulsar. */
+#homeStoppedCard,#homeStoppedCard.rvtec-home-stop,#homeStoppedCard.rvtec-home-stopped-blink,
+.home-machine-status.is-stopped,#orderList .rvtec-order-waiting,#stopList .rvtec-stop-waiting,
+#atendimento .rvtec-attendance-waiting,.rvtec-attendance-waiting,
+#orderList .item.rvtec-os-open-red,#orderList .item.rvtec-os-open-red *,
+nav button.rvtec-machine-stopped{
+  background:#b91c1c!important;color:#fff!important;border:3px solid #7f1d1d!important;
+  animation:none!important;transition:none!important;filter:none!important;opacity:1!important;
+  box-shadow:none!important;
+}
+#homeServiceCard,#homeServiceCard.rvtec-home-service,.home-machine-status.is-service,
+#orderList .rvtec-order-service,#stopList .rvtec-stop-service,
+#atendimento .rvtec-attendance-active,.rvtec-attendance-active,
+#orderList .item.rvtec-os-in-service{
+  background:#facc15!important;color:#171717!important;border:3px solid #ca8a04!important;
+  animation:none!important;transition:none!important;filter:none!important;opacity:1!important;box-shadow:none!important;
+}
+#homeProductionCard,#homeProductionCard.rvtec-home-running,.home-machine-status.is-production,
+#orderList .rvtec-order-done,#stopList .rvtec-stop-done,.rvtec-os-released,
+#orderList .item.rvtec-os-released{
+  background:#16834b!important;color:#fff!important;border:3px solid #166534!important;
+  animation:none!important;transition:none!important;filter:none!important;opacity:1!important;box-shadow:none!important;
+}
+/* Alertas e pontos informativos permanecem visíveis, porém estáticos. */
+.rvtec-os-alert,#rvtecOsAlertPanel,#rvtecMachineStopBanner,
+.rvtec-os-alert .rvtec-alert-dot,.rvtec-os-fixed .rvtec-alert-dot{
+  animation:none!important;transition:none!important;opacity:1!important;filter:none!important;
+}
+#homeStoppedCard *,#homeServiceCard *,#homeProductionCard *,
+.home-machine-status.is-stopped *, .home-machine-status.is-service *, .home-machine-status.is-production *,
+#orderList .rvtec-order-waiting *,#orderList .rvtec-order-service *,#orderList .rvtec-order-done *,
+#stopList .rvtec-stop-waiting *,#stopList .rvtec-stop-service *,#stopList .rvtec-stop-done *,
+#atendimento .rvtec-attendance-waiting *,#atendimento .rvtec-attendance-active *,
+#orderList .item.rvtec-os-open-red *,#orderList .item.rvtec-os-in-service *,#orderList .item.rvtec-os-released *{
+  animation:none!important;transition:none!important;opacity:1!important;
 }
 </style>
 
