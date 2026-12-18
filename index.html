@@ -1836,81 +1836,42 @@ main{max-width:1160px!important;padding:17px 16px 30px!important}
 </style>
 
 <style id="rvtec-187-browser-status-fixed">
-/* RVTEC 187 — estados fixos e uniformes. Sem piscar, pulsar ou alternar opacidade. */
-/* Parada: vermelho fixo */
-#homeStoppedCard,
-#homeStoppedCard.rvtec-home-stop,
-#homeStoppedCard.rvtec-home-stopped-blink,
-.home-machine-status.is-stopped,
-#orderList .rvtec-order-waiting,
-#stopList .rvtec-stop-waiting,
-#atendimento .rvtec-attendance-waiting,
-.rvtec-attendance-waiting {
-  background:#b91c1c!important;
-  color:#fff!important;
-  border:3px solid #7f1d1d!important;
-  animation:none!important;
-  transition:none!important;
-  filter:none!important;
-  opacity:1!important;
+/* RVTEC 187 — regra definitiva: estados fixos, sem qualquer piscar/pulsar. */
+#homeStoppedCard,#homeStoppedCard.rvtec-home-stop,#homeStoppedCard.rvtec-home-stopped-blink,
+.home-machine-status.is-stopped,#orderList .rvtec-order-waiting,#stopList .rvtec-stop-waiting,
+#atendimento .rvtec-attendance-waiting,.rvtec-attendance-waiting,
+#orderList .item.rvtec-os-open-red,#orderList .item.rvtec-os-open-red *,
+nav button.rvtec-machine-stopped{
+  background:#b91c1c!important;color:#fff!important;border:3px solid #7f1d1d!important;
+  animation:none!important;transition:none!important;filter:none!important;opacity:1!important;
   box-shadow:none!important;
 }
-/* Em atendimento: amarelo fixo */
-#homeServiceCard,
-#homeServiceCard.rvtec-home-service,
-.home-machine-status.is-service,
-#orderList .rvtec-order-service,
-#stopList .rvtec-stop-service,
-#atendimento .rvtec-attendance-active,
-.rvtec-attendance-active {
-  background:#facc15!important;
-  color:#171717!important;
-  border:3px solid #ca8a04!important;
-  animation:none!important;
-  transition:none!important;
-  filter:none!important;
-  opacity:1!important;
-  box-shadow:none!important;
+#homeServiceCard,#homeServiceCard.rvtec-home-service,.home-machine-status.is-service,
+#orderList .rvtec-order-service,#stopList .rvtec-stop-service,
+#atendimento .rvtec-attendance-active,.rvtec-attendance-active,
+#orderList .item.rvtec-os-in-service{
+  background:#facc15!important;color:#171717!important;border:3px solid #ca8a04!important;
+  animation:none!important;transition:none!important;filter:none!important;opacity:1!important;box-shadow:none!important;
 }
-/* Liberada/em produção: verde fixo */
-#homeProductionCard,
-#homeProductionCard.rvtec-home-running,
-.home-machine-status.is-production,
-#orderList .rvtec-order-done,
-#stopList .rvtec-stop-done,
-.rvtec-os-released {
-  background:#16834b!important;
-  color:#fff!important;
-  border:3px solid #166534!important;
-  animation:none!important;
-  transition:none!important;
-  filter:none!important;
-  opacity:1!important;
-  box-shadow:none!important;
+#homeProductionCard,#homeProductionCard.rvtec-home-running,.home-machine-status.is-production,
+#orderList .rvtec-order-done,#stopList .rvtec-stop-done,.rvtec-os-released,
+#orderList .item.rvtec-os-released{
+  background:#16834b!important;color:#fff!important;border:3px solid #166534!important;
+  animation:none!important;transition:none!important;filter:none!important;opacity:1!important;box-shadow:none!important;
 }
-/* O conteúdo acompanha a cor do cartão; remove animações de indicadores internos. */
-#homeStoppedCard *,
-#homeServiceCard *,
-#homeProductionCard *,
-.home-machine-status.is-stopped *,
-.home-machine-status.is-service *,
-.home-machine-status.is-production *,
-#orderList .rvtec-order-waiting *,
-#orderList .rvtec-order-service *,
-#orderList .rvtec-order-done *,
-#stopList .rvtec-stop-waiting *,
-#stopList .rvtec-stop-service *,
-#stopList .rvtec-stop-done *,
-#atendimento .rvtec-attendance-waiting *,
-#atendimento .rvtec-attendance-active *,
-.rvtec-os-alert .rvtec-alert-dot,
-.rvtec-os-fixed .rvtec-alert-dot {
-  color:inherit!important;
-  animation:none!important;
-  transition:none!important;
-  opacity:1!important;
+/* Alertas e pontos informativos permanecem visíveis, porém estáticos. */
+.rvtec-os-alert,#rvtecOsAlertPanel,#rvtecMachineStopBanner,
+.rvtec-os-alert .rvtec-alert-dot,.rvtec-os-fixed .rvtec-alert-dot{
+  animation:none!important;transition:none!important;opacity:1!important;filter:none!important;
 }
-#homeStoppedCard::after {animation:none!important;opacity:1!important}
+#homeStoppedCard *,#homeServiceCard *,#homeProductionCard *,
+.home-machine-status.is-stopped *, .home-machine-status.is-service *, .home-machine-status.is-production *,
+#orderList .rvtec-order-waiting *,#orderList .rvtec-order-service *,#orderList .rvtec-order-done *,
+#stopList .rvtec-stop-waiting *,#stopList .rvtec-stop-service *,#stopList .rvtec-stop-done *,
+#atendimento .rvtec-attendance-waiting *,#atendimento .rvtec-attendance-active *,
+#orderList .item.rvtec-os-open-red *,#orderList .item.rvtec-os-in-service *,#orderList .item.rvtec-os-released *{
+  animation:none!important;transition:none!important;opacity:1!important;
+}
 </style>
 
 </body></html>
