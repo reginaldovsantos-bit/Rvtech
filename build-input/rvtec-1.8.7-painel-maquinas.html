@@ -475,7 +475,7 @@ body[data-theme="dark"] .stat strong{color:#edf5ff!important}
 </div>
 <div id="navShade" onclick="rvtecMenuToggle(false)"></div>
 <nav id="nav">
-<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="painelMaquinas" data-label="Painel de Máquinas">▦ Painel de Máquinas</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="solicitacoes" data-label="Solicitações">📨 Solicitações</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
+<button class="active" data-tab="inicio" data-label="Início">⌂ Início</button><button data-tab="painelMaquinas" data-label="Painel de Máquinas">▦ Painel de Máquinas</button><button data-tab="pecasFoto" data-label="Peças por foto">📷 Peças por foto</button><button data-tab="estoque" data-label="Estoque">▦ Estoque</button><button data-tab="paradas" data-label="Paradas de Máquina">⏱ Paradas de Máquina</button><button data-tab="responsaveis" data-label="Responsáveis">👥 Responsáveis</button><button data-tab="maquinas" data-label="Máquinas">⚙️ Máquinas</button><button data-tab="diagnosticos" data-label="Diagnósticos">🩺 Diagnósticos</button><button data-tab="memoriaTecnica" data-label="Memória Técnica">📚 Memória Técnica</button><button data-tab="iaRvtec" data-label="IA RVTEC">🤖 IA RVTEC</button><button data-tab="ordens" data-label="Ordens">🧾 Ordens</button><button data-tab="apontamentos" data-label="Apontamentos">📝 Apontamentos</button><button data-tab="preventivas" data-label="Preventivas">🛠️ Preventivas</button><button data-tab="relatorios" data-label="Relatórios">📄 Relatórios</button><button data-tab="graficos" data-label="Gráficos">📊 Gráficos</button><button data-tab="configuracoes" data-label="Configurações">⚙️ Configurações</button>
 </nav>
 <style id="rvtec-stop-alert-style">
 nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c1c;font-weight:900}
@@ -599,24 +599,6 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 <label>Observações</label><textarea id="stopNotes" placeholder="Informações adicionais..."></textarea><label>Ação corretiva</label><textarea id="stopSolution" placeholder="Descreva o serviço realizado para resolver a parada..."></textarea>
 <div class="actions"><button class="primary" onclick="addStop()">Registrar parada</button></div></div>
 <div class="panel"><h3>Lista para WhatsApp</h3><p class="muted">Gera uma mensagem com as paradas e seus horários para compartilhar no grupo.</p><div class="actions"><button class="whatsapp" onclick="shareStopsWhatsApp()">WhatsApp — compartilhar lista</button></div></div><div id="stopList"></div>
-</section>
-
-<section id="solicitacoes" class="tab hidden">
-<h2>Solicitações de manutenção</h2>
-<div class="panel" id="requestCreatePanel">
- <h3>Abrir solicitação</h3>
- <div class="formgrid">
-  <div><label for="requestMachine">Máquina *</label><input id="requestMachine" type="text" maxlength="100" placeholder="Ex.: Extrusora 108"></div>
-  <div><label for="requestPriority">Prioridade</label><select id="requestPriority"><option>Normal</option><option>Alta</option><option>Urgente</option><option>Baixa</option></select></div>
- </div>
- <label for="requestDescription">O que aconteceu? *</label>
- <textarea id="requestDescription" rows="3" maxlength="1200" placeholder="Descreva o problema observado, sem tentar indicar a causa técnica."></textarea>
- <label for="requestArea">Setor / área</label>
- <select id="requestArea"><option value="">Selecione</option><option>Produção</option><option>Elétrica</option><option>Mecânica</option><option>Pneumática</option><option>Hidráulica</option></select>
- <div class="actions"><button class="primary" onclick="rvtecSubmitRequest()">Enviar solicitação</button></div>
- <p id="requestMessage" class="muted" aria-live="polite"></p>
-</div>
-<div class="panel"><div class="actions"><button class="secondary" onclick="rvtecLoadRequests()">Atualizar solicitações</button></div><div id="requestList"><div class="muted">Carregando solicitações...</div></div></div>
 </section>
 
 <section id="ordens" class="tab hidden">
