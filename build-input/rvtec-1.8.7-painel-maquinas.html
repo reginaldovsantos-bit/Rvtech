@@ -608,6 +608,12 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
   <span id="rvtecOsSoundStatus" class="muted"></span>
  </div>
 </div>
+<div id="orderList"></div>
+</section>
+
+<section id="apontamentos" class="tab hidden">
+<h2>Apontamentos técnicos</h2>
+<p class="muted">No local da máquina, leia o QR Code para abrir a OS. Se houver falha, use a abertura manual. Depois, registre o atendimento e conclua por aqui.</p>
 <div class="panel"><h3>Nova ordem de serviço</h3>
 <p class="muted">A abertura deve ser feita no local da máquina, por leitura do QR Code. Se houver falha, use a abertura manual com sua senha pessoal.</p>
 <div class="actions">
@@ -632,12 +638,6 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 </div>
 <div style="margin-top:12px"><label for="orderDesc">Defeito / solicitação *</label><textarea id="orderDesc" rows="3" maxlength="1200" placeholder="Descreva o problema encontrado..."></textarea><label for="rvtecOrderDefectSuggestion">Sugestões de defeitos anteriores</label><select id="rvtecOrderDefectSuggestion" onchange="rvtecApplyOrderDefectSuggestion(this.value)"><option value="">Nenhuma sugestão selecionada</option></select><div class="muted">Sugestões baseadas em OS anteriores desta mesma máquina. Confirme e ajuste conforme o defeito encontrado.</div></div>
 <div class="actions"><button class="primary" type="button" onclick="addOrder()">Criar OS</button></div></div>
-<div id="orderList"></div>
-</section>
-
-<section id="apontamentos" class="tab hidden">
-<h2>Apontamentos técnicos</h2>
-<p class="muted">Selecione uma OS existente, registre o atendimento uma única vez e conclua por aqui. Esta tela não cria ordens.</p>
 <div id="rvtecApontamentosList"></div>
 </section>
 
@@ -1328,7 +1328,7 @@ async function rvtecConfirmManualOsOpening(){
   const machineSelect=$('orderMachine');if(machineSelect)machineSelect.disabled=true;
   rvtecFillOrderArea();
   if($('rvtecManualOsPassword'))$('rvtecManualOsPassword').value='';
-  if(status)status.textContent='Senha validada. Abertura manual liberada para '+mname(machineId)+'.';
+  if(status)status.textContent='Senha validada. Abertura manual liberada para '+mname(machineId)+'. Complete os dados para abrir a OS em Apontamentos.';
   $('rvtecManualOsPanel')?.classList.add('hidden');
  }catch(error){
   window.rvtecPendingOsOpening=null;
@@ -1348,10 +1348,10 @@ window.rvtecQrScanResult=function(value,error){
   if(typeof rvtecFillOrderArea==='function')rvtecFillOrderArea();
   if(select)select.disabled=true;
   window.rvtecPendingOsOpening={method:'QR',machineId:String(m.id),scannedAt:new Date().toISOString()};
-  const status=$('rvtecOsOpeningStatus');if(status)status.textContent='QR Code confirmado: '+m.name+'. Selecione especialidade, prioridade e descreva o defeito.';
+  const status=$('rvtecOsOpeningStatus');if(status)status.textContent='QR Code confirmado: '+m.name+'. Complete os dados para abrir a OS neste módulo de Apontamentos.';
   $('rvtecManualOsPanel')?.classList.add('hidden');
   $('orderSpecialty')?.focus();
-  document.getElementById('ordens')?.scrollIntoView({behavior:'smooth',block:'start'});
+  document.getElementById('apontamentos')?.scrollIntoView({behavior:'smooth',block:'start'});
   return;
  }
  rvtecOpenMachineDetails(m.id);
