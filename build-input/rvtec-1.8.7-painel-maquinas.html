@@ -615,7 +615,7 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 <section id="apontamentos" class="tab hidden">
 <h2>Apontamentos técnicos</h2>
 <p class="muted">No local da máquina, leia o QR Code para localizar a OS aberta e iniciar o atendimento.</p>
-<div class="panel"><h3>Identificar máquina e assumir OS</h3><div class="actions"><button class="primary" type="button" onclick="rvtecStartOsQrScan()">LER QR CODE DA MÁQUINA</button></div><div id="rvtecOsOpeningStatus" class="muted" role="status" aria-live="polite">Aguardando leitura do QR Code.</div></div>
+<div class="panel"><h3>Identificar máquina e assumir OS</h3><div class="actions"><button class="primary" type="button" onclick="rvtecStartOsQrScan()">LER QR CODE DA MÁQUINA</button><button class="secondary" type="button" onclick="rvtecBeginManualOsOpening()">IDENTIFICAÇÃO MANUAL</button></div><div id="rvtecOsOpeningStatus" class="muted" role="status" aria-live="polite">Aguardando leitura do QR Code.</div><div id="rvtecManualOsPanel" class="panel hidden" style="margin-top:12px"><h3>Alternativa ao QR Code</h3><label for="rvtecManualApMachine">Máquina *</label><select id="rvtecManualApMachine"></select><label for="rvtecManualOsPassword">Senha pessoal *</label><input id="rvtecManualOsPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha"><label for="rvtecManualOsReason">Justificativa *</label><textarea id="rvtecManualOsReason" rows="2" maxlength="300" placeholder="Informe por que não foi possível ler o QR Code"></textarea><div class="actions"><button class="primary" type="button" onclick="rvtecConfirmManualOsOpening()">VALIDAR E INICIAR ATENDIMENTO</button></div></div></div>
 <div id="rvtecApontamentosList"></div>
 </section>
 
@@ -1284,35 +1284,32 @@ function rvtecStartOsQrScan(){
  RVTECNative.scanMachineQr();
 }
 function rvtecBeginManualOsOpening(){
- window.rvtecOsQrScanPending=false;window.rvtecPendingOsOpening=null;
- $('rvtecManualOsPanel')?.classList.remove('hidden');
- const machine=$('orderMachine');if(machine)machine.disabled=false;
- const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Abertura manual selecionada. Escolha a máquina e valide sua senha pessoal.';
+ const panel=$('rvtecManualOsPanel');if(panel)panel.classList.remove('hidden');
+ const select=$('rvtecManualApMachine');
+ if(select)select.innerHTML='<option value="">Selecione a máquina</option>'+(db.machines||[]).map(m=>'<option value="'+esc(String(m.id))+'">'+esc(mname(m.id))+'</option>').join('');
+ const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Selecione a máquina e informe sua senha e a justificativa.';
 }
 async function rvtecConfirmManualOsOpening(){
- const machineId=$('orderMachine')?.value||'',password=$('rvtecManualOsPassword')?.value||'',reason=$('rvtecManualOsReason')?.value.trim()||'';
- if(!machineId)return alert('Selecione a máquina para a abertura manual.');
+ const machineId=$('rvtecManualApMachine')?.value||'',password=$('rvtecManualOsPassword')?.value||'',reason=$('rvtecManualOsReason')?.value.trim()||'';
+ if(!machineId)return alert('Selecione a máquina.');
  if(!password)return alert('Digite sua senha pessoal.');
  if(!reason)return alert('Informe por que não foi possível ler o QR Code.');
  if(!cloudUser?.email||!cloudUser?.uid)return alert('Sessão técnica não identificada. Entre novamente no RVTEC.');
  try{
-  const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Validando sua senha pessoal...';
   const firebaseUser=rvtecAuth.currentUser;
   if(!firebaseUser||firebaseUser.uid!==cloudUser.uid)throw new Error('Sessão Firebase divergente.');
   const credential=firebase.auth.EmailAuthProvider.credential(cloudUser.email,password);
   await firebaseUser.reauthenticateWithCredential(credential);
-  if(rvtecAuth.currentUser?.uid!==cloudUser.uid){window.rvtecPendingOsOpening=null;return alert('A autenticação não corresponde ao técnico conectado.');}
-  window.rvtecPendingOsOpening={method:'MANUAL',machineId:String(machineId),reason,authenticatedAt:new Date().toISOString()};
-  const machineSelect=$('orderMachine');if(machineSelect)machineSelect.disabled=true;
-  rvtecFillOrderArea();
+  if(rvtecAuth.currentUser?.uid!==cloudUser.uid)throw new Error('Autenticação divergente.');
+  const order=(db.orders||[]).find(o=>String(o.machine)===String(machineId)&&o.status!=='Concluída');
+  if(!order)throw new Error('Não existe OS aberta para esta máquina.');
+  rvtecOrderLog(order,'Identificação manual do técnico',`Senha pessoal validada. Justificativa: ${reason}`);
   if($('rvtecManualOsPassword'))$('rvtecManualOsPassword').value='';
-  if(status)status.textContent='Senha validada. Abertura manual liberada para '+mname(machineId)+'. Complete os dados para abrir a OS em Apontamentos.';
+  if($('rvtecManualOsReason'))$('rvtecManualOsReason').value='';
   $('rvtecManualOsPanel')?.classList.add('hidden');
- }catch(error){
-  window.rvtecPendingOsOpening=null;
-  const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Não foi possível validar a senha.';
-  alert('Senha não validada. Confira sua senha e tente novamente.');
- }
+  const status=$('rvtecOsOpeningStatus');if(status)status.textContent='OS #'+String(order.id).slice(-5)+' localizada por identificação manual.';
+  rvtecStartFromApontamento(order.id);
+ }catch(error){alert(error.message==='Não existe OS aberta para esta máquina.'?error.message:'Não foi possível validar a senha. Confira seus dados e tente novamente.');}
 }
 window.rvtecQrScanResult=function(value,error){
  if(error){window.rvtecOsQrScanPending=false;if(error!=='Leitura cancelada.')alert(error);return;}
