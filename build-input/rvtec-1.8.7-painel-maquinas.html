@@ -979,6 +979,7 @@ const RVTEC_DEFAULT_SETTINGS={appName:'Manutenção Industrial',schedule:'',shif
 const RVTEC_TAB_LABELS={inicio:'Início',painelMaquinas:'Painel de Máquinas',pecasFoto:'Peças por foto',estoque:'Estoque',paradas:'Paradas de Máquina',responsaveis:'Responsáveis',maquinas:'Máquinas',diagnosticos:'Diagnósticos',memoriaTecnica:'Memória Técnica',iaRvtec:'IA RVTEC',ordens:'Ordens',apontamentos:'Apontamentos',preventivas:'Preventivas',relatorios:'Relatórios',graficos:'Gráficos',};
 const RVTEC_ICON_OPTIONS=['⌂','📷','▦','⏱','👥','⚙️','🩺','📚','🤖','🧾','🛠️','📄','📊','☁️','🔧','💡','🏭','📈','🧰','🔍'];
 const RVTEC_DEFAULT_ICONS={inicio:'⌂',painelMaquinas:'▦',pecasFoto:'📷',estoque:'▦',paradas:'⏱',responsaveis:'👥',maquinas:'⚙️',diagnosticos:'🩺',memoriaTecnica:'📚',iaRvtec:'🤖',ordens:'🧾',apontamentos:'📝',preventivas:'🛠️',relatorios:'📄',graficos:'📊',diagnosticoNuvem:'☁️'};
+let rvtecSelectedMachineId=null,rvtecMachineGridScrollTop=0;
 rvtecAuth.onAuthStateChanged(async user=>{
  stopRvtecRealtimeSync();
  // Pré-visualização HTML: libera a interface sem autenticação/App Check nativo.
@@ -1251,7 +1252,6 @@ function rvtecRotateAttendanceMachineNumber(){
  rvtecRenderAttendanceMachineNumber();
 }
 
-let rvtecSelectedMachineId=null,rvtecMachineGridScrollTop=0;
 function rvtecMachineNumber(m){const raw=String(m.code||m.name||'').trim(),match=raw.match(/\d+/);return match?match[0]:(raw||'—');}
 function rvtecMachineDurationHours(start,end){const a=new Date(start).getTime(),b=new Date(end||Date.now()).getTime();return Number.isFinite(a)&&Number.isFinite(b)&&b>=a?(b-a)/3600000:0;}
 function rvtecMachineMetrics(id){
