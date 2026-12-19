@@ -650,7 +650,7 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
  <div><label for="orderSpecialty">Especialidade *</label><select id="orderSpecialty" onchange="rvtecUpdateOrderDefectSuggestions()"><option value="">Selecione a especialidade</option><option>Elétrica</option><option>Mecânica</option><option>Hidráulica</option><option>Melhoria</option><option>Pneumática</option></select></div>
  <div><label for="orderPriority">Prioridade *</label><select id="orderPriority"><option value="">Selecione a prioridade</option><option>Urgente</option><option>Prioridade</option><option>Não urgente</option></select></div>
 </div>
-<div style="margin-top:12px"><label for="orderDesc">Defeito / solicitação *</label><textarea id="orderDesc" list="rvtecOrderDefectSuggestions" rows="3" maxlength="1200" placeholder="Descreva o problema encontrado..."></textarea><datalist id="rvtecOrderDefectSuggestions"></datalist><div class="muted">Sugestões baseadas em OS anteriores desta mesma máquina. Confirme e ajuste conforme o defeito encontrado.</div></div>
+<div style="margin-top:12px"><label for="orderDesc">Defeito / solicitação *</label><textarea id="orderDesc" rows="3" maxlength="1200" placeholder="Descreva o problema encontrado..."></textarea><label for="rvtecOrderDefectSuggestion">Sugestões de defeitos anteriores</label><select id="rvtecOrderDefectSuggestion" onchange="rvtecApplyOrderDefectSuggestion(this.value)"><option value="">Nenhuma sugestão selecionada</option></select><div class="muted">Sugestões baseadas em OS anteriores desta mesma máquina. Confirme e ajuste conforme o defeito encontrado.</div></div>
 <div class="actions"><button class="primary" type="button" onclick="addOrder()">Criar OS</button></div></div>
 <div id="orderList"></div>
 </section>
@@ -1352,6 +1352,7 @@ window.rvtecQrScanResult=function(value,error){
   window.rvtecOsQrScanPending=false;
   const select=$('orderMachine');if(select){select.disabled=false;select.value=String(m.id);}
   if(typeof rvtecFillOrderArea==='function')rvtecFillOrderArea();
+  if(select)select.disabled=true;
   window.rvtecPendingOsOpening={method:'QR',machineId:String(m.id),scannedAt:new Date().toISOString()};
   const status=$('rvtecOsOpeningStatus');if(status)status.textContent='QR Code confirmado: '+m.name+'. Selecione especialidade, prioridade e descreva o defeito.';
   $('rvtecManualOsPanel')?.classList.add('hidden');
@@ -1786,12 +1787,15 @@ function rvtecFillOrderArea(){
 }
 function rvtecUpdateOrderDefectSuggestions(){
  const machineId=$('orderMachine')?.value||'',specialty=$('orderSpecialty')?.value||'';
- const list=$('rvtecOrderDefectSuggestions');if(!list)return;
+ const list=$('rvtecOrderDefectSuggestion');if(!list)return;
  const seen=new Set(),items=[];
  (db.orders||[]).filter(o=>String(o.machine)===String(machineId)&&(!specialty||String(o.specialty||o.area||'')===specialty))
  .sort((a,b)=>new Date(b.created||b.openedAt||0)-new Date(a.created||a.openedAt||0))
  .forEach(o=>{const value=String(o.desc||'').trim(),key=value.toLowerCase();if(value&&!seen.has(key)){seen.add(key);items.push(value);}});
- list.innerHTML=items.slice(0,8).map(value=>'<option value="'+esc(value)+'"></option>').join('');
+ list.innerHTML='<option value="">Nenhuma sugestão selecionada</option>'+items.slice(0,8).map(value=>'<option value="'+esc(value)+'">'+esc(value.slice(0,90))+'</option>').join('');
+}
+function rvtecApplyOrderDefectSuggestion(value){
+ const field=$('orderDesc');if(field&&value)field.value=value;
 }
 function addOrder(){
  const machine=Number($('orderMachine')?.value);
