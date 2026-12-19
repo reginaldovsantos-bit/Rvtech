@@ -73,7 +73,7 @@ jobs:
           from pathlib import Path
           p = Path("app/src/main/assets/index.html")
           html = p.read_text(encoding="utf-8")
-          scripts = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script\\s*>', html, re.S | re.I)
+          scripts = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script\s*>', html, re.S | re.I)
           if not scripts:
               raise SystemExit("Nenhum bloco JavaScript inline encontrado.")
           for i, script in enumerate(scripts):
