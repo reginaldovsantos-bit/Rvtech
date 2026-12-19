@@ -1,4 +1,5 @@
 name: RVTEC 1.8.7 - APK branch QR e cartões
+# Build isolado: painel da branch de teste + fonte Android original da main.
 
 on:
   push:
