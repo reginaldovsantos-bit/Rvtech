@@ -198,7 +198,7 @@ jobs:
           import re, subprocess, tempfile
           source=Path("build-input/rvtec-1.8.7-painel-maquinas.html").read_text()
           # Regex preserves literal HTML strings (for example </body>) inside JavaScript.
-          blocks=re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>",source,re.IGNORECASE)
+          blocks=re.findall(r"<script\b[^>]*>([\s\S]*?)</script\s*>",source,re.IGNORECASE)
           with tempfile.TemporaryDirectory() as d:
               for i, code in enumerate(blocks):
                   if not code.strip(): continue
