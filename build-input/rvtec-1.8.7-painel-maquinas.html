@@ -629,8 +629,23 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
  </div>
 </div>
 <div class="panel"><h3>Nova ordem de serviço</h3>
+<p class="muted">A abertura deve ser feita no local da máquina, por leitura do QR Code. Se houver falha, use a abertura manual com sua senha pessoal.</p>
+<div class="actions">
+ <button class="primary" type="button" onclick="rvtecStartOsQrScan()">LER QR CODE DA MÁQUINA</button>
+ <button class="secondary" type="button" onclick="rvtecBeginManualOsOpening()">ABERTURA MANUAL</button>
+</div>
+<div id="rvtecOsOpeningStatus" class="muted" role="status" aria-live="polite">Aguardando leitura do QR Code.</div>
+<div id="rvtecManualOsPanel" class="panel hidden" style="margin-top:12px">
+ <h3>Identificação manual</h3>
+ <p class="muted">Use somente quando a câmera não funcionar ou o QR Code estiver danificado. A senha será validada e não será armazenada.</p>
+ <label for="rvtecManualOsPassword">Sua senha pessoal *</label>
+ <input id="rvtecManualOsPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha">
+ <label for="rvtecManualOsReason">Motivo da abertura sem QR Code *</label>
+ <textarea id="rvtecManualOsReason" rows="2" maxlength="300" placeholder="Ex.: câmera sem funcionamento ou etiqueta QR danificada"></textarea>
+ <div class="actions"><button class="primary" type="button" onclick="rvtecConfirmManualOsOpening()">VALIDAR SENHA E LIBERAR ABERTURA</button></div>
+</div>
 <div class="formgrid">
- <div><label for="orderMachine">Máquina *</label><select id="orderMachine" onchange="rvtecFillOrderArea()"></select></div>
+ <div><label for="orderMachine">Máquina *</label><select id="orderMachine" disabled onchange="rvtecFillOrderArea()"></select></div>
  <div><label for="orderArea">Área / setor</label><input id="orderArea" type="text" maxlength="100" placeholder="Área da máquina"></div>
  <div><label for="orderSpecialty">Especialidade *</label><select id="orderSpecialty"><option value="">Selecione a especialidade</option><option>Elétrica</option><option>Mecânica</option><option>Hidráulica</option><option>Melhoria</option><option>Pneumática</option></select></div>
  <div><label for="orderPriority">Prioridade *</label><select id="orderPriority"><option value="">Selecione a prioridade</option><option>Urgente</option><option>Prioridade</option><option>Não urgente</option></select></div>
@@ -1287,7 +1302,59 @@ function rvtecGenerateMachineQr(machineId){
 }
 function rvtecPrintMachineQr(){const box=$('rvtecMachineQrResult');if(!box)return;const img=box.querySelector('img');if(!img)return;const w=window.open('','_blank');if(!w)return alert('Permita abrir uma janela para imprimir o QR Code.');w.document.write('<html><head><title>QR Code RVTEC</title></head><body style="font-family:Arial;text-align:center;padding:24px"><h2>'+esc((db.machines||[]).find(x=>String(x.id)===String(rvtecSelectedMachineId))?.name||'Máquina')+'</h2><img src="'+img.src+'" style="width:320px;height:320px"></body></html>');w.document.close();w.focus();w.print();}
 function rvtecScanMachineQr(){if(!window.RVTECNative||!RVTECNative.scanMachineQr)return alert('Leitura de QR Code disponível somente no aplicativo Android.');RVTECNative.scanMachineQr();}
-window.rvtecQrScanResult=function(value,error){if(error){if(error!=='Leitura cancelada.')alert(error);return;}const parts=String(value||'').split('|');if(parts.length!==3||parts[0]!=='RVTEC'||parts[1]!=='MACHINE'){alert('Este QR Code não pertence a uma máquina RVTEC.');return;}const m=(db.machines||[]).find(x=>String(x.id)===String(parts[2]));if(!m){alert('Máquina do QR Code não encontrada neste cadastro.');return;}rvtecOpenMachineDetails(m.id);};
+window.rvtecOsQrScanPending=false;
+window.rvtecPendingOsOpening=null;
+function rvtecStartOsQrScan(){
+ window.rvtecPendingOsOpening=null;window.rvtecOsQrScanPending=true;
+ const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Aponte a câmera para o QR Code fixado na máquina.';
+ if(!window.RVTECNative||typeof RVTECNative.scanMachineQr!=='function'){window.rvtecOsQrScanPending=false;alert('Leitura de QR Code disponível somente no aplicativo Android.');return;}
+ RVTECNative.scanMachineQr();
+}
+function rvtecBeginManualOsOpening(){
+ window.rvtecOsQrScanPending=false;window.rvtecPendingOsOpening=null;
+ $('rvtecManualOsPanel')?.classList.remove('hidden');
+ const machine=$('orderMachine');if(machine)machine.disabled=false;
+ const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Abertura manual selecionada. Escolha a máquina e valide sua senha pessoal.';
+}
+async function rvtecConfirmManualOsOpening(){
+ const machineId=$('orderMachine')?.value||'',password=$('rvtecManualOsPassword')?.value||'',reason=$('rvtecManualOsReason')?.value.trim()||'';
+ if(!machineId)return alert('Selecione a máquina para a abertura manual.');
+ if(!password)return alert('Digite sua senha pessoal.');
+ if(!reason)return alert('Informe por que não foi possível ler o QR Code.');
+ if(!cloudUser?.email||!cloudUser?.uid)return alert('Sessão técnica não identificada. Entre novamente no RVTEC.');
+ try{
+  const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Validando sua senha pessoal...';
+  const credential=await rvtecAuth.signInWithEmailAndPassword(cloudUser.email,password);
+  if(!credential?.user?.uid||credential.user.uid!==cloudUser.uid){window.rvtecPendingOsOpening=null;return alert('A autenticação não corresponde ao técnico conectado.');}
+  window.rvtecPendingOsOpening={method:'MANUAL',machineId:String(machineId),reason,authenticatedAt:new Date().toISOString()};
+  if($('rvtecManualOsPassword'))$('rvtecManualOsPassword').value='';
+  if(status)status.textContent='Senha validada. Abertura manual liberada para '+mname(machineId)+'.';
+  $('rvtecManualOsPanel')?.classList.add('hidden');
+ }catch(error){
+  window.rvtecPendingOsOpening=null;
+  const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Não foi possível validar a senha.';
+  alert('Senha não validada. Confira sua senha e tente novamente.');
+ }
+}
+window.rvtecQrScanResult=function(value,error){
+ if(error){window.rvtecOsQrScanPending=false;if(error!=='Leitura cancelada.')alert(error);return;}
+ const parts=String(value||'').split('|');
+ if(parts.length!==3||parts[0]!=='RVTEC'||parts[1]!=='MACHINE'){window.rvtecOsQrScanPending=false;alert('Este QR Code não pertence a uma máquina RVTEC.');return;}
+ const m=(db.machines||[]).find(x=>String(x.id)===String(parts[2]));
+ if(!m){window.rvtecOsQrScanPending=false;alert('Máquina do QR Code não encontrada neste cadastro.');return;}
+ if(window.rvtecOsQrScanPending){
+  window.rvtecOsQrScanPending=false;
+  const select=$('orderMachine');if(select){select.disabled=false;select.value=String(m.id);}
+  if(typeof rvtecFillOrderArea==='function')rvtecFillOrderArea();
+  window.rvtecPendingOsOpening={method:'QR',machineId:String(m.id),scannedAt:new Date().toISOString()};
+  const status=$('rvtecOsOpeningStatus');if(status)status.textContent='QR Code confirmado: '+m.name+'. Selecione especialidade, prioridade e descreva o defeito.';
+  $('rvtecManualOsPanel')?.classList.add('hidden');
+  $('orderSpecialty')?.focus();
+  document.getElementById('ordens')?.scrollIntoView({behavior:'smooth',block:'start'});
+  return;
+ }
+ rvtecOpenMachineDetails(m.id);
+};
 
 function rvtecOpenMachineDetails(id){rvtecMachineGridScrollTop=window.scrollY||document.documentElement.scrollTop||0;rvtecSelectedMachineId=id;render();$('rvtecMachineDetail')?.scrollIntoView({behavior:'smooth',block:'start'});}
 function rvtecBackToMachineGrid(){rvtecSelectedMachineId=null;render();window.scrollTo({top:rvtecMachineGridScrollTop,behavior:'auto'});}
@@ -1713,6 +1780,9 @@ function addOrder(){
  const m=(db.machines||[]).find(x=>String(x.id)===String(machine));
  const area=$('orderArea')?.value.trim()||m?.sector||'Não definida';
  if(!machine||!m)return alert('Selecione uma máquina cadastrada.');
+ const proof=window.rvtecPendingOsOpening;
+ if(!proof||String(proof.machineId)!==String(machine))return alert('Para abrir a OS, leia o QR Code da máquina ou conclua a validação da abertura manual.');
+ if(!cloudUser||!userProfile||!canEditData())return alert('Faça login com seu usuário técnico autorizado antes de abrir a OS.');
  if(!desc)return alert('Descreva o defeito ou a solicitação.');
  if(!specialty)return alert('Selecione a especialidade da OS.');
  if(!priority)return alert('Selecione a prioridade da OS.');
@@ -1724,12 +1794,18 @@ function addOrder(){
  const now=new Date().toISOString();
  const o={
   id:Date.now(),machine,specialty,priority,requester:userProfile?.name||cloudUser?.email||'Técnico',
+  openedByUid:cloudUser?.uid||null,openedByName:userProfile?.name||cloudUser?.displayName||cloudUser?.email||'Técnico',
+  openedByEmail:cloudUser?.email||null,openedAt:now,openingShift:rvtecShiftAt(now),
+  openingMethod:proof.method,openingReason:proof.reason||'',
+  qrScannedAt:proof.method==='QR'?(proof.scannedAt||now):null,
   area,desc,status:'Aberta',created:now,shift:rvtecShiftAt(now),escalationMinutes:15,
   acknowledgedAt:null,assignee:null,startedAt:null,finished:null,diagnosis:'',parts:'',workDone:'',
   stopId:activeStop?.id||null,history:[]
  };
- rvtecOrderLog(o,'OS criada',activeStop?'Vinculada à parada já aberta.':'Ordem criada.');
+ rvtecOrderLog(o,proof.method==='QR'?'OS aberta por QR Code':'OS aberta sem QR Code',
+  proof.method==='QR'?'Leitura da etiqueta da máquina confirmada.':('Abertura manual autenticada. Motivo: '+(proof.reason||'Não informado')));
  db.orders.unshift(o);
+ window.rvtecPendingOsOpening=null;
  save();
  // Atualiza imediatamente o cartão de status da máquina vinculada à nova OS.
  if(typeof rvtecRenderUnifiedMachineStates==='function')rvtecRenderUnifiedMachineStates();
@@ -1738,6 +1814,11 @@ function addOrder(){
  if($('orderArea'))$('orderArea').value='';
  if($('orderSpecialty'))$('orderSpecialty').value='';
  if($('orderPriority'))$('orderPriority').value='';
+ if($('orderMachine')){$('orderMachine').value='';$('orderMachine').disabled=true;}
+ if($('rvtecManualOsPassword'))$('rvtecManualOsPassword').value='';
+ if($('rvtecManualOsReason'))$('rvtecManualOsReason').value='';
+ $('rvtecManualOsPanel')?.classList.add('hidden');
+ if($('rvtecOsOpeningStatus'))$('rvtecOsOpeningStatus').textContent='OS aberta. Para outra OS, faça uma nova leitura do QR Code.';
  rvtecRenderOrders();
  rvtecRenderApontamentos();
  alert('OS criada. O início e o encerramento do serviço são feitos em Apontamentos.');
@@ -1868,7 +1949,7 @@ function rvtecRenderOrders(){
   return `<div class="item rvtec-os-compact" id="rvtec-os-${esc(String(o.id))}">
    <div style="flex:1;min-width:0">
     <h3>OS #${esc(String(o.id).slice(-5))} — ${esc(mname(o.machine))}</h3>
-    <div class="muted"><strong>Especialidade:</strong> ${esc(specialty)} • <strong>Prioridade:</strong> ${esc(priority)}<br><strong>Abertura:</strong> ${esc(openedAt)}</div>
+    <div class="muted"><strong>Especialidade:</strong> ${esc(specialty)} • <strong>Prioridade:</strong> ${esc(priority)}<br><strong>Abertura:</strong> ${esc(openedAt)}<br><strong>Responsável pela abertura:</strong> ${esc(o.openedByName||o.requester||'Não identificado')}<br><strong>Origem:</strong> ${o.openingMethod==='MANUAL'?'ABERTA SEM QR CODE':'QR CODE'}</div>
    </div>
    <div style="text-align:right"><span class="tag ${statusClass}">${esc(status)}</span></div>
   </div>`;
