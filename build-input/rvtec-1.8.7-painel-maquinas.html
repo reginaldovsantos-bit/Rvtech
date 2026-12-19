@@ -647,10 +647,10 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 <div class="formgrid">
  <div><label for="orderMachine">Máquina *</label><select id="orderMachine" disabled onchange="rvtecFillOrderArea()"></select></div>
  <div><label for="orderArea">Área / setor</label><input id="orderArea" type="text" maxlength="100" placeholder="Área da máquina"></div>
- <div><label for="orderSpecialty">Especialidade *</label><select id="orderSpecialty"><option value="">Selecione a especialidade</option><option>Elétrica</option><option>Mecânica</option><option>Hidráulica</option><option>Melhoria</option><option>Pneumática</option></select></div>
+ <div><label for="orderSpecialty">Especialidade *</label><select id="orderSpecialty" onchange="rvtecUpdateOrderDefectSuggestions()"><option value="">Selecione a especialidade</option><option>Elétrica</option><option>Mecânica</option><option>Hidráulica</option><option>Melhoria</option><option>Pneumática</option></select></div>
  <div><label for="orderPriority">Prioridade *</label><select id="orderPriority"><option value="">Selecione a prioridade</option><option>Urgente</option><option>Prioridade</option><option>Não urgente</option></select></div>
 </div>
-<div style="margin-top:12px"><label for="orderDesc">Defeito / solicitação *</label><textarea id="orderDesc" rows="3" maxlength="1200" placeholder="Descreva o problema encontrado..."></textarea></div>
+<div style="margin-top:12px"><label for="orderDesc">Defeito / solicitação *</label><textarea id="orderDesc" list="rvtecOrderDefectSuggestions" rows="3" maxlength="1200" placeholder="Descreva o problema encontrado..."></textarea><datalist id="rvtecOrderDefectSuggestions"></datalist><div class="muted">Sugestões baseadas em OS anteriores desta mesma máquina. Confirme e ajuste conforme o defeito encontrado.</div></div>
 <div class="actions"><button class="primary" type="button" onclick="addOrder()">Criar OS</button></div></div>
 <div id="orderList"></div>
 </section>
@@ -705,6 +705,7 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 <div><label for="mSector">Setor</label><input id="mSector" placeholder="Ex.: Extrusão"></div>
 <div><label for="mCode">Patrimônio / código</label><input id="mCode" placeholder="Opcional"></div>
 <div><label for="mOwner">Responsável</label><input id="mOwner" placeholder="Nome do responsável"></div>
+<div><label for="mDefaultSpecialty">Especialidade padrão da máquina</label><select id="mDefaultSpecialty"><option value="">Não definir automaticamente</option><option>Elétrica</option><option>Mecânica</option><option>Hidráulica</option><option>Pneumática</option><option>Melhoria</option></select></div>
 <div><label for="mKgH">Produção / peso (kg/h)</label><input id="mKgH" type="number" min="0" step="0.1" placeholder="Ex.: 250"></div>
 <div><label for="mHoursDay">Horas programadas por dia *</label><input id="mHoursDay" type="number" min="1" max="24" step="0.5" value="24"></div></div>
 <div class="actions"><button class="primary" onclick="addMachine()">Salvar máquina</button></div></div>
@@ -1087,9 +1088,9 @@ function machineOptions(id){let opts=db.machines.map(m=>`<option value="${m.id}"
 function toLocalInput(value){if(!value)return '';let d=new Date(value);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 function editMachine(id){editingMachineId=id;render()}
 function cancelMachineEdit(){editingMachineId=null;render()}
-function saveMachineEdit(id){let m=db.machines.find(x=>x.id===id);if(!m)return;let name=$('editMName').value.trim(),hours=Number($('editMHours').value);if(!name)return alert('Informe o nome da máquina.');if(!hours||hours<1||hours>24)return alert('Informe as horas programadas por dia (de 1 a 24).');m.name=name;m.sector=$('editMSector').value.trim();m.code=$('editMCode').value.trim();m.owner=$('editMOwner').value.trim();m.kgH=Math.max(0,Number($('editMKgH').value)||0);m.hoursDay=hours;editingMachineId=null;save()}
+function saveMachineEdit(id){let m=db.machines.find(x=>x.id===id);if(!m)return;let name=$('editMName').value.trim(),hours=Number($('editMHours').value);if(!name)return alert('Informe o nome da máquina.');if(!hours||hours<1||hours>24)return alert('Informe as horas programadas por dia (de 1 a 24).');m.name=name;m.sector=$('editMSector').value.trim();m.code=$('editMCode').value.trim();m.owner=$('editMOwner').value.trim();m.defaultSpecialty=$('editMDefaultSpecialty')?.value||'';m.kgH=Math.max(0,Number($('editMKgH').value)||0);m.hoursDay=hours;editingMachineId=null;save()}
 function deleteMachine(id){let m=db.machines.find(x=>x.id===id);if(!m)return;if(!confirm(`Excluir a máquina ${m.name}? O histórico de paradas, ordens e diagnósticos será preservado.`))return;db.machines=db.machines.filter(x=>x.id!==id);save()}
-function addMachine(){let name=$('mName').value.trim(),hours=Number($('mHoursDay').value);if(!name)return alert('Informe o nome da máquina.');if(!hours||hours<1||hours>24)return alert('Informe as horas programadas por dia (de 1 a 24).');db.machines.push({id:Date.now(),name,sector:$('mSector').value,code:$('mCode').value,owner:$('mOwner').value,kgH:Math.max(0,Number($('mKgH').value)||0),hoursDay:hours});['mName','mSector','mCode','mOwner','mKgH'].forEach(x=>$(x).value='');$('mHoursDay').value='24';save()}
+function addMachine(){let name=$('mName').value.trim(),hours=Number($('mHoursDay').value);if(!name)return alert('Informe o nome da máquina.');if(!hours||hours<1||hours>24)return alert('Informe as horas programadas por dia (de 1 a 24).');db.machines.push({id:Date.now(),name,sector:$('mSector').value,code:$('mCode').value,owner:$('mOwner').value,defaultSpecialty:$('mDefaultSpecialty')?.value||'',kgH:Math.max(0,Number($('mKgH').value)||0),hoursDay:hours});['mName','mSector','mCode','mOwner','mKgH'].forEach(x=>$(x).value='');$('mHoursDay').value='24';if($('mDefaultSpecialty'))$('mDefaultSpecialty').value='';save()}
 function shiftFor(value){let d=new Date(value),mins=d.getHours()*60+d.getMinutes();if(mins>=390&&mins<870)return '1º turno (06:30–14:30)';if(mins>=870&&mins<1350)return '2º turno (14:30–22:30)';return '3º turno (22:30–06:30)'}
 function rvtecRenderMachineStopAlert(){
  const open=rvtecRedStoppedMachines();
@@ -1324,9 +1325,14 @@ async function rvtecConfirmManualOsOpening(){
  if(!cloudUser?.email||!cloudUser?.uid)return alert('Sessão técnica não identificada. Entre novamente no RVTEC.');
  try{
   const status=$('rvtecOsOpeningStatus');if(status)status.textContent='Validando sua senha pessoal...';
-  const credential=await rvtecAuth.signInWithEmailAndPassword(cloudUser.email,password);
-  if(!credential?.user?.uid||credential.user.uid!==cloudUser.uid){window.rvtecPendingOsOpening=null;return alert('A autenticação não corresponde ao técnico conectado.');}
+  const firebaseUser=rvtecAuth.currentUser;
+  if(!firebaseUser||firebaseUser.uid!==cloudUser.uid)throw new Error('Sessão Firebase divergente.');
+  const credential=firebase.auth.EmailAuthProvider.credential(cloudUser.email,password);
+  await firebaseUser.reauthenticateWithCredential(credential);
+  if(rvtecAuth.currentUser?.uid!==cloudUser.uid){window.rvtecPendingOsOpening=null;return alert('A autenticação não corresponde ao técnico conectado.');}
   window.rvtecPendingOsOpening={method:'MANUAL',machineId:String(machineId),reason,authenticatedAt:new Date().toISOString()};
+  const machineSelect=$('orderMachine');if(machineSelect)machineSelect.disabled=true;
+  rvtecFillOrderArea();
   if($('rvtecManualOsPassword'))$('rvtecManualOsPassword').value='';
   if(status)status.textContent='Senha validada. Abertura manual liberada para '+mname(machineId)+'.';
   $('rvtecManualOsPanel')?.classList.add('hidden');
@@ -1471,7 +1477,7 @@ applyRvtecSettings();renderSettings();
 if(typeof rvtecFillOrderArea==='function')rvtecFillOrderArea();
 ['stopOwner','prevOwner','diagOwner'].forEach(staffOptions);
 $('staffList').innerHTML=db.staff.length?db.staff.map(x=>editingStaffId===x.id?`<div class="item"><div style="flex:1"><label>Nome do responsável</label><input id="editStaffName" value="${esc(x.name)}"><label>Função / cargo técnico</label><input id="editStaffRole" value="${esc(x.role)}"><label>Turno</label><select id="editStaffShift"><option value="1º turno" ${x.shift==='1º turno'?'selected':''}>1º turno (06:30–14:30)</option><option value="2º turno" ${x.shift==='2º turno'?'selected':''}>2º turno (14:30–22:30)</option><option value="3º turno" ${x.shift==='3º turno'?'selected':''}>3º turno (22:30–06:30)</option><option value="ADM" ${x.shift==='ADM'?'selected':''}>ADM (06:30–18:30)</option></select><label>WhatsApp</label><input id="editStaffWhatsapp" value="${esc(x.whatsapp||'')}"><label>E-mail</label><input id="editStaffEmail" value="${esc(x.email||'')}"><label>SMS</label><input id="editStaffSms" value="${esc(x.sms||'')}"><label>Telefone</label><input id="editStaffPhone" value="${esc(x.phone||'')}"><div class="actions"><label><input type="checkbox" id="editStaffChannelWhatsApp" ${x.channels?.whatsapp!==false?'checked':''}> WhatsApp</label><label><input type="checkbox" id="editStaffChannelEmail" ${x.channels?.email!==false?'checked':''}> E-mail</label><label><input type="checkbox" id="editStaffChannelSms" ${x.channels?.sms?'checked':''}> SMS</label><label><input type="checkbox" id="editStaffChannelPhone" ${x.channels?.phone?'checked':''}> Ligação</label></div><div class="actions"><button class="primary" onclick="saveStaffEdit(${x.id})">Salvar alterações</button><button class="secondary" onclick="cancelStaffEdit()">Cancelar</button></div></div></div>`:`<div class="item"><div><h3>${esc(x.name)}</h3><div class="muted">${esc(x.role)} • ${esc(x.shift||'Turno não definido')}</div></div><div class="actions"><button class="secondary" onclick="editStaff(${x.id})">Editar</button><button class="secondary" onclick="deleteStaff(${x.id})">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhum responsável cadastrado.</div>';
-$('machineList').innerHTML=db.machines.length?db.machines.map(m=>{let machineState=rvtecMachineState(m.id);return editingMachineId===m.id?`<div class="item"><div style="flex:1"><h3>Editar máquina</h3><label>Nome / identificação *</label><input id="editMName" value="${esc(m.name)}"><label>Setor</label><input id="editMSector" value="${esc(m.sector||'')}"><label>Patrimônio / código</label><input id="editMCode" value="${esc(m.code||'')}"><label>Responsável</label><input id="editMOwner" value="${esc(m.owner||'')}"><label>Produção / peso (kg/h)</label><input id="editMKgH" type="number" min="0" step="0.1" value="${Number(m.kgH||0)||''}"><label>Horas programadas por dia *</label><input id="editMHours" type="number" min="1" max="24" step="0.5" value="${Number(m.hoursDay||24)}"><div class="actions"><button class="primary" onclick="saveMachineEdit(${m.id})">Salvar alterações</button><button class="secondary" onclick="cancelMachineEdit()">Cancelar</button></div></div></div>`:`<div class="rvtec-machine-row"><div class="rvtec-machine-row-main"><strong>${esc(m.name)}</strong><span class="rvtec-machine-state rvtec-state-${machineState.key}">${machineState.label}</span></div><div class="rvtec-machine-row-meta">${esc(m.sector||'Sem setor')} • ${esc(m.code||'Sem código')}</div><div class="rvtec-machine-row-actions"><button class="secondary" onclick="editMachine(${m.id})">Editar</button><button class="secondary" onclick="deleteMachine(${m.id})">Excluir</button></div></div>`}).join(''):'<div class="empty">Nenhuma máquina cadastrada.</div>';
+$('machineList').innerHTML=db.machines.length?db.machines.map(m=>{let machineState=rvtecMachineState(m.id);return editingMachineId===m.id?`<div class="item"><div style="flex:1"><h3>Editar máquina</h3><label>Nome / identificação *</label><input id="editMName" value="${esc(m.name)}"><label>Setor</label><input id="editMSector" value="${esc(m.sector||'')}"><label>Patrimônio / código</label><input id="editMCode" value="${esc(m.code||'')}"><label>Responsável</label><input id="editMOwner" value="${esc(m.owner||'')}"><label>Especialidade padrão da máquina</label><select id="editMDefaultSpecialty"><option value="" ${!m.defaultSpecialty?'selected':''}>Não definir automaticamente</option><option ${m.defaultSpecialty==='Elétrica'?'selected':''}>Elétrica</option><option ${m.defaultSpecialty==='Mecânica'?'selected':''}>Mecânica</option><option ${m.defaultSpecialty==='Hidráulica'?'selected':''}>Hidráulica</option><option ${m.defaultSpecialty==='Pneumática'?'selected':''}>Pneumática</option><option ${m.defaultSpecialty==='Melhoria'?'selected':''}>Melhoria</option></select><label>Produção / peso (kg/h)</label><input id="editMKgH" type="number" min="0" step="0.1" value="${Number(m.kgH||0)||''}"><label>Horas programadas por dia *</label><input id="editMHours" type="number" min="1" max="24" step="0.5" value="${Number(m.hoursDay||24)}"><div class="actions"><button class="primary" onclick="saveMachineEdit(${m.id})">Salvar alterações</button><button class="secondary" onclick="cancelMachineEdit()">Cancelar</button></div></div></div>`:`<div class="rvtec-machine-row"><div class="rvtec-machine-row-main"><strong>${esc(m.name)}</strong><span class="rvtec-machine-state rvtec-state-${machineState.key}">${machineState.label}</span></div><div class="rvtec-machine-row-meta">${esc(m.sector||'Sem setor')} • ${esc(m.code||'Sem código')}</div><div class="rvtec-machine-row-actions"><button class="secondary" onclick="editMachine(${m.id})">Editar</button><button class="secondary" onclick="deleteMachine(${m.id})">Excluir</button></div></div>`}).join(''):'<div class="empty">Nenhuma máquina cadastrada.</div>';
 rvtecRenderMachineOverview();
 rvtecRenderPanelMachineTable();
 if(typeof rvtecRenderDashboardMaintenance==='function')rvtecRenderDashboardMaintenance();
@@ -1769,8 +1775,23 @@ function rvtecNotifyOrder(o,kind){
 function rvtecFillOrderArea(){
  const machineId=$('orderMachine')?.value;
  const machine=(db.machines||[]).find(x=>String(x.id)===String(machineId));
- const areaField=$('orderArea');
- if(areaField&&machine)areaField.value=machine.sector||'';
+ if(!machine)return;
+ const areaField=$('orderArea'),specialtyField=$('orderSpecialty'),priorityField=$('orderPriority');
+ if(areaField)areaField.value=machine.sector||'';
+ const allowed=['Elétrica','Mecânica','Hidráulica','Pneumática','Melhoria'];
+ const suggested=allowed.includes(machine.defaultSpecialty)?machine.defaultSpecialty:(allowed.includes(machine.sector)?machine.sector:'');
+ if(specialtyField&&suggested&&!specialtyField.value)specialtyField.value=suggested;
+ if(priorityField&&!priorityField.value)priorityField.value='Não urgente';
+ rvtecUpdateOrderDefectSuggestions();
+}
+function rvtecUpdateOrderDefectSuggestions(){
+ const machineId=$('orderMachine')?.value||'',specialty=$('orderSpecialty')?.value||'';
+ const list=$('rvtecOrderDefectSuggestions');if(!list)return;
+ const seen=new Set(),items=[];
+ (db.orders||[]).filter(o=>String(o.machine)===String(machineId)&&(!specialty||String(o.specialty||o.area||'')===specialty))
+ .sort((a,b)=>new Date(b.created||b.openedAt||0)-new Date(a.created||a.openedAt||0))
+ .forEach(o=>{const value=String(o.desc||'').trim(),key=value.toLowerCase();if(value&&!seen.has(key)){seen.add(key);items.push(value);}});
+ list.innerHTML=items.slice(0,8).map(value=>'<option value="'+esc(value)+'"></option>').join('');
 }
 function addOrder(){
  const machine=Number($('orderMachine')?.value);
@@ -1786,6 +1807,8 @@ function addOrder(){
  if(!desc)return alert('Descreva o defeito ou a solicitação.');
  if(!specialty)return alert('Selecione a especialidade da OS.');
  if(!priority)return alert('Selecione a prioridade da OS.');
+ const activeOrder=(db.orders||[]).find(x=>String(x.machine)===String(machine)&&x.status!=='Concluída');
+ if(activeOrder)return alert('Esta máquina já possui uma OS aberta (#'+String(activeOrder.id).slice(-5)+'). Consulte a OS existente antes de abrir outra.');
  const activeStop=(db.stops||[]).find(x=>String(x.machine)===String(machine)&&!x.end);
  if(activeStop){
   const linked=(db.orders||[]).find(x=>String(x.stopId)===String(activeStop.id)&&x.status!=='Concluída');
