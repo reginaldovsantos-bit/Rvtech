@@ -53,6 +53,26 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Fonte Android original identificada."
 
+      - name: Restaurar ponte Android do QR Code e validar scanner
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/fix_rvtec_187_native_bridge_visibility.py "$PROJECT_DIR/fix_native_bridge.py"
+          cd "$PROJECT_DIR"
+          python3 fix_native_bridge.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("app/src/main/java/com/rvtec/manutencao/MainActivity.java")
+          s=p.read_text(encoding="utf-8")
+          if "webView.addJavascriptInterface(new NativeBridge(), \"RVTECNative\")" not in s:
+              raise SystemExit("Ponte RVTECNative não registrada.")
+          m=re.search(r"@JavascriptInterface\\s+public\\s+void\\s+scanMachineQr\\s*\\(", s)
+          if not m:
+              raise SystemExit("Scanner nativo scanMachineQr não encontrado/anotado. APK não será publicado.")
+          print("OK: ponte RVTECNative pública e scanMachineQr exposto ao JavaScript.")
+          PY
+
       - name: Integrar painel da branch na fonte Android
         shell: bash
         run: |
