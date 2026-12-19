@@ -591,14 +591,12 @@ nav button.rvtec-machine-stopped{animation:none!important;border:2px solid #b91c
 </section>
 
 <section id="paradas" class="tab hidden">
-<h2>Controle de paradas</h2><div class="panel"><h3>Registrar parada</h3><div class="formgrid">
-<div><label>Máquina *</label><select id="stopMachine"></select></div>
-<div><label>Data e hora de início</label><input id="stopStart" type="datetime-local"></div>
-<div><label>Causa *</label><input id="stopCause" placeholder="Ex.: Falha no inversor"></div>
-<div><label>Responsável</label><select id="stopOwner"><option value="">Selecione um responsável</option></select></div></div>
-<label>Observações</label><textarea id="stopNotes" placeholder="Informações adicionais..."></textarea><label>Ação corretiva</label><textarea id="stopSolution" placeholder="Descreva o serviço realizado para resolver a parada..."></textarea>
-<div class="actions"><button class="primary" onclick="addStop()">Registrar parada</button></div></div>
-<div class="panel"><h3>Lista para WhatsApp</h3><p class="muted">Gera uma mensagem com as paradas e seus horários para compartilhar no grupo.</p><div class="actions"><button class="whatsapp" onclick="shareStopsWhatsApp()">WhatsApp — compartilhar lista</button></div></div><div id="stopList"></div>
+<h2>Paradas de máquinas</h2>
+<div class="panel">
+ <p class="muted">Consulta automática das máquinas com OS ativa. A abertura e a liberação são controladas pelo fluxo de Ordens e Apontamentos.</p>
+ <div class="actions"><button class="whatsapp" type="button" onclick="shareStopsWhatsApp()">ENVIAR LISTA PELO WHATSAPP</button></div>
+</div>
+<div id="stopList"></div>
 </section>
 
 <section id="ordens" class="tab hidden">
@@ -1115,23 +1113,37 @@ function shareSingleStop(id){
   ].filter(Boolean);
   window.location.assign('https://wa.me/?text='+encodeURIComponent(lines.join('\n')));
 }
+function rvtecActiveStopOrders(){
+ return (db.orders||[]).filter(o=>typeof rvtecOrderIsActive==='function'?rvtecOrderIsActive(o):!!o&&!['Concluída','Cancelada','Concluido','Cancelado'].includes(String(o.status||'').trim()))
+  .sort((a,b)=>new Date(a.openedAt||a.created||0)-new Date(b.openedAt||b.created||0));
+}
+function rvtecRenderStopsSummary(){
+ const host=$('stopList');if(!host)return;
+ const orders=rvtecActiveStopOrders();
+ if(!orders.length){host.innerHTML='<div class="empty">Nenhuma máquina com OS ativa no momento.</div>';return;}
+ host.innerHTML=orders.map(o=>{
+  const opened=o.openedAt||o.created||o.createdAt||'';
+  const date=opened&&!Number.isNaN(new Date(opened).getTime())?new Date(opened).toLocaleString('pt-BR'):'Horário não informado';
+  const status=typeof rvtecOrderIsAccepted==='function'&&rvtecOrderIsAccepted(o)?'EM ATENDIMENTO':'AGUARDANDO TÉCNICO';
+  return `<div class="item"><div style="flex:1;min-width:0"><h3>${esc(mname(o.machine))}</h3><div class="muted">OS #${esc(String(o.id).slice(-5))}<br>Especialidade: ${esc(o.specialty||o.area||'Não definida')}<br>Aberta em: ${esc(date)}</div></div><span class="tag ${status==='EM ATENDIMENTO'?'active':'open'}">${status}</span></div>`;
+ }).join('');
+}
 function shareStopsWhatsApp(){
-  if(!db.stops.length)return alert('Ainda não há paradas registradas.');
-  let lines=[];
-  db.stops.forEach((s,i)=>{
-    let startDate=new Date(s.start);
-    if(i)lines.push('');
-    lines.push(s.shift?`*${s.shift.toUpperCase()} — PARADA DE MÁQUINA*`:'*PARADA DE MÁQUINA*');
-    lines.push(`Máquina: ${mname(s.machine)}`);
-    if(s.owner?.trim())lines.push(`Técnico: ${s.owner.trim()}`);
-    lines.push(`Data: ${startDate.toLocaleDateString('pt-BR')}`);
-    lines.push(`Início: ${startDate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`);
-    if(s.end)lines.push(`Fim: ${new Date(s.end).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`);
-    if(s.end)lines.push(`Tempo total: ${duration(s)}`);
-    if(s.cause?.trim())lines.push(`Causa: ${s.cause.trim()}`);
-    if(s.solution?.trim())lines.push(`Ação corretiva: ${s.solution.trim()}`);
-  });
-  window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank');
+ const orders=rvtecActiveStopOrders();
+ if(!orders.length)return alert('Nenhuma máquina com OS ativa para compartilhar.');
+ const lines=['*RVTEC — MÁQUINAS PARADAS*',''];
+ orders.forEach((o,i)=>{
+  const opened=o.openedAt||o.created||o.createdAt||'';
+  const date=opened&&!Number.isNaN(new Date(opened).getTime())?new Date(opened).toLocaleString('pt-BR'):'Horário não informado';
+  const status=typeof rvtecOrderIsAccepted==='function'&&rvtecOrderIsAccepted(o)?'EM ATENDIMENTO':'AGUARDANDO TÉCNICO';
+  if(i)lines.push('');
+  lines.push(`*Máquina: ${mname(o.machine)}*`);
+  lines.push(`OS: #${String(o.id).slice(-5)}`);
+  lines.push(`Status: ${status}`);
+  lines.push(`Especialidade: ${o.specialty||o.area||'Não definida'}`);
+  lines.push(`Abertura: ${date}`);
+ });
+ window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank');
 }
 function finishStop(id){let s=db.stops.find(x=>x.id===id);if(!s||s.end)return; if(!confirm('Confirma que a máquina foi testada e está liberada para operação? Ao confirmar, a sinalização ficará VERDE.'))return;s.end= new Date().toISOString();s.status='Finalizada';s.machineReleased=true;s.releasedBy=userProfile?.name||cloudUser?.email||'Técnico';s.releasedAt=s.end;save()}
 function removeStop(id){let s=db.stops.find(x=>x.id===id);if(!s)return;let reason=prompt('Informe o motivo da remoção desta parada:');if(reason===null)return;if(!reason.trim())return alert('Informe o motivo para continuar.');if(!confirm(`Remover o registro da parada de ${mname(s.machine)}? Esta ação não poderá ser desfeita.`))return;db.stopDeletions.unshift({id:Date.now(),stopId:s.id,machine:mname(s.machine),cause:s.cause,reason:reason.trim(),removedAt:new Date().toISOString(),removedBy:cloudUser?.email||'Usuário local'});db.stops=db.stops.filter(x=>x.id!==id);if(editingStopId===id)editingStopId=null;save();alert('Parada removida. O motivo ficou registrado no histórico de remoções.')}
@@ -1476,7 +1488,7 @@ rvtecRenderMachineOverview();
 rvtecRenderPanelMachineTable();
 if(typeof rvtecRenderDashboardMaintenance==='function')rvtecRenderDashboardMaintenance();
 $('diagnosisList').innerHTML=db.diagnostics.length?db.diagnostics.map(d=>`<div class="item"><div><h3>${esc(mname(d.machine))} — ${esc(d.part||'Componente não informado')}</h3><div class="muted">${d.code?'Falha: '+esc(d.code)+' • ':''}${esc(d.symptom)}<br>Responsável: ${esc(d.owner||'Não informado')} • ${new Date(d.date).toLocaleString('pt-BR')}</div>${d.tests?`<p class="muted"><b>Testes:</b> ${esc(d.tests)}</p>`:''}${d.cause?`<p class="muted"><b>Causa:</b> ${esc(d.cause)}</p>`:''}${d.solution?`<p class="muted"><b>Ação corretiva:</b> ${esc(d.solution)}</p>`:''}<div class="actions">${d.validation==='confirmed'?'<span class="tag done">Validado na memória técnica</span>':`<button class="secondary" onclick="promoteDiagnosis(${d.id})">Validar e incluir na memória</button>`}</div></div><span class="tag">${d.validation==='confirmed'?'Confirmado':'Em análise'}</span></div>`).join(''):'<div class="empty">Nenhum diagnóstico registrado. Cadastre o primeiro diagnóstico para iniciar o histórico técnico.</div>';
- $('stopList').innerHTML=db.stops.length?db.stops.map(s=>{let a=toLocalInput(s.start),b=s.end?toLocalInput(s.end):'';return `<div class="item"><div style="flex:1;min-width:0"><h3>${esc(mname(s.machine))} — ${esc(s.cause)}</h3><div class="muted">Turno: <b>${esc(s.shift||'Não definido')}</b><br>Início: ${new Date(s.start).toLocaleString('pt-BR')}<br>Término: ${s.end?new Date(s.end).toLocaleString('pt-BR'):'Em aberto'} • ${esc(s.owner||'Sem responsável')}<br>Tempo: <b>${duration(s)}</b>${s.solution?'<br><b>Ação corretiva:</b> '+esc(s.solution):'<br><b>Ação corretiva:</b> Não informado'}${s.notes?'<br>Observações: '+esc(s.notes):''}${s.orderId||db.orders.some(o=>String(o.stopId)===String(s.id))?'<br><b>OS vinculada:</b> #'+String(s.orderId||db.orders.find(o=>String(o.stopId)===String(s.id)).id).slice(-5):''}</div>${editingStopId===s.id?`<div class="time-edit"><strong>Editar data e hora da parada</strong><div class="time-edit-grid"><div><label>Data de início</label><input id="editStartDate" type="date" value="${a.slice(0,10)}"></div><div><label>Hora de início</label><input id="editStartTime" type="time" value="${a.slice(11,16)}"></div><div><label>Data de término</label><input id="editEndDate" type="date" value="${b?b.slice(0,10):''}"></div><div><label>Hora de término</label><input id="editEndTime" type="time" value="${b?b.slice(11,16):''}"></div></div><div><label>Causa</label><input id="editStopCause" value="${esc(s.cause||'')}"></div><div><label>Ação corretiva</label><textarea id="editStopSolution" placeholder="Descreva o serviço realizado...">${esc(s.solution||'')}</textarea></div><div class="muted">Se a parada continua aberta, deixe data e hora de término vazias.</div><div class="actions"><button class="primary" onclick="saveStopEdit(${s.id})">Salvar horários</button><button class="secondary" onclick="cancelStopEdit()">Cancelar</button></div></div>`:''}</div><div style="display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:12px"><span class="tag ${s.end?'done':'open'}">${s.status}</span><button class="whatsapp" style="width:100%" onclick="shareSingleStop(${s.id})">Comunicar parada pelo WhatsApp</button><div class="actions"><button class="secondary" onclick="editStop(${s.id})">Editar horários</button><button class="secondary" onclick="removeStop(${s.id})">Remover parada</button>${!db.orders.some(o=>String(o.stopId)===String(s.id))?`<button class="primary" onclick="rvtecCreateOrderFromStop(${s.id})">Criar OS vinculada</button>`:'<span class="tag done">OS vinculada</span>'}${s.end?'':`<button class="primary" onclick="finishStop(${s.id})">Finalizar</button>`}</div></div></div>`}).join(''):'<div class="empty">Nenhuma parada registrada.</div>';
+ rvtecRenderStopsSummary();
 renderTechnicalMemory();
 $('prevList').innerHTML=db.preventives.length?db.preventives.map(p=>`<div class="item"><div><h3>${esc(mname(p.machine))}</h3><div class="muted">${esc(p.task)}<br>Periodicidade: ${esc(p.period)} • Próxima data: ${p.date?new Date(p.date+'T12:00:00').toLocaleDateString('pt-BR'):'Não definida'} • ${esc(p.owner||'Sem responsável')}</div></div><span class="tag">Programada</span></div>`).join(''):'<div class="empty">Nenhuma preventiva cadastrada.</div>';
 let openStops=db.stops.filter(s=>!s.end);
